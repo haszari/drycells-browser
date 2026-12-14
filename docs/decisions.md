@@ -53,3 +53,12 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 ## D8 — Instrument vocab
 - Rename `fx` instrument type → `sfx` (reserve `fx` for the chain key).
 - Provisional vocab: `drums | bass | lead | chords | sfx | hit | sample` (finalise later).
+
+## D9 — Initial segmentation (draft markers)
+- Deterministic DSP, no ML. Parts always have silence gaps between them.
+- **Stage 1: silence/energy-gap detection** → candidate boundaries.
+- **Stage 2: bar-grid snap** using `bpm` + `firstBeatSec` (parts are integer bars).
+- Spectral-flux fallback not needed for v1 (always silence).
+- Draft = regions with `start` + `length` (beats) only. `instrument`/`type`/`label`/`scene` left empty.
+- No instrument guessing, no `.asd` parsing (Live 12 format unsupported, mixed ages).
+- Drafts shown in edit mode; **user confirms → writes sidecar**. Never auto-write to source.
