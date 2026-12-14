@@ -1,0 +1,73 @@
+# Drycell sidecar schema — annotated example
+
+Canonical form. Lenient on import, canonical on export.
+
+```yaml
+version: 1
+
+drycell:
+  title: "Acoustic Handshake"
+  bpm: 126
+  key: "Dm"
+  firstBeatSec: 0.0        # seconds offset of beat 0.0 in the audio; default 0.0
+
+instruments:               # per-instrument, shared by all its regions
+  bass:
+    fx:                    # map keyed by kind; block order = chain order (linear serial)
+      filter:
+        mode: lowpass      # lowpass | highpass | bandpass | notch | peaking
+        cutoff: 2000
+        q: 1.0
+      reverb:              # insert with internal wet/dry
+        mix: 0.30          # 0 = dry, 1 = fully wet
+        decay: 2.5
+        size: 0.70
+  lead:
+    fx:
+      delay:
+        mix: 0.15
+        timeBeats: 0.75    # tempo-synced
+        feedback: 0.40
+
+regions:                   # flat, file/timeline order
+  - id: bass-a
+    type: loop             # loop | oneshot
+    instrument: bass       # links to instruments.bass
+    scene: verse           # optional loose grouping slug; absent = universal
+    label: "bass groove A" # optional
+    start: 16.0            # beats
+    length: 16             # beats (4 bars)
+  - id: lead-a
+    type: loop
+    instrument: lead
+    scene: verse
+    start: 16.0
+    length: 16
+  - id: kick-1
+    type: oneshot
+    instrument: hit
+    label: "kick dry"
+    start: 220.5           # beats (fractional for one-shots)
+    length: 0.4
+
+perform:                   # song-level macros (knobs 0–1)
+  - id: tone
+    name: "Tone"
+    default: 0.5
+    map:
+      - target: bass.fx.filter.cutoff
+        segment: [0.0, 0.5]   # slice of knob this target owns
+        range: [200, 12000]   # mapped param values
+        curve: exp            # linear | exp | log | invert
+      - target: bass.fx.reverb.decay
+        segment: [0.5, 1.0]
+        range: [0.5, 4.0]
+        curve: linear
+```
+
+## Rules
+
+- Time is **beats** everywhere; seconds = `firstBeatSec + start * (60/bpm)`.
+- `id` unique within each list (regions, perform). fx has no id — keyed by kind.
+- Strings quoted; booleans literal; numbers for time/params.
+- Import is lenient; export always canonical (version, quoting, key order).

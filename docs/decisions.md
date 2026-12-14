@@ -28,3 +28,28 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Absent `scene` → universal, plays with everything.
 - Same `scene` slug → the loops group/co-launch together.
 - Used only when needed to group part loops.
+
+## D5 — Effects chain (per instrument)
+- Effects are **per instrument**, shared by every region of that instrument.
+- `instruments.<name>.fx` = map keyed by **kind** (one of each kind max — no `id`).
+- Block order in the map = chain order (linear serial; `yaml` lib preserves key order).
+- Reverb/delay are **inserts** with internal wet/dry (`mix`), not global sends. No modular routing.
+- v1 kinds: `delay | reverb | filter`.
+- Later kinds: `chorus | phaser | sat | dist | bitcrush | gater | tremolo` (gater/tremolo = rhythmic or audio-dependent envelope).
+
+## D6 — Regions flat
+- `regions` = flat list in **file/timeline order** (segmentation ground truth).
+- Each region carries `instrument:` to link to the shared instrument fx.
+- Group-by-instrument is a UI view/filter, not schema nesting.
+
+## D7 — Perform params (song-level macros)
+- `perform` = drycell/song-level list of macro knobs (0–1).
+- Each: `id`, `name`, `default` (normalized 0–1), `map[]`.
+- Each map entry: `target` (`instrument.fx.<kind>.<param>`), `segment` (knob slice), `range` (param value range), `curve`.
+- One macro can drive several params across the chain (segmented).
+- Curves v1: `linear | exp | log | invert`.
+- Off-segment: target clamps at its segment end value.
+
+## D8 — Instrument vocab
+- Rename `fx` instrument type → `sfx` (reserve `fx` for the chain key).
+- Provisional vocab: `drums | bass | lead | chords | sfx | hit | sample` (finalise later).
