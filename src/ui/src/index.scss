@@ -137,26 +137,22 @@ audio {
 .Deck-region {
   position: absolute;
   top: 0;
-  height: 12px;
+  bottom: 0;
   border: none;
-  padding: 0 4px;
+  padding: 0;
   cursor: pointer;
-  background: var(--region-color, var(--muted));
-  display: flex;
-  align-items: center;
-}
-
-.Deck-region--disabled {
-  background: var(--pale-grey) !important;
+  background: transparent;
 }
 
 .Deck-region-label {
+  position: absolute;
+  left: 4px;
+  bottom: 2px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.6em;
+  font-size: 0.65em;
   font-weight: 600;
-  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   max-width: 100%;
@@ -165,10 +161,6 @@ audio {
   svg {
     flex-shrink: 0;
   }
-}
-
-.Deck-region--disabled .Deck-region-label {
-  color: var(--ink);
 }
 
 .Deck-perform {

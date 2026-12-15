@@ -17,6 +17,14 @@ export const INSTRUMENT_COLORS: Record<InstrumentName, string> = {
   sample: 'var(--sample)',
 };
 
+// resolve a CSS var (e.g. 'var(--bass)') to its hex for canvas use
+function resolveVarColor(cssVar: string): string {
+  const m = cssVar.match(/var\(\s*(--[\w-]+)\s*\)/);
+  if (!m) return cssVar;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
+  return v || '#8b8270';
+}
+
 interface DeckProps {
   id: string;
   drycell: Drycell;
@@ -113,16 +121,40 @@ export default function Deck({
     const peaks = deck.peaks;
     const n = peaks.length;
     const mid = h / 2;
-    ctx.fillStyle = '#3b3628';
     const colW = w / n;
-    for (let i = 0; i < n; i++) {
-      const amp = peaks[i] * mid * 0.92;
-      ctx.fillRect(i * colW, mid - amp, Math.max(1, colW), amp * 2);
+    const dur = deck.duration;
+    const spb = 60 / bpm;
+
+    function drawCols(c0: number, c1: number, color: string) {
+      ctx.fillStyle = color;
+      for (let i = c0; i < c1; i++) {
+        const amp = peaks[i] * mid * 0.92;
+        ctx.fillRect(i * colW, mid - amp, Math.max(1, colW), amp * 2);
+      }
     }
 
-    const dur = deck.duration;
+    // base: gaps (muted)
+    drawCols(0, n, '#8b8270');
+
+    // colour: waveform per region
+    if (dur > 0) {
+      for (const r of drycell.regions) {
+        const startSec = secOfBeat(r.start);
+        const endSec = secOfBeat(r.start + r.length);
+        const c0 = Math.max(0, Math.floor((startSec / dur) * n));
+        const c1 = Math.min(n, Math.ceil((endSec / dur) * n));
+        if (c1 <= c0) continue;
+        const color = r.disabled
+          ? '#b0aca2'
+          : r.instrument
+            ? resolveVarColor(INSTRUMENT_COLORS[r.instrument])
+            : '#8b8270';
+        drawCols(c0, c1, color);
+      }
+    }
+
+    // bar gridlines (over)
     if (dur > 0 && bpm > 0) {
-      const spb = 60 / bpm;
       const totalBeats = (dur - firstBeatSec) / spb;
       const nBars = Math.ceil(totalBeats / 4);
       ctx.strokeStyle = '#d8d2c0';
@@ -158,21 +190,24 @@ export default function Deck({
             const left = (secOfBeat(r.start) / duration) * 100;
             const width = ((r.length * (60 / bpm)) / duration) * 100;
             const active = playing === r.id;
-            const color = r.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--muted)';
+            const color = r.disabled
+              ? 'var(--ink)'
+              : r.instrument
+                ? INSTRUMENT_COLORS[r.instrument]
+                : 'var(--muted)';
             return (
               <button
                 key={r.id}
-                className={`Deck-region${r.disabled ? ' Deck-region--disabled' : ''}`}
+                className="Deck-region"
                 title={`${r.instrument ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)${r.disabled ? ' · disabled' : ''}`}
                 style={{
                   left: `${left}%`,
                   width: `${Math.max(width, 0.5)}%`,
                   outline: active ? '2px solid var(--ink)' : 'none',
-                  ['--region-color' as any]: color,
                 }}
                 onClick={() => onPlayRegion(r)}
               >
-                <span className="Deck-region-label">
+                <span className="Deck-region-label" style={{ color }}>
                   {r.id}
                   {playing === r.id && <Volume2 size={10} />}
                 </span>
