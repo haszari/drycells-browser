@@ -265,6 +265,13 @@ audio {
 
 .RegionEditor {
   margin-top: 0.5em;
+  // one shared inset (root-relative: input text is 12px font, heading is 0.7em — em would resolve differently for each)
+  --re-inset: 0.375rem;
+}
+
+.RegionEditor .mantine-Input-input {
+  padding-left: var(--re-inset);
+  padding-right: var(--re-inset);
 }
 
 .RegionEditor-row,
@@ -282,14 +289,15 @@ audio {
 }
 
 .RegionEditor-head {
-  font-size: 0.7em;
   color: var(--muted);
-  text-transform: lowercase;
-  letter-spacing: 0;
 }
 
 .RegionEditor-th {
+  font-size: 0.7em;
   white-space: nowrap;
+  text-transform: lowercase;
+  letter-spacing: 0;
+  padding-left: var(--re-inset);
 }
 
 .RegionEditor-th--right {

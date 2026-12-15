@@ -68,11 +68,11 @@ export default function RegionEditor({
           <span className="RegionEditor-th">id</span>
           <span className="RegionEditor-th RegionEditor-th--right">type</span>
           <span className="RegionEditor-th RegionEditor-th--right">instrument</span>
-          <span className="RegionEditor-th">channel</span>
+          <span className="RegionEditor-th" style={{ paddingLeft: '1.25rem' }}>channel</span>
           <span className="RegionEditor-th RegionEditor-th--center">start</span>
           <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
-          <span className="RegionEditor-th">scene</span>
-          <span className="RegionEditor-th">label</span>
+          <span className="RegionEditor-th" style={{ paddingLeft: '1.5rem' }}>scene</span>
+          <span className="RegionEditor-th" style={{ paddingLeft: '1.5rem' }}>label</span>
           <span />
         </div>
       )}
@@ -120,6 +120,7 @@ export default function RegionEditor({
               onChange={(v) => patch(i, { start: typeof v === 'number' ? v : 0 })}
               hideControls
               decimalScale={2}
+              style={{ flex: 1 }}
               styles={{ input: { textAlign: 'center' } }}
             />
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start + 4 })} title="forward 1 bar">
@@ -135,6 +136,7 @@ export default function RegionEditor({
               onChange={(v) => patch(i, { length: typeof v === 'number' ? v : 0 })}
               hideControls
               decimalScale={2}
+              style={{ flex: 1 }}
               styles={{ input: { textAlign: 'right' } }}
             />
             <div className="RegionEditor-stepper-btns">
