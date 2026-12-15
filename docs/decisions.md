@@ -62,3 +62,30 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Draft = regions with `start` + `length` (beats) only. `instrument`/`type`/`label`/`scene` left empty.
 - No instrument guessing, no `.asd` parsing (Live 12 format unsupported, mixed ages).
 - Drafts shown in edit mode; **user confirms → writes sidecar**. Never auto-write to source.
+
+## D10 — API / domain model
+- One collection: the **drycell**. Sidecar metadata *is* the drycell; audio is a representation of it.
+- No raw-file endpoints; the server hides paths/filenames/sidecar files behind the object model.
+- Endpoints: `GET /drycells` (index), `GET /drycells/:id` (detail), `PUT /drycells/:id` (update → canonical sidecar), `GET /drycells/:id/audio` (Range-supported bytes).
+
+## D11 — Config
+- `.env` (gitignored) + `.env.example` (committed). `DRYCELLS_DIR`, `API_PORT`, `UI_PORT`, prod counterparts.
+
+## D12 — Nav & player
+- Landing = index table → song page per drycell (nav).
+- Song page = current state + scaffold/edit + a **deck widget**: playback + perform controls.
+- Deck is a generic reusable component; later multiple decks combine to mix.
+
+## D13 — id scheme
+- `id` = **song slug** (e.g. `acoustic-handshake`), stored in the sidecar, editable with care.
+- No sidecar → provisional slug from filename title.
+
+## D14 — Source of truth
+- YAML sidecar is 100% canonical. Filename is just a filename — hints only, used to seed first scaffold.
+
+## D15 — Tags
+- `tags: []` on drycell, free-form now; controlled "strong-ish" vocab for genre tags later.
+- Implement field + display now.
+
+## D16 — Ports
+- Dev: UI 7614 / API 7615. Prod: UI 8614 / API 8615. Configurable via env. Different first digit from CrateCaddy (5).

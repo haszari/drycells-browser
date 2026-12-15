@@ -6,9 +6,11 @@ Canonical form. Lenient on import, canonical on export.
 version: 1
 
 drycell:
+  slug: "acoustic-handshake"  # id, editable with care; provisional from filename if absent
   title: "Acoustic Handshake"
   bpm: 126
   key: "Dm"
+  tags: []                    # free-form now; controlled vocab later
   firstBeatSec: 0.0        # seconds offset of beat 0.0 in the audio; default 0.0
 
 instruments:               # per-instrument, shared by all its regions
