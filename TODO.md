@@ -9,6 +9,8 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 
 ## Song view (deck / player)
 
+- Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
+- Smooth looping — loop tail can overlap the next cycle.
 - Scene-aware playback — pick a scene → its slugged loops + universal loops; exclude other scenes. Default "everything" scene = current play-all behavior.
 - Playback + editing coexist — relabel/rename while playing must not stop audio; fx param tweaks update live. Graph-topology changes (add/remove fx, add/remove regions) use an Apply action: pause then regen (no crossfading between graphs).
 - Multi-deck mixing — combine decks (future).
