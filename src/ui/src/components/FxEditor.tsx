@@ -1,11 +1,11 @@
-import { ActionIcon, Button, Group, Select } from '@mantine/core';
-import { Plus, Trash2 } from 'lucide-react';
+import { ActionIcon, Select } from '@mantine/core';
+import { Power } from 'lucide-react';
 import type { Drycell, FxChain, FxEffect, InstrumentName, Region } from '../data/types';
 import { INSTRUMENT_COLORS } from './Deck';
 import Knob from './Knob';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
-// canonical chain order (D5): filter ⇒ delay ⇒ reverb. YAML block order is authoritative; UI emits this order.
+// canonical chain order (D5): filter ⇒ delay ⇒ reverb. YAML block order is authoritative.
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 type FxKind = (typeof FX_KINDS)[number];
 
@@ -29,13 +29,17 @@ function defaultParams(kind: FxKind): FxEffect {
   return { mix: 0.15, timeBeats: 0.5, feedback: 0.4 };
 }
 
-// Rebuild in canonical order so add/remove/patch always emit filter ⇒ delay ⇒ reverb.
+// Rebuild in canonical order so enable/disable/patch always emit filter ⇒ delay ⇒ reverb.
 function orderFx(fx: FxChain): FxChain {
   const out: FxChain = {};
   for (const k of FX_KINDS) {
     if (fx[k]) out[k] = fx[k];
   }
   return out;
+}
+
+function num(v: unknown, fallback: number): number {
+  return typeof v === 'number' ? v : fallback;
 }
 
 interface ParamKnobProps {
@@ -96,17 +100,15 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
     (n) => used.has(n) || (instruments[n]?.fx && Object.keys(instruments[n].fx).length > 0)
   );
 
-  function add(instrument: InstrumentName, kind: FxKind) {
-    const inst = instruments[instrument] ?? { fx: {} };
-    const fx = orderFx({ ...inst.fx, [kind]: defaultParams(kind) });
-    onChange({ ...instruments, [instrument]: { fx } });
+  if (shown.length === 0) {
+    return <p className="Drycell-sub">No instruments in use yet — add regions first.</p>;
   }
 
-  function remove(instrument: InstrumentName, kind: FxKind) {
-    const inst = instruments[instrument];
-    if (!inst) return;
+  function toggle(instrument: InstrumentName, kind: FxKind) {
+    const inst = instruments[instrument] ?? { fx: {} };
     const fx = { ...inst.fx };
-    delete fx[kind];
+    if (fx[kind]) delete fx[kind];
+    else fx[kind] = defaultParams(kind);
     const ordered = orderFx(fx);
     const next = { ...instruments };
     if (Object.keys(ordered).length === 0) delete next[instrument];
@@ -118,10 +120,6 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
     const inst = instruments[instrument] ?? { fx: {} };
     const fx = orderFx({ ...inst.fx, [kind]: { ...(inst.fx[kind] ?? defaultParams(kind)), ...p } });
     onChange({ ...instruments, [instrument]: { fx } });
-  }
-
-  function num(v: unknown, fallback: number): number {
-    return typeof v === 'number' ? v : fallback;
   }
 
   function effectFields(instrument: InstrumentName, kind: FxKind, p: FxEffect) {
@@ -201,7 +199,6 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
         </>
       );
     }
-    // delay
     return (
       <>
         <ParamKnob
@@ -243,44 +240,39 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
     );
   }
 
-  if (shown.length === 0) {
-    return <p className="Drycell-sub">No instruments in use yet — add regions first.</p>;
-  }
-
   return (
     <div className="FxEditor">
       {shown.map((name) => {
         const fx = instruments[name]?.fx ?? {};
-        const present = FX_KINDS.filter((k) => fx[k]);
-        const missing = FX_KINDS.filter((k) => !fx[k]);
         return (
-          <div className="FxEditor-instrument" key={name}>
+          <div
+            className="FxEditor-instrument"
+            key={name}
+            style={{ background: INSTRUMENT_COLORS[name] }}
+          >
             <div className="FxEditor-head">
-              <span className="FxEditor-dot" style={{ background: INSTRUMENT_COLORS[name] }} />
               <span className="FxEditor-name">{name}</span>
-              <Group gap={4}>
-                {missing.map((k) => (
-                  <Button
-                    key={k}
-                    size="xs"
-                    variant="subtle"
-                    leftSection={<Plus size={12} />}
-                    onClick={() => add(name, k)}
-                  >
-                    {k}
-                  </Button>
-                ))}
-              </Group>
             </div>
-            {present.map((k) => (
-              <div className="FxEditor-effect" key={k}>
-                <span className="FxEditor-kind">{k}</span>
-                {effectFields(name, k, fx[k])}
-                <ActionIcon size="sm" variant="subtle" color="red" onClick={() => remove(name, k)}>
-                  <Trash2 size={14} />
-                </ActionIcon>
-              </div>
-            ))}
+            {FX_KINDS.map((kind) => {
+              const enabled = !!fx[kind];
+              return (
+                <div
+                  className={`FxEditor-row${enabled ? '' : ' FxEditor-row--disabled'}`}
+                  key={kind}
+                >
+                  <span className="FxEditor-kind">{kind}</span>
+                  <ActionIcon
+                    size="sm"
+                    variant="transparent"
+                    onClick={() => toggle(name, kind)}
+                    title={enabled ? `disable ${kind}` : `enable ${kind}`}
+                  >
+                    <Power size={14} />
+                  </ActionIcon>
+                  {enabled && effectFields(name, kind, fx[kind])}
+                </div>
+              );
+            })}
           </div>
         );
       })}

@@ -50,9 +50,12 @@ function makeImpulse(ctx: AudioContext, decay: number, size: number): AudioBuffe
   const ir = ctx.createBuffer(2, length, rate);
   for (let c = 0; c < 2; c++) {
     const data = ir.getChannelData(c);
+    let last = 0;
     for (let i = 0; i < length; i++) {
       const env = Math.pow(1 - i / length, Math.max(decay, 0.3));
-      data[i] = (Math.random() * 2 - 1) * env;
+      const noise = Math.random() * 2 - 1;
+      last = last + 0.25 * (noise - last); // one-pole lowpass → darker, smoother tail
+      data[i] = last * env;
     }
   }
   return ir;
@@ -97,8 +100,13 @@ export async function decodeBuffer(url: string): Promise<AudioBuffer> {
   return buf;
 }
 
+// per-region playback gain: -12 dB so summed loops don't clip
+const REGION_GAIN = Math.pow(10, -12 / 20);
+const FADE_SEC = 0.015; // click-free start/stop ramp
+
 interface SourceInfo {
   node: AudioBufferSourceNode;
+  gain: GainNode;
   instrument?: InstrumentName;
 }
 
@@ -171,10 +179,10 @@ export class DrycellDeck {
   }
 
   private rebuildChains(d: Drycell): void {
-    // detach playing sources from the old chains
+    // detach playing sources (their gain nodes) from the old chains
     for (const s of this.sources) {
       try {
-        s.node.disconnect();
+        s.gain.disconnect();
       } catch {
         // already disconnected
       }
@@ -194,7 +202,7 @@ export class DrycellDeck {
     for (const s of this.sources) {
       const input =
         (s.instrument && this.instrumentInputs[s.instrument]) ?? this.ctx.destination;
-      s.node.connect(input);
+      s.gain.connect(input);
     }
   }
 
@@ -261,6 +269,8 @@ export class DrycellDeck {
       return;
     }
     if (kind === 'reverb' && (param === 'decay' || param === 'size')) {
+      const prev = param === 'decay' ? l.reverbDecay : l.reverbSize;
+      if (prev === value) return; // unchanged — avoid needless IR regen (glitch)
       if (param === 'decay') l.reverbDecay = value;
       else l.reverbSize = value;
       if (l.convolver) {
@@ -318,11 +328,16 @@ export class DrycellDeck {
     } else {
       src.loop = false;
     }
+    const gain = this.ctx.createGain();
+    const t0 = when || this.ctx.currentTime;
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(REGION_GAIN, t0 + FADE_SEC);
     const input =
       (r.instrument && this.instrumentInputs[r.instrument]) ?? this.ctx.destination;
-    src.connect(input);
+    src.connect(gain);
+    gain.connect(input);
     src.start(when, startSec);
-    this.sources.push({ node: src, instrument: r.instrument });
+    this.sources.push({ node: src, gain, instrument: r.instrument });
   }
 
   // Solo one region (loop or one-shot) — for auditioning a single part.
@@ -340,14 +355,28 @@ export class DrycellDeck {
   }
 
   stop(): void {
-    for (const s of this.sources) {
+    const now = this.ctx.currentTime;
+    const fading = this.sources;
+    this.sources = [];
+    for (const s of fading) {
       try {
-        s.node.stop();
+        s.gain.gain.cancelScheduledValues(now);
+        s.gain.gain.setValueAtTime(s.gain.gain.value, now);
+        s.gain.gain.linearRampToValueAtTime(0, now + FADE_SEC);
+        s.node.stop(now + FADE_SEC + 0.02);
       } catch {
         // already stopped
       }
-      s.node.disconnect();
     }
-    this.sources = [];
+    setTimeout(() => {
+      for (const s of fading) {
+        try {
+          s.node.disconnect();
+          s.gain.disconnect();
+        } catch {
+          // already disconnected
+        }
+      }
+    }, (FADE_SEC + 0.05) * 1000);
   }
 }

@@ -152,7 +152,7 @@ export default function DrycellPage() {
             playing={playing}
             onPlayRegion={playRegion}
           />
-          <h3 className="Section-heading">Instruments / FX</h3>
+          <h3 className="Section-heading">Effects</h3>
           <FxEditor
             regions={regions}
             instruments={instruments}

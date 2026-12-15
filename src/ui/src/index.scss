@@ -257,18 +257,18 @@ audio {
 }
 
 .RegionEditor-row--coloured {
-  color: #fff;
+  color: var(--ink);
 
   .mantine-Input-input {
-    color: #fff;
+    color: var(--ink);
 
     &::placeholder {
-      color: #e4ddc8;
+      color: var(--muted);
     }
   }
 
   .mantine-ActionIcon-root {
-    color: #fff;
+    color: var(--ink);
   }
 }
 
@@ -285,45 +285,54 @@ audio {
 }
 
 .FxEditor-instrument {
-  padding: 0.5em 0;
+  margin-bottom: 1em;
 }
 
 .FxEditor-head {
   display: flex;
   align-items: center;
   gap: 0.5em;
-}
-
-.FxEditor-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
+  padding: 0.35em 0.6em;
+  color: var(--ink);
 }
 
 .FxEditor-name {
-  font-weight: 600;
-  min-width: 5em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.8em;
 }
 
-.FxEditor-effect {
+.FxEditor-row {
   display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 1em;
-  padding: 0.4em 0 0.4em 1.2em;
+  min-height: 88px;
+  padding: 0.3em 0.6em;
+  color: var(--ink);
 
   .mantine-Input-input {
-    background: var(--surface);
+    background: transparent;
     border: none;
+    color: var(--ink);
+  }
+
+  .mantine-ActionIcon-root {
+    color: var(--ink);
+  }
+}
+
+.FxEditor-row--disabled {
+  .FxEditor-kind,
+  .mantine-ActionIcon-root {
+    color: var(--muted);
   }
 }
 
 .FxEditor-kind {
   font-size: 0.8em;
-  color: var(--muted);
-  min-width: 3.5em;
-  margin-top: 0.5em;
+  font-weight: 600;
+  min-width: 4em;
 }
 
 .FxEditor-time {
