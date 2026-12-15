@@ -17,7 +17,7 @@ const BEATS_PER_BAR = 4;
 const ONESHOT_MAX_BEATS = 4;
 
 export interface SegmentOptions {
-  minGapSec?: number; // silence this long = a part boundary
+  minGapBeats?: number; // silence this long = a part boundary (tempo-relative)
   minSegSec?: number; // drop sound segments shorter than this
 }
 
@@ -31,8 +31,9 @@ export function detectRegions(
   opts: SegmentOptions = {},
   fromSec = 0
 ): DraftRegion[] {
-  const minGapSec = opts.minGapSec ?? 1.5; // long enough to not split loops' intra-gaps
+  const minGapBeats = opts.minGapBeats ?? 3.6; // 0.9 bar
   const minSegSec = opts.minSegSec ?? 0.3;
+  const minGapSec = minGapBeats * (60 / bpm); // tempo-relative gap
 
   const offsetSamples = Math.max(0, Math.floor(fromSec * sampleRate));
   const d = offsetSamples > 0 && offsetSamples < data.length ? data.subarray(offsetSamples) : data;
