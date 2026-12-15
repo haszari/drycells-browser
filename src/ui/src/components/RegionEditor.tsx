@@ -1,17 +1,9 @@
 import { ActionIcon, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
-import { ChevronLeft, ChevronRight, Play, Plus, Power, Save, Sparkles, Square, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Power, Save, Sparkles, Square, Trash2 } from 'lucide-react';
 import type { InstrumentName, Region, RegionType } from '../data/types';
 import { INSTRUMENT_COLORS } from './Deck';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
-
-// length quick-set, in bars (1 bar = 4 beats)
-const BAR_OPTIONS = [1, 2, 4, 8, 16].map((b) => ({ value: String(b), label: `${b} bar${b > 1 ? 's' : ''}` }));
-
-function barsOf(beats: number): string | null {
-  const b = beats / 4;
-  return BAR_OPTIONS.some((o) => o.value === String(b)) ? String(b) : null;
-}
 
 interface Props {
   regions: Region[];
@@ -91,21 +83,17 @@ export default function RegionEditor({
           <Select
             size="xs"
             aria-label="type"
-            placeholder="type"
-            clearable
             data={[
               { value: 'loop', label: 'loop' },
               { value: 'oneshot', label: 'oneshot' },
             ]}
-            value={r.type ?? null}
-            onChange={(v) => patch(i, { type: (v as RegionType) ?? undefined })}
+            value={r.type ?? 'loop'}
+            onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
             w={100}
           />
           <Select
             size="xs"
             aria-label="instrument"
-            placeholder="instrument"
-            clearable
             data={INSTRUMENTS}
             value={r.instrument ?? null}
             onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })}
@@ -119,10 +107,9 @@ export default function RegionEditor({
           <NumberInput
             size="xs"
             aria-label="start"
-            placeholder="start"
             value={r.start}
             onChange={(v) => patch(i, { start: typeof v === 'number' ? v : 0 })}
-            step={4}
+            hideControls
             decimalScale={2}
             w={70}
           />
@@ -130,26 +117,21 @@ export default function RegionEditor({
             <ChevronRight size={14} />
           </ActionIcon>
 
+          <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { length: r.length * 2 })} title="double length">
+            <ChevronUp size={14} />
+          </ActionIcon>
           <NumberInput
             size="xs"
             aria-label="length"
-            placeholder="length"
             value={r.length}
             onChange={(v) => patch(i, { length: typeof v === 'number' ? v : 0 })}
-            step={4}
+            hideControls
             decimalScale={2}
             w={70}
           />
-          <Select
-            size="xs"
-            aria-label="bars"
-            placeholder="bars"
-            clearable
-            data={BAR_OPTIONS}
-            value={barsOf(r.length)}
-            onChange={(v) => (v ? patch(i, { length: parseInt(v, 10) * 4 }) : null)}
-            w={90}
-          />
+          <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { length: r.length / 2 })} title="half length">
+            <ChevronDown size={14} />
+          </ActionIcon>
 
           <TextInput size="xs" aria-label="scene" placeholder="scene" value={r.scene ?? ''} onChange={(e) => patch(i, { scene: e.target.value || undefined })} w={80} />
           <TextInput size="xs" aria-label="label" placeholder="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} flex={1} />
