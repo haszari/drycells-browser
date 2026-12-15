@@ -9,6 +9,14 @@ A folder of audio files, one YAML sidecar per drycell.
 - The filename is only a hint (title / bpm / key) — used when no sidecar exists yet.
 - No sidecar → drycell opens empty; saving writes one.
 
+## Filename convention (hints)
+- `bpm` — anywhere in the name: `<number>bpm` (e.g. `126bpm`, `134.69bpm`, `123 bpm`).
+- `key` — the last remaining word, matching `^[A-G](#|b)?(maj|m)?$` case-insensitive (e.g. `Dm`, `F#m`, `G#m`, `Fmaj`, `Am`).
+- Descriptors stripped from the title: `drycell` / `drycelll`, `semi drycell`, `drum hits` / `drumhits`, `vocal sample`, `stem`, `samples only`, `beat`.
+- `title` — what's left after stripping.
+- Example: `Acoustic Handshake drycell 126bpm Dm.wav` → title `Acoustic Handshake`, bpm `126`, key `Dm`.
+- The sidecar wins whenever it exists — these hints only seed an unsaved drycell.
+
 ## Sidecar YAML
 - `drycell` — slug, title, bpm, key, firstBeatSec, tags.
 - `channels` — optional lane metadata (`group`). One clip sounds per channel.
