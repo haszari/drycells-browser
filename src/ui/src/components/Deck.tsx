@@ -173,8 +173,13 @@ export default function Deck({
                 }}
                 onClick={() => onPlayRegion(r)}
               >
-                <span className="Deck-region-label">
-                  {r.label ?? r.id}
+                <span
+                  className="Deck-region-label"
+                  style={{
+                    color: r.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--ink)',
+                  }}
+                >
+                  {r.id}
                   {playing === r.id && <Volume2 size={10} />}
                 </span>
               </button>
