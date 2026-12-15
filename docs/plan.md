@@ -1,33 +1,46 @@
-# Build plan (draft — subject to grill)
+# Build plan
 
-## Phase 0 — Skeleton
-Vite + React 19 + Mantine 9 + lucide-react + SCSS, mirroring CrateCaddy structure (`src/ui/`, `Providers`, `shell/`, `styles/`). Dark theme, grey/beige retro palette (tokens TBD). Local-only, no server — scan folder via a local dev server endpoint or File System Access API.
+Final plan after kickoff grill. Schema + all decisions live in [`decisions.md`](./decisions.md) and [`schema-example.yaml`](./schema-example.yaml) — those are authoritative.
 
-## Phase 1 — Browse + listen (no metadata yet)
-- Scan drycells folder → index (filename → title/bpm/key parsed from name).
-- Web Audio engine: decode, play/stop, loop a region, seek.
-- Timeline view: waveform (from decoded buffer), playhead, click-to-play a region.
-- No effects yet, no edit. Prove the listening loop end-to-end.
+## Shape
 
-## Phase 2 — Metadata sidecar (schema + read/write)
-- Define sidecar schema (format + location from grill Q1).
-- Load/save sidecars; edit UI behind a mode toggle.
-- Region model: start/end, part type, loop length (bars/beats), pattern membership.
+- **Local Node server** (browser-agnostic) + **Vite/React/Mantine** UI. No database, no File System Access API.
+- One domain object: the **drycell**. Sidecar YAML is 100% source of truth; audio is a representation of it. Server hides files/paths behind the object model.
+- UI: beige-paper + soft-C64 palette, very flat (whitespace hierarchy, no boxes/lines).
 
-## Phase 3 — Segmentation (draft markers)
-- Onset detection (`@audio/onset`) on decode → propose region boundaries.
-- Optional `.asd` parse (Live ≤10 files only) as secondary hint.
-- User confirms/corrects draft markers in edit mode.
+## Phases
 
-## Phase 4 — Wet FX + performance controls
-- Per-part effects from metadata: reverb (convolver), delay (delay+feedback), filter/envelope (biquad + gain ADSR).
-- Pattern playback: sync multiple parts of differing loop lengths.
-- FX controls live on the playback surface; stored values in sidecar.
+### Phase 0 — Skeleton
+- Monorepo-lite: `src/api/` (Express + TS) and `src/ui/` (Vite + React 19 + Mantine 9 + lucide + SCSS), mirroring CrateCaddy structure.
+- `.env` / `.env.example` with `DRYCELLS_DIR`, `API_PORT`, `UI_PORT`.
+- Mantine theme + CSS tokens baked (D17), flat styling (no borders/shadows).
 
-## Phase 5 — Polish
-- Palette finalised, keyboard shortcuts, empty states, direct manipulation on waveform (drag boundaries).
+### Phase 1 — API: drycell object model
+- `GET /drycells` — scan `DRYCELLS_DIR`, parse filenames → `title/bpm/key` hints, load sidecars, build index.
+- `GET /drycells/:id` — full drycell (metadata + instruments + regions + perform).
+- `GET /drycells/:id/audio` — serve audio bytes, Range-supported.
+- `PUT /drycells/:id` — update → write canonical sidecar (lenient import / canonical export).
+- `id` = song slug from sidecar; provisional from filename when absent.
 
-## Research notes
-- `.asd`: binary; warp markers/onsets/tempo inside; Live 12 format unsupported by existing libs. Treat as optional hint.
-- Onset: `@audio/onset` spectralFlux + peakPick, in-browser, no weights.
-- Wet FX: ConvolverNode (IR reverb) / DelayNode + feedback / BiquadFilterNode, dry/wet split gains.
+### Phase 2 — UI: index → song page
+- Index table: title / tempo / key / tags (CrateCaddy-style).
+- Song page = state + **deck widget** (reusable; playback + perform controls). Edit UI behind a mode toggle.
+
+### Phase 3 — Audio engine (deck)
+- Decode once per drycell (client) → buffer + waveform peaks (same decode).
+- Loop regions on the bar grid; play scenes; per-instrument fx chain (reverb/delay/filter, linear, per-effect `mix`).
+- Song-level perform macros drive fx params (segment/range/curve mapping).
+
+### Phase 4 — Segmentation (draft markers)
+- Silence/energy-gap detection + bar-grid snap (`bpm` + `firstBeatSec`).
+- Drafts = `start`/`length` only, shown in edit mode; user confirms → writes sidecar. No auto-write, no `.asd`.
+
+### Phase 5 — Polish
+- Tags controlled vocab, direct manipulation on timeline (drag boundaries), keyboard, empty states, prod ports/build.
+
+## Stack (locked)
+
+- UI: Vite 7 + React 19 + Mantine 9 + lucide-react + SCSS + `@tanstack/react-query`
+- API: Express + TypeScript, `yaml` (eemeli) for round-trip sidecar
+- Audio: Web Audio (ConvolverNode reverb, DelayNode, BiquadFilterNode), client decode
+- Segmentation: deterministic DSP (energy envelope + grid snap), no ML

@@ -89,3 +89,12 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 
 ## D16 — Ports
 - Dev: UI 7614 / API 7615. Prod: UI 8614 / API 8615. Configurable via env. Different first digit from CrateCaddy (5).
+
+## D17 — Theme (beige paper + soft C64, flat)
+- **Light** beige paper base, soft/pale Commodore 64 palette for accents + instrument lanes.
+- **Very flat**: whitespace hierarchy, no boxes/lines/shadows. Spacing separates; no borders, no drop shadows.
+- Fonts + Mantine styling stay CrateCaddy (`system-ui/Avenir`, Mantine 9).
+- All colours tokenized (CSS vars + Mantine theme) so the set is trivially re-jiggable later.
+- Reference tokens:
+  - `--bg #eae3d1` (beige paper), `--surface #f3edde`, `--ink #3b3628`, `--muted #8b8270`, `--accent #6f7fb8`, `--error #c06050`, `--success #7fa06a`.
+  - Instrument lanes: drums `#c19a6b`, bass `#7d8cb8`, lead `#c07a6a`, chords `#8fae86`, sfx `#a68bb0`, hit `#b86a5a`, sample `#8fb6b4`.
