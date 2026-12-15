@@ -27,7 +27,6 @@ export default function DrycellPage() {
   const [saving, setSaving] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [confirmDraft, setConfirmDraft] = useState(false);
   const [playing, setPlaying] = useState<'all' | string | null>(null);
   const deckRef = useRef<DrycellDeck | null>(null);
 
@@ -110,19 +109,6 @@ export default function DrycellPage() {
     }
   }
 
-  async function draft() {
-    setDrafting(true);
-    try {
-      const drafts = await draftRegions(audioUrl(id), bpm, firstBeatSec);
-      setRegions(drafts.map((d, i) => ({ id: `r${i + 1}`, start: d.start, length: d.length, type: d.type, disabled: true })));
-      setDirty(true);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setDrafting(false);
-    }
-  }
-
   async function guessRemaining() {
     setDrafting(true);
     try {
@@ -182,7 +168,6 @@ export default function DrycellPage() {
               setDirty(true);
             }}
             onSave={save}
-            onDraft={() => (regions.length ? setConfirmDraft(true) : draft())}
             onGuessRemaining={guessRemaining}
             saving={saving}
             drafting={drafting}
@@ -223,31 +208,6 @@ export default function DrycellPage() {
           </Button>
           <Button size="xs" variant="subtle" onClick={() => setConfirmDiscard(false)}>
             Keep editing
-          </Button>
-        </div>
-      </Modal>
-
-      <Modal
-        opened={confirmDraft}
-        onClose={() => setConfirmDraft(false)}
-        title="Replace regions?"
-        centered
-        size="sm"
-      >
-        <p className="Drycell-sub">Draft markers will replace the existing {regions.length} regions.</p>
-        <div className="Modal-actions">
-          <Button
-            size="xs"
-            variant="filled"
-            onClick={() => {
-              setConfirmDraft(false);
-              draft();
-            }}
-          >
-            Replace
-          </Button>
-          <Button size="xs" variant="subtle" onClick={() => setConfirmDraft(false)}>
-            Cancel
           </Button>
         </div>
       </Modal>

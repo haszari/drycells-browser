@@ -17,7 +17,6 @@ interface Props {
   regions: Region[];
   onChange: (regions: Region[]) => void;
   onSave: () => void;
-  onDraft: () => void;
   onGuessRemaining: () => void;
   saving: boolean;
   drafting: boolean;
@@ -30,7 +29,6 @@ export default function RegionEditor({
   regions,
   onChange,
   onSave,
-  onDraft,
   onGuessRemaining,
   saving,
   drafting,
@@ -57,9 +55,6 @@ export default function RegionEditor({
   return (
     <div className="RegionEditor">
       <Group gap="xs" mb="sm">
-        <Button size="xs" variant="subtle" leftSection={<Sparkles size={14} />} onClick={onDraft} loading={drafting}>
-          Draft markers
-        </Button>
         <Button size="xs" variant="subtle" leftSection={<Sparkles size={14} />} onClick={onGuessRemaining} loading={drafting}>
           Guess remaining
         </Button>
