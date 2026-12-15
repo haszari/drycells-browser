@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
 import { Pencil, X } from 'lucide-react';
 import { audioUrl, fetchDrycell, saveDrycell } from '../data/client';
 import { draftRegions } from '../audio/segment';
+import type { DrycellDeck } from '../audio/engine';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
@@ -12,9 +13,13 @@ import type { Drycell, Region } from '../data/types';
 
 export default function DrycellPage() {
   const { id = '' } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [editMode, setEditMode] = useState(false);
+  const editMode = location.pathname.endsWith('/edit');
+
+  const [initialized, setInitialized] = useState(false);
   const [regions, setRegions] = useState<Region[]>([]);
   const [instruments, setInstruments] = useState<Drycell['instruments']>({});
   const [dirty, setDirty] = useState(false);
@@ -22,11 +27,25 @@ export default function DrycellPage() {
   const [drafting, setDrafting] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDraft, setConfirmDraft] = useState(false);
+  const [playing, setPlaying] = useState<'all' | string | null>(null);
+  const deckRef = useRef<DrycellDeck | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['drycell', id],
     queryFn: () => fetchDrycell(id),
   });
+
+  // seed edit state when entering edit mode (once), reset when leaving
+  useEffect(() => {
+    if (editMode && data && !initialized) {
+      setRegions(data.regions.map((r) => ({ ...r })));
+      setInstruments(structuredClone(data.instruments));
+      setDirty(false);
+      setInitialized(true);
+    } else if (!editMode) {
+      setInitialized(false);
+    }
+  }, [editMode, data, initialized]);
 
   if (isLoading) return <p>Loading…</p>;
   if (isError || !data) return <p>Failed to load drycell.</p>;
@@ -39,24 +58,27 @@ export default function DrycellPage() {
   // The deck reflects live edits while in edit mode; persisted only on Save.
   const liveDrycell = editMode ? { ...drycell, regions, instruments } : drycell;
 
-  function enterEdit() {
-    setRegions(drycell.regions.map((r) => ({ ...r })));
-    setInstruments(structuredClone(drycell.instruments));
-    setDirty(false);
-    setEditMode(true);
+  function playRegion(r: Region) {
+    deckRef.current?.playRegion(r, bpm, firstBeatSec);
+    setPlaying(r.id);
   }
 
-  function exitEdit() {
-    setEditMode(false);
-  }
-
-  function toggleEdit() {
-    if (editMode) {
-      if (dirty) setConfirmDiscard(true);
-      else exitEdit();
+  function togglePlay() {
+    const deck = deckRef.current;
+    if (!deck) return;
+    if (playing) {
+      deck.stop();
+      setPlaying(null);
     } else {
-      enterEdit();
+      const loops = editMode ? regions : drycell.regions;
+      deck.playLoops(loops, bpm, firstBeatSec);
+      setPlaying('all');
     }
+  }
+
+  function done() {
+    if (dirty) setConfirmDiscard(true);
+    else navigate(`/drycells/${id}`);
   }
 
   async function save() {
@@ -76,7 +98,7 @@ export default function DrycellPage() {
     setDrafting(true);
     try {
       const drafts = await draftRegions(audioUrl(id), bpm, firstBeatSec);
-      setRegions(drafts.map((d, i) => ({ id: `r${i + 1}`, start: d.start, length: d.length })));
+      setRegions(drafts.map((d, i) => ({ id: `r${i + 1}`, start: d.start, length: d.length, type: d.type })));
       setDirty(true);
     } catch (e) {
       console.error(e);
@@ -98,14 +120,21 @@ export default function DrycellPage() {
             size="xs"
             variant={editMode ? 'filled' : 'light'}
             leftSection={editMode ? <X size={14} /> : <Pencil size={14} />}
-            onClick={toggleEdit}
+            onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
           >
             {editMode ? 'Done' : 'Edit'}
           </Button>
         </span>
       </div>
 
-      <Deck id={id} drycell={liveDrycell} />
+      <Deck
+        id={id}
+        drycell={liveDrycell}
+        deckRef={deckRef}
+        playing={playing}
+        onPlayRegion={playRegion}
+        onTogglePlay={togglePlay}
+      />
 
       {editMode && (
         <>
@@ -120,6 +149,8 @@ export default function DrycellPage() {
             saving={saving}
             drafting={drafting}
             dirty={dirty}
+            playing={playing}
+            onPlayRegion={playRegion}
           />
           <h3 className="Section-heading">Instruments / FX</h3>
           <FxEditor
@@ -147,7 +178,7 @@ export default function DrycellPage() {
             variant="filled"
             onClick={() => {
               setConfirmDiscard(false);
-              exitEdit();
+              navigate(`/drycells/${id}`);
             }}
           >
             Discard

@@ -14,6 +14,7 @@ export default function ApiApp() {
         <Routes>
           <Route path="/" element={<IndexPage />} />
           <Route path="/drycells/:id" element={<DrycellPage />} />
+          <Route path="/drycells/:id/edit" element={<DrycellPage />} />
         </Routes>
       </div>
     </BrowserRouter>

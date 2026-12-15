@@ -15,6 +15,7 @@ export interface Region {
   instrument?: InstrumentName;
   scene?: string;
   label?: string;
+  disabled?: boolean;
   start: number;
   length: number;
 }

@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
-import { Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Play, Plus, Power, Save, Sparkles, Trash2 } from 'lucide-react';
 import type { InstrumentName, Region, RegionType } from '../data/types';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
@@ -12,6 +12,8 @@ interface Props {
   saving: boolean;
   drafting: boolean;
   dirty: boolean;
+  playing: 'all' | string | null;
+  onPlayRegion: (r: Region) => void;
 }
 
 export default function RegionEditor({
@@ -22,6 +24,8 @@ export default function RegionEditor({
   saving,
   drafting,
   dirty,
+  playing,
+  onPlayRegion,
 }: Props) {
   function patch(i: number, p: Partial<Region>) {
     onChange(regions.map((r, j) => (j === i ? { ...r, ...p } : r)));
@@ -68,7 +72,24 @@ export default function RegionEditor({
       {regions.length === 0 && <p className="Drycell-sub">No regions. Draft or add markers.</p>}
 
       {regions.map((r, i) => (
-        <div className="RegionEditor-row" key={i}>
+        <div className={`RegionEditor-row${r.disabled ? ' RegionEditor-row--disabled' : ''}`} key={i}>
+          <ActionIcon
+            size="sm"
+            variant={playing === r.id ? 'filled' : 'subtle'}
+            onClick={() => onPlayRegion(r)}
+            title="play region"
+          >
+            <Play size={14} />
+          </ActionIcon>
+          <ActionIcon
+            size="sm"
+            variant={r.disabled ? 'subtle' : 'light'}
+            color={r.disabled ? undefined : 'var(--accent)'}
+            onClick={() => patch(i, { disabled: !r.disabled })}
+            title={r.disabled ? 'disabled (off)' : 'enabled (on)'}
+          >
+            <Power size={14} />
+          </ActionIcon>
           <TextInput
             size="xs"
             aria-label="id"
@@ -119,9 +140,6 @@ export default function RegionEditor({
             decimalScale={2}
             w={90}
           />
-          <span className="RegionEditor-bars" title="bars">
-            {r.length > 0 ? `${(r.length / 4).toFixed(2)} bars` : ''}
-          </span>
           <TextInput
             size="xs"
             aria-label="scene"

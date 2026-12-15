@@ -62,7 +62,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - **Stage 1: silence/energy-gap detection** → candidate boundaries.
 - **Stage 2: bar-grid snap** using `bpm` + `firstBeatSec` (parts are integer bars).
 - Spectral-flux fallback not needed for v1 (always silence).
-- Draft = regions with `start` + `length` (beats) only. `instrument`/`type`/`label`/`scene` left empty.
+- Draft = regions with `start` + `length` (beats) + `type` smart-guessed from length (< 4 beats → `oneshot`, else `loop`). `instrument`/`label`/`scene` left empty.
 - No instrument guessing, no `.asd` parsing (Live 12 format unsupported, mixed ages).
 - Drafts shown in edit mode; **user confirms → writes sidecar**. Never auto-write to source.
 

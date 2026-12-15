@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import type { MutableRefObject } from 'react';
 import { Button, Group, Text } from '@mantine/core';
-import { Play, Square } from 'lucide-react';
+import { Play, Square, Volume2 } from 'lucide-react';
 import { DrycellDeck } from '../audio/engine';
 import { audioUrl } from '../data/client';
 import type { Drycell, InstrumentName, Region } from '../data/types';
@@ -19,14 +20,23 @@ export const INSTRUMENT_COLORS: Record<InstrumentName, string> = {
 interface DeckProps {
   id: string;
   drycell: Drycell;
+  deckRef: MutableRefObject<DrycellDeck | null>;
+  playing: 'all' | string | null;
+  onPlayRegion: (r: Region) => void;
+  onTogglePlay: () => void;
 }
 
-export default function Deck({ id, drycell }: DeckProps) {
-  const deckRef = useRef<DrycellDeck | null>(null);
+export default function Deck({
+  id,
+  drycell,
+  deckRef,
+  playing,
+  onPlayRegion,
+  onTogglePlay,
+}: DeckProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const knobRef = useRef<Record<string, number>>({});
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [playing, setPlaying] = useState<'all' | string | null>(null);
   const [knob, setKnob] = useState<Record<string, number>>(() => {
     const init = Object.fromEntries(drycell.perform.map((p) => [p.id, p.default ?? 0.5]));
     knobRef.current = init;
@@ -40,7 +50,7 @@ export default function Deck({ id, drycell }: DeckProps) {
     return firstBeatSec + b * (60 / bpm);
   }
 
-  // Rebuild fx from static config, then apply perform defaults (perform owns its targets).
+  // Rebuild fx (topology-aware) + apply perform defaults. Never stops playback.
   function applyAndSync(deck: DrycellDeck, d: Drycell) {
     deck.applyDrycell(d);
     const base = { ...knobRef.current };
@@ -71,16 +81,15 @@ export default function Deck({ id, drycell }: DeckProps) {
     return () => {
       cancelled = true;
       deck.dispose();
+      deckRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // rebuild fx + redraw when metadata changes (after save)
+  // live-apply fx + redraw when metadata changes (edit mode) — no stop
   useEffect(() => {
     const deck = deckRef.current;
     if (deck && status === 'ready') {
-      deck.stop();
-      setPlaying(null);
       applyAndSync(deck, drycell);
       draw();
     }
@@ -101,7 +110,6 @@ export default function Deck({ id, drycell }: DeckProps) {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
-    // waveform peaks
     const peaks = deck.peaks;
     const n = peaks.length;
     const mid = h / 2;
@@ -112,7 +120,6 @@ export default function Deck({ id, drycell }: DeckProps) {
       ctx.fillRect(i * colW, mid - amp, Math.max(1, colW), amp * 2);
     }
 
-    // bar gridlines
     const dur = deck.duration;
     if (dur > 0 && bpm > 0) {
       const spb = 60 / bpm;
@@ -131,23 +138,8 @@ export default function Deck({ id, drycell }: DeckProps) {
   }
 
   const duration = deckRef.current?.duration ?? 0;
-
-  function playRegion(r: Region) {
-    deckRef.current?.playRegion(r, bpm, firstBeatSec);
-    setPlaying(r.id);
-  }
-
-  function togglePlay() {
-    const deck = deckRef.current;
-    if (!deck) return;
-    if (playing) {
-      deck.stop();
-      setPlaying(null);
-    } else {
-      deck.playLoops(drycell.regions, bpm, firstBeatSec);
-      setPlaying('all');
-    }
-  }
+  const playingRegion =
+    playing && playing !== 'all' ? drycell.regions.find((r) => r.id === playing) : undefined;
 
   function onKnob(id: string, v: number) {
     const next = { ...knobRef.current, [id]: v };
@@ -171,8 +163,8 @@ export default function Deck({ id, drycell }: DeckProps) {
             return (
               <button
                 key={r.id}
-                className="Deck-region"
-                title={`${r.instrument ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)`}
+                className={`Deck-region${r.disabled ? ' Deck-region--disabled' : ''}`}
+                title={`${r.instrument ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)${r.disabled ? ' · disabled' : ''}`}
                 style={{
                   left: `${left}%`,
                   width: `${Math.max(width, 0.5)}%`,
@@ -181,10 +173,20 @@ export default function Deck({ id, drycell }: DeckProps) {
                     : 'var(--muted)',
                   outline: active ? '2px solid var(--ink)' : 'none',
                 }}
-                onClick={() => playRegion(r)}
+                onClick={() => onPlayRegion(r)}
               />
             );
           })}
+        {playing && (
+          <div className="Deck-status">
+            <Volume2 size={12} />
+            <span>
+              {playing === 'all'
+                ? 'all loops'
+                : (playingRegion?.label ?? playingRegion?.id ?? playing)}
+            </span>
+          </div>
+        )}
       </div>
 
       <Group gap="sm" mt="sm">
@@ -192,7 +194,7 @@ export default function Deck({ id, drycell }: DeckProps) {
           size="xs"
           variant={playing ? 'filled' : 'light'}
           leftSection={playing ? <Square size={14} /> : <Play size={14} />}
-          onClick={togglePlay}
+          onClick={onTogglePlay}
         >
           {playing ? 'Stop' : 'Play'}
         </Button>

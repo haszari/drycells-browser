@@ -1,6 +1,10 @@
 // Web Audio deck engine — decode a drycell, loop regions through
 // per-instrument fx chains, apply song-level perform macros.
 // Framework-agnostic; wrapped by useDeck / Deck.
+//
+// Fx are applied live: param tweaks update AudioParams in place (no rebuild);
+// only graph-topology changes (add/remove fx) rebuild the chain, and playing
+// sources are reconnected across the rebuild.
 
 import type {
   Drycell,
@@ -93,13 +97,40 @@ export async function decodeBuffer(url: string): Promise<AudioBuffer> {
   return buf;
 }
 
+interface SourceInfo {
+  node: AudioBufferSourceNode;
+  instrument?: InstrumentName;
+}
+
+interface FxLive {
+  // AudioParam-backed controls (set .value live)
+  params: Record<string, AudioParam>;
+  // filter node (for mode changes)
+  filterNode?: BiquadFilterNode;
+  // reverb IR (for decay/size regen)
+  convolver?: ConvolverNode;
+  reverbDecay?: number;
+  reverbSize?: number;
+}
+
+function topologySig(d: Drycell): string {
+  const parts: string[] = [];
+  for (const [name, inst] of Object.entries(d.instruments)) {
+    if (inst?.fx) parts.push(`${name}:${Object.keys(inst.fx).join(',')}`);
+  }
+  parts.sort(); // instrument order doesn't matter; fx order within one does
+  return parts.join(';');
+}
+
 export class DrycellDeck {
   ctx: AudioContext;
   buffer: AudioBuffer | null = null;
   peaks: Float32Array | null = null;
-  private sources: AudioBufferSourceNode[] = [];
+  private sources: SourceInfo[] = [];
   private instrumentInputs: Partial<Record<InstrumentName, GainNode>> = {};
-  private paramHandles: FxParamHandles = {};
+  private liveFx: Partial<Record<InstrumentName, Record<string, FxLive>>> = {};
+  private topology: string | null = null;
+  private bpm = 120;
 
   constructor() {
     this.ctx = getCtx();
@@ -116,33 +147,61 @@ export class DrycellDeck {
 
   dispose(): void {
     this.stop();
-    for (const input of Object.values(this.instrumentInputs)) {
-      input.disconnect();
-    }
+    for (const input of Object.values(this.instrumentInputs)) input.disconnect();
     this.instrumentInputs = {};
-    this.paramHandles = {};
+    this.liveFx = {};
+    this.topology = null;
   }
-  // Build (or rebuild) the per-instrument fx chains from metadata.
+
+  beatToSec(beats: number, bpm: number, firstBeatSec: number): number {
+    return firstBeatSec + beats * (60 / bpm);
+  }
+
+  // ---- fx chain ----
+
+  // Rebuild chains only if topology changed; then apply param values live.
   applyDrycell(d: Drycell): void {
-    // disconnect old inputs
-    for (const input of Object.values(this.instrumentInputs)) {
-      input.disconnect();
+    this.bpm = d.drycell.bpm ?? 120;
+    const sig = topologySig(d);
+    if (sig !== this.topology) {
+      this.rebuildChains(d);
+      this.topology = sig;
     }
+    this.applyParams(d);
+  }
+
+  private rebuildChains(d: Drycell): void {
+    // detach playing sources from the old chains
+    for (const s of this.sources) {
+      try {
+        s.node.disconnect();
+      } catch {
+        // already disconnected
+      }
+    }
+    for (const input of Object.values(this.instrumentInputs)) input.disconnect();
     this.instrumentInputs = {};
-    this.paramHandles = {};
+    this.liveFx = {};
 
     for (const [name, inst] of Object.entries(d.instruments)) {
       if (!inst) continue;
-      const { input, handles } = this.buildChain(inst.fx, d.drycell.bpm ?? 120);
+      const { input, live } = this.buildChain(inst.fx, this.bpm);
       this.instrumentInputs[name as InstrumentName] = input;
-      this.paramHandles[name] = handles;
+      this.liveFx[name as InstrumentName] = live;
+    }
+
+    // reconnect playing sources to the new chains
+    for (const s of this.sources) {
+      const input =
+        (s.instrument && this.instrumentInputs[s.instrument]) ?? this.ctx.destination;
+      s.node.connect(input);
     }
   }
 
-  private buildChain(fx: FxChain, bpm: number): { input: GainNode; handles: ParamHandle } {
+  private buildChain(fx: FxChain, bpm: number): { input: GainNode; live: Record<string, FxLive> } {
     const input = this.ctx.createGain();
     let current: AudioNode = input;
-    const handles: ParamHandle = {};
+    const live: Record<string, FxLive> = {};
 
     for (const [kind, p] of Object.entries(fx)) {
       if (kind === 'filter') {
@@ -152,24 +211,21 @@ export class DrycellDeck {
         if (typeof p.q === 'number') f.Q.value = p.q;
         current.connect(f);
         current = f;
-        handles['filter.cutoff'] = f.frequency;
-        handles['filter.q'] = f.Q;
+        live[kind] = { params: { cutoff: f.frequency, q: f.Q }, filterNode: f };
       } else if (kind === 'reverb') {
         const wet = this.ctx.createGain();
         wet.gain.value = typeof p.mix === 'number' ? p.mix : 0;
         const convolver = this.ctx.createConvolver();
-        convolver.buffer = makeImpulse(
-          this.ctx,
-          typeof p.decay === 'number' ? p.decay : 2.5,
-          typeof p.size === 'number' ? p.size : 0.7
-        );
+        const decay = typeof p.decay === 'number' ? p.decay : 2.5;
+        const size = typeof p.size === 'number' ? p.size : 0.7;
+        convolver.buffer = makeImpulse(this.ctx, decay, size);
         current.connect(convolver);
         convolver.connect(wet);
         const sum = this.ctx.createGain();
         current.connect(sum); // dry
         wet.connect(sum); // wet
         current = sum;
-        handles['reverb.mix'] = wet.gain;
+        live[kind] = { params: { mix: wet.gain }, convolver, reverbDecay: decay, reverbSize: size };
       } else if (kind === 'delay') {
         const delay = this.ctx.createDelay(5);
         delay.delayTime.value =
@@ -186,21 +242,68 @@ export class DrycellDeck {
         current.connect(sum); // dry
         wet.connect(sum); // wet
         current = sum;
-        handles['delay.mix'] = wet.gain;
-        handles['delay.timeBeats'] = delay.delayTime;
-        handles['delay.feedback'] = fb.gain;
+        live[kind] = {
+          params: { mix: wet.gain, timeBeats: delay.delayTime, feedback: fb.gain },
+        };
       }
-      // unknown kinds are skipped (lenient)
+      // unknown kinds skipped (lenient)
     }
 
     current.connect(this.ctx.destination);
-
-    return { input, handles };
+    return { input, live };
   }
 
-  beatToSec(beats: number, bpm: number, firstBeatSec: number): number {
-    return firstBeatSec + beats * (60 / bpm);
+  private setFxParam(instrument: string, kind: string, param: string, value: number): void {
+    const l = this.liveFx[instrument as InstrumentName]?.[kind];
+    if (!l) return;
+    if (kind === 'filter' && param === 'mode') {
+      if (l.filterNode) l.filterNode.type = (value as unknown as BiquadFilterType) ?? 'lowpass';
+      return;
+    }
+    if (kind === 'reverb' && (param === 'decay' || param === 'size')) {
+      if (param === 'decay') l.reverbDecay = value;
+      else l.reverbSize = value;
+      if (l.convolver) {
+        l.convolver.buffer = makeImpulse(this.ctx, l.reverbDecay ?? 2.5, l.reverbSize ?? 0.7);
+      }
+      return;
+    }
+    const ap = l.params[param];
+    if (ap) {
+      ap.value = kind === 'delay' && param === 'timeBeats' ? value * (60 / this.bpm) : value;
+    }
   }
+
+  private applyParams(d: Drycell): void {
+    for (const [name, inst] of Object.entries(d.instruments)) {
+      if (!inst) continue;
+      for (const [kind, p] of Object.entries(inst.fx)) {
+        for (const [param, value] of Object.entries(p)) {
+          if (typeof value === 'number') this.setFxParam(name, kind, param, value);
+          else if (kind === 'filter' && param === 'mode') {
+            this.setFxParam(name, kind, param, value as unknown as number);
+          }
+        }
+      }
+    }
+  }
+
+  // Apply perform macro knob values to the mapped fx params.
+  setPerform(perform: PerformParam[], knob: Record<string, number>): void {
+    for (const p of perform) {
+      const v = knob[p.id] ?? p.default ?? 0.5;
+      for (const m of p.map) {
+        const parts = m.target.split('.');
+        // target = instrument.fx.<kind>.<param>
+        const instrument = parts[0];
+        const kind = parts[2];
+        const param = parts.slice(3).join('.');
+        this.setFxParam(instrument, kind, param, mapKnob(v, m.segment, m.range, m.curve));
+      }
+    }
+  }
+
+  // ---- playback ----
 
   private startRegion(r: Region, bpm: number, firstBeatSec: number, when: number): void {
     if (!this.buffer) return;
@@ -219,48 +322,32 @@ export class DrycellDeck {
       (r.instrument && this.instrumentInputs[r.instrument]) ?? this.ctx.destination;
     src.connect(input);
     src.start(when, startSec);
-    this.sources.push(src);
+    this.sources.push({ node: src, instrument: r.instrument });
   }
 
-  // Solo one region (loop) — for testing a single part.
+  // Solo one region (loop or one-shot) — for auditioning a single part.
   playRegion(r: Region, bpm: number, firstBeatSec: number): void {
     this.stop();
     this.startRegion(r, bpm, firstBeatSec, 0);
   }
 
-  // Play all loop regions in the default scene, looped and in phase.
+  // Play all enabled loop regions in the default scene, looped and in phase.
   playLoops(regions: Region[], bpm: number, firstBeatSec: number): void {
     this.stop();
-    const loops = regions.filter((r) => r.type !== 'oneshot');
+    const loops = regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
     const when = this.ctx.currentTime + 0.05;
     for (const r of loops) this.startRegion(r, bpm, firstBeatSec, when);
   }
 
   stop(): void {
-    for (const src of this.sources) {
+    for (const s of this.sources) {
       try {
-        src.stop();
+        s.node.stop();
       } catch {
         // already stopped
       }
-      src.disconnect();
+      s.node.disconnect();
     }
     this.sources = [];
-  }
-
-  // Apply perform macro knob values to the mapped fx params.
-  setPerform(perform: PerformParam[], knob: Record<string, number>): void {
-    for (const p of perform) {
-      const v = knob[p.id] ?? p.default ?? 0.5;
-      for (const m of p.map) {
-        const parts = m.target.split('.');
-        // target = instrument.fx.<kind>.<param>
-        const instrument = parts[0];
-        const kindParam = parts.slice(2).join('.');
-        const handle = this.paramHandles[instrument]?.[kindParam];
-        if (!handle) continue;
-        handle.value = mapKnob(v, m.segment, m.range, m.curve);
-      }
-    }
   }
 }

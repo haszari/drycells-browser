@@ -1,16 +1,20 @@
 // Segmentation: silence/energy-gap detection + bar-grid snap (D9).
-// Deterministic DSP, no ML. Parts are separated by silence; parts are
-// integer bars at a known bpm. Drafts carry start/length only.
+// Deterministic DSP, no ML. Parts are separated by silence; loops are
+// integer bars at a known bpm. Smart-guesses loop vs oneshot from length.
 
 import { decodeBuffer } from './engine';
+import type { RegionType } from '../data/types';
 
 export interface DraftRegion {
   start: number; // beats
   length: number; // beats
+  type: RegionType;
 }
 
 const FRAME = 1024;
 const BEATS_PER_BAR = 4;
+// shorter than this (in beats) = a one-shot, not a loop
+const ONESHOT_MAX_BEATS = 4;
 
 export interface SegmentOptions {
   minGapSec?: number; // silence this long = a part boundary
@@ -51,9 +55,11 @@ export function detectRegions(
   let inSound = false;
   let segStart = 0;
   let silentRun = 0;
+  let lastSoundFrame = -1;
 
   for (let i = 0; i < nFrames; i++) {
     const silent = rms[i] < threshold;
+    if (!silent) lastSoundFrame = i;
     silentRun = silent ? silentRun + 1 : 0;
 
     if (!inSound && !silent) {
@@ -68,23 +74,36 @@ export function detectRegions(
     }
   }
   if (inSound) {
-    segments.push({ startSec: segStart * secPerFrame, endSec: nFrames * secPerFrame });
+    // trim trailing silence from the final segment
+    segments.push({
+      startSec: segStart * secPerFrame,
+      endSec: (lastSoundFrame + 1) * secPerFrame,
+    });
   }
 
-  // snap to bar grid
+  // classify + snap: one-shots keep raw length; loops snap to the bar grid
   const spb = 60 / bpm;
   const out: DraftRegion[] = [];
   for (const seg of segments) {
     const durSec = seg.endSec - seg.startSec;
     if (durSec < minSegSec) continue;
+
     const startBeat = (seg.startSec - firstBeatSec) / spb;
     const lenBeat = durSec / spb;
-    const startSnap = Math.round(startBeat / BEATS_PER_BAR) * BEATS_PER_BAR;
-    const lenSnap = Math.max(
-      BEATS_PER_BAR,
-      Math.round(lenBeat / BEATS_PER_BAR) * BEATS_PER_BAR
-    );
-    out.push({ start: startSnap, length: lenSnap });
+
+    if (lenBeat < ONESHOT_MAX_BEATS) {
+      out.push({
+        start: Math.round(startBeat * 100) / 100,
+        length: Math.max(0.1, Math.round(lenBeat * 100) / 100),
+        type: 'oneshot',
+      });
+    } else {
+      out.push({
+        start: Math.round(startBeat / BEATS_PER_BAR) * BEATS_PER_BAR,
+        length: Math.max(BEATS_PER_BAR, Math.round(lenBeat / BEATS_PER_BAR) * BEATS_PER_BAR),
+        type: 'loop',
+      });
+    }
   }
   return out;
 }

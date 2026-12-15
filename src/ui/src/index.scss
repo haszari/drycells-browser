@@ -148,6 +148,26 @@ audio {
   }
 }
 
+.Deck-region--disabled {
+  opacity: 0.2;
+
+  &:hover {
+    opacity: 0.35;
+  }
+}
+
+.Deck-status {
+  position: absolute;
+  left: 0.5em;
+  bottom: 0.4em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.75em;
+  color: var(--ink);
+  pointer-events: none;
+}
+
 .Deck-perform {
   display: flex;
   flex-wrap: wrap;
@@ -232,12 +252,8 @@ audio {
   }
 }
 
-.RegionEditor-bars {
-  font-size: 0.72em;
-  color: var(--muted);
-  white-space: nowrap;
-  min-width: 4.5em;
-  font-variant-numeric: tabular-nums;
+.RegionEditor-row--disabled {
+  opacity: 0.5;
 }
 
 // ---- fx editor ----
