@@ -56,7 +56,7 @@ export default function RegionEditor({
     <div className="RegionEditor">
       <Group gap="xs" mb="sm">
         <Button size="xs" variant="subtle" leftSection={<Sparkles size={14} />} onClick={onGuessRemaining} loading={drafting}>
-          Guess remaining
+          Detect regions
         </Button>
         <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addRegion}>
           Add region
