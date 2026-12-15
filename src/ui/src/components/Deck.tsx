@@ -81,7 +81,6 @@ export default function Deck({
         if (cancelled) return;
         applyAndSync(deck, drycell);
         setStatus('ready');
-        draw();
       })
       .catch(() => {
         if (!cancelled) setStatus('error');
@@ -93,6 +92,16 @@ export default function Deck({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // draw once the canvas is actually mounted (status flips to ready); redraw on resize
+  useEffect(() => {
+    if (status !== 'ready') return;
+    draw();
+    const onResize = () => draw();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   // live-apply fx + redraw when metadata changes (edit mode) — no stop
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { ActionIcon, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
-import { Play, Plus, Power, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Play, Plus, Power, Save, Sparkles, Square, Trash2 } from 'lucide-react';
 import type { InstrumentName, Region, RegionType } from '../data/types';
+import { INSTRUMENT_COLORS } from './Deck';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
 
@@ -72,19 +73,28 @@ export default function RegionEditor({
       {regions.length === 0 && <p className="Drycell-sub">No regions. Draft or add markers.</p>}
 
       {regions.map((r, i) => (
-        <div className={`RegionEditor-row${r.disabled ? ' RegionEditor-row--disabled' : ''}`} key={i}>
+        <div
+          className={`RegionEditor-row${!r.disabled && r.instrument ? ' RegionEditor-row--coloured' : ''}`}
+          key={i}
+          style={{
+            background: r.disabled
+              ? 'var(--pale-grey)'
+              : r.instrument
+                ? INSTRUMENT_COLORS[r.instrument]
+                : 'transparent',
+          }}
+        >
           <ActionIcon
             size="sm"
-            variant={playing === r.id ? 'filled' : 'subtle'}
+            variant="transparent"
             onClick={() => onPlayRegion(r)}
             title="play region"
           >
-            <Play size={14} />
+            {playing === r.id ? <Square size={14} /> : <Play size={14} />}
           </ActionIcon>
           <ActionIcon
             size="sm"
-            variant="subtle"
-            color={r.disabled ? undefined : 'var(--accent)'}
+            variant="transparent"
             onClick={() => patch(i, { disabled: !r.disabled })}
             title={r.disabled ? 'disabled (off)' : 'enabled (on)'}
           >
@@ -156,7 +166,7 @@ export default function RegionEditor({
             onChange={(e) => patch(i, { label: e.target.value || undefined })}
             flex={1}
           />
-          <ActionIcon size="sm" variant="subtle" color="red" onClick={() => removeRegion(i)}>
+          <ActionIcon size="sm" variant="transparent" onClick={() => removeRegion(i)}>
             <Trash2 size={14} />
           </ActionIcon>
         </div>

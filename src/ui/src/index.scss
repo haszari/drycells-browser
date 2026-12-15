@@ -238,11 +238,37 @@ audio {
   display: flex;
   align-items: center;
   gap: 0.4em;
-  padding: 0.25em 0;
+  padding: 0.2em 0.5em;
+  color: var(--ink);
 
   .mantine-Input-input {
-    background: var(--surface);
+    background: transparent;
     border: none;
+    color: var(--ink);
+
+    &::placeholder {
+      color: var(--muted);
+    }
+  }
+
+  .mantine-ActionIcon-root {
+    color: var(--ink);
+  }
+}
+
+.RegionEditor-row--coloured {
+  color: #fff;
+
+  .mantine-Input-input {
+    color: #fff;
+
+    &::placeholder {
+      color: #e4ddc8;
+    }
+  }
+
+  .mantine-ActionIcon-root {
+    color: #fff;
   }
 }
 
