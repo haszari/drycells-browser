@@ -6,6 +6,18 @@ Each drycell is recorded **dry**. Effects are re-applied at playback time from m
 
 → [CONTEXT.md](./CONTEXT.md) for domain language + design rationale. [docs/plan.md](./docs/plan.md) for build phases. [docs/decisions.md](./docs/decisions.md) for the decision log.
 
+## Run (dev)
+
+```bash
+# terminal 1 — API (scan + serve drycells + write sidecars)
+cd src/api && npm install && npm run dev        # http://localhost:7615
+
+# terminal 2 — UI
+cd src/ui && npm install && npm run dev          # http://localhost:7614
+```
+
+Config: copy `.env.example` to `.env` (points at `DRYCELLS_DIR`). Open http://localhost:7614.
+
 ## What it does
 
 1. **Browse** the drycells folder. Each drycell shows as a song with its parts laid out on a timeline.
