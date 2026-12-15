@@ -53,6 +53,8 @@ a {
   border: none;
   background: transparent;
   color: var(--ink);
+  padding-left: 0.5em;
+  padding-right: 0.5em;
 
   &::placeholder {
     color: var(--muted);
@@ -61,6 +63,10 @@ a {
 
 .mantine-Select-input {
   text-align: right;
+}
+
+.mantine-Input-section {
+  display: none;
 }
 
 .mantine-Select-dropdown,
@@ -264,12 +270,7 @@ audio {
 .RegionEditor-row,
 .RegionEditor-head {
   display: grid;
-  grid-template-columns:
-    28px 28px
-    minmax(60px, 8%) minmax(70px, 9%) minmax(90px, 11%) minmax(70px, 8%)
-    minmax(100px, 10%) minmax(90px, 9%) minmax(70px, 8%)
-    minmax(100px, 1fr)
-    28px;
+  grid-template-columns: 28px 28px 70px 72px 80px 70px 84px 76px 70px minmax(80px, 1fr) 28px;
   gap: 0.4em;
   align-items: center;
   padding: 0.2em 0.5em;
@@ -287,8 +288,14 @@ audio {
   letter-spacing: 0;
 }
 
+.RegionEditor-th {
+  padding-left: 0.5em;
+  white-space: nowrap;
+}
+
 .RegionEditor-th--right {
   text-align: right;
+  padding-right: 0.5em;
 }
 
 .RegionEditor-th--center {
