@@ -134,7 +134,6 @@ tbody tr:hover {
 .col-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
 }
 
 // ---- song page ----
@@ -150,10 +149,6 @@ tbody tr:hover {
 .Drycell-title {
   font-size: 1.8em;
   font-weight: 700;
-}
-
-.Drycell-sub {
-  color: var(--muted);
 }
 
 audio {
@@ -250,7 +245,6 @@ audio {
 
 .Knob-label {
   font-size: 0.72em;
-  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -379,7 +373,7 @@ audio {
 .FxEditor-row--disabled {
   .FxEditor-kind,
   .mantine-ActionIcon-root {
-    color: var(--muted);
+    color: var(--ink);
   }
 }
 
@@ -398,7 +392,6 @@ audio {
 
 .Knob-unit {
   font-size: 0.85em;
-  color: var(--muted);
 }
 
 // ---- modal (flat) ----

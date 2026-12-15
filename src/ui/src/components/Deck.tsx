@@ -243,7 +243,7 @@ export default function Deck({
       {sceneGroups(drycell).map((g) => (
         <Group key={g.group} gap="xs" mt="sm">
           {g.group !== 'default' && (
-            <Text size="xs" c="dimmed">
+            <Text size="xs">
               {g.group}
             </Text>
           )}
