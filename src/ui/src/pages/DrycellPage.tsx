@@ -66,7 +66,14 @@ export default function DrycellPage() {
   const liveDrycell = editMode ? { ...drycell, regions, effects } : drycell;
 
   function playRegion(r: Region) {
-    deckRef.current?.playRegion(r, bpm, firstBeatSec);
+    const deck = deckRef.current;
+    if (!deck) return;
+    if (playing === r.id) {
+      deck.stop();
+      setPlaying(null);
+      return;
+    }
+    deck.playRegion(r, bpm, firstBeatSec);
     setPlaying(r.id);
   }
 

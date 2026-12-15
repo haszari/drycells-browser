@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { Button, Group, Text } from '@mantine/core';
-import { Play, Square, Volume2 } from 'lucide-react';
+import { Play, Volume2 } from 'lucide-react';
 import { DrycellDeck, sceneGroups } from '../audio/engine';
 import { audioUrl } from '../data/client';
 import type { Drycell, InstrumentName, Region } from '../data/types';
@@ -233,16 +233,11 @@ export default function Deck({
         <Button
           size="xs"
           variant={playing ? 'filled' : 'subtle'}
-          leftSection={playing ? <Square size={14} /> : <Play size={14} />}
+          leftSection={<Play size={14} />}
           onClick={onTogglePlay}
         >
-          {playing ? 'Stop' : 'Play'}
+          Play
         </Button>
-        {playing && (
-          <Text size="xs" c="dimmed">
-            {playing === 'all' ? 'all loops' : `region: ${playing}`}
-          </Text>
-        )}
       </Group>
 
       {sceneGroups(drycell).map((g) => (
