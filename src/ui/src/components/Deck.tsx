@@ -113,7 +113,7 @@ export default function Deck({
     const peaks = deck.peaks;
     const n = peaks.length;
     const mid = h / 2;
-    ctx.fillStyle = 'rgba(59, 54, 40, 0.45)';
+    ctx.fillStyle = '#8b8270';
     const colW = w / n;
     for (let i = 0; i < n; i++) {
       const amp = peaks[i] * mid * 0.92;
@@ -125,7 +125,7 @@ export default function Deck({
       const spb = 60 / bpm;
       const totalBeats = (dur - firstBeatSec) / spb;
       const nBars = Math.ceil(totalBeats / 4);
-      ctx.strokeStyle = 'rgba(59, 54, 40, 0.14)';
+      ctx.strokeStyle = '#d8d2c0';
       ctx.lineWidth = 1;
       for (let b = 0; b <= nBars; b++) {
         const x = ((firstBeatSec + b * 4 * spb) / dur) * w;
@@ -158,6 +158,7 @@ export default function Deck({
             const left = (secOfBeat(r.start) / duration) * 100;
             const width = ((r.length * (60 / bpm)) / duration) * 100;
             const active = playing === r.id;
+            const color = r.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--muted)';
             return (
               <button
                 key={r.id}
@@ -166,19 +167,12 @@ export default function Deck({
                 style={{
                   left: `${left}%`,
                   width: `${Math.max(width, 0.5)}%`,
-                  background: r.instrument
-                    ? (INSTRUMENT_COLORS[r.instrument] ?? 'var(--muted)')
-                    : 'var(--muted)',
                   outline: active ? '2px solid var(--ink)' : 'none',
+                  ['--region-color' as any]: color,
                 }}
                 onClick={() => onPlayRegion(r)}
               >
-                <span
-                  className="Deck-region-label"
-                  style={{
-                    color: r.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--ink)',
-                  }}
-                >
+                <span className="Deck-region-label">
                   {r.id}
                   {playing === r.id && <Volume2 size={10} />}
                 </span>
@@ -190,7 +184,7 @@ export default function Deck({
       <Group gap="sm" mt="sm">
         <Button
           size="xs"
-          variant={playing ? 'filled' : 'light'}
+          variant={playing ? 'filled' : 'subtle'}
           leftSection={playing ? <Square size={14} /> : <Play size={14} />}
           onClick={onTogglePlay}
         >

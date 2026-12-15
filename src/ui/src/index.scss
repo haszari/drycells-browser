@@ -4,20 +4,20 @@
   --surface: #f3edde;
   --ink: #3b3628;
   --muted: #8b8270;
-  --accent: #40318d; // C64 blue
-  --accent-ink: #32266e;
+  --accent: #2e2a22; // very dark warm brown (primary UI)
+  --accent-ink: #1c1915; // darker warm brown (hover)
   --error: #883932; // C64 red
   --success: #55a049; // C64 green
   --pale-grey: #e7e6e2; // disabled regions
 
-  // instrument lanes (C64 primaries)
-  --drums: #8b5429; // orange
-  --bass: #40318d; // blue
-  --lead: #883932; // red
-  --chords: #55a049; // green
-  --sfx: #8b3f96; // purple
-  --hit: #67b6bd; // cyan
-  --sample: #bfce72; // yellow
+  // instrument lanes (saturated, hue-distributed, perceptually distinct)
+  --drums: #e07820; // orange
+  --bass: #3268cc; // blue
+  --lead: #d43434; // red
+  --chords: #3c9e42; // green
+  --sfx: #8b3fae; // purple
+  --hit: #2ba0a0; // cyan
+  --sample: #c9a72a; // yellow
 }
 
 * {
@@ -88,7 +88,7 @@ tbody td {
 }
 
 tbody tr:hover {
-  background: rgba(59, 54, 40, 0.05);
+  background: var(--surface);
 }
 
 .IndexRow {
@@ -141,32 +141,23 @@ audio {
   border: none;
   padding: 0;
   cursor: pointer;
-  opacity: 0.55;
-  transition: opacity 0.12s ease;
-
-  &:hover {
-    opacity: 0.8;
-  }
+  background: var(--region-color, var(--muted));
 }
 
 .Deck-region--disabled {
   background: var(--pale-grey) !important;
-  opacity: 0.45;
 }
 
 .Deck-region-label {
   position: absolute;
-  left: 3px;
+  left: 4px;
   bottom: 2px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.62em;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid rgba(59, 54, 40, 0.3);
-  border-radius: 3px;
-  padding: 1px 4px;
+  font-size: 0.65em;
+  font-weight: 600;
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   max-width: 100%;
@@ -175,6 +166,10 @@ audio {
   svg {
     flex-shrink: 0;
   }
+}
+
+.Deck-region--disabled .Deck-region-label {
+  color: var(--ink);
 }
 
 .Deck-perform {
@@ -213,9 +208,8 @@ audio {
 
 .Knob-track {
   fill: none;
-  stroke: var(--muted);
+  stroke: #d6d0c0;
   stroke-width: 4;
-  opacity: 0.4;
 }
 
 .Knob-arc {
@@ -261,9 +255,6 @@ audio {
   }
 }
 
-.RegionEditor-row--disabled {
-  opacity: 0.5;
-}
 
 // ---- fx editor ----
 

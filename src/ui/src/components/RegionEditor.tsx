@@ -47,14 +47,14 @@ export default function RegionEditor({
       <Group gap="xs" mb="sm">
         <Button
           size="xs"
-          variant="light"
+          variant="subtle"
           leftSection={<Sparkles size={14} />}
           onClick={onDraft}
           loading={drafting}
         >
           Draft markers
         </Button>
-        <Button size="xs" variant="light" leftSection={<Plus size={14} />} onClick={addRegion}>
+        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addRegion}>
           Add region
         </Button>
         <Button
@@ -83,7 +83,7 @@ export default function RegionEditor({
           </ActionIcon>
           <ActionIcon
             size="sm"
-            variant={r.disabled ? 'subtle' : 'light'}
+            variant="subtle"
             color={r.disabled ? undefined : 'var(--accent)'}
             onClick={() => patch(i, { disabled: !r.disabled })}
             title={r.disabled ? 'disabled (off)' : 'enabled (on)'}

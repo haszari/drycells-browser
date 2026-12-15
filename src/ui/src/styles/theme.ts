@@ -12,8 +12,8 @@ export const mantineTheme = createTheme({
   black: '#3b3628',
   colors: {
     accent: [
-      '#f0eefb', '#ddd8f4', '#bdb2ea', '#9a8bdf', '#7765d3',
-      '#5740c7', '#40318d', '#32266e', '#251b52', '#1a123c',
+      '#f5f0e6', '#e7dfcf', '#d0c4a9', '#b3a383', '#93825f',
+      '#74623f', '#2e2a22', '#262219', '#1c1915', '#14120e',
     ],
     gray: [
       '#f3edde', '#ece5d3', '#e2dac6', '#d3cab3', '#b8ad93',
