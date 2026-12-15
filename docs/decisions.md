@@ -35,6 +35,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Block order in the map = chain order (linear serial; `yaml` lib preserves key order).
 - Reverb/delay are **inserts** with internal wet/dry (`mix`), not global sends. No modular routing.
 - v1 kinds: `delay | reverb | filter`.
+- Canonical/default order: `filter ⇒ delay ⇒ reverb`. UI emits this order; YAML block order is authoritative (no UI reorder).
 - Later kinds: `chorus | phaser | sat | dist | bitcrush | gater | tremolo` (gater/tremolo = rhythmic or audio-dependent envelope).
 
 ## D6 — Regions flat

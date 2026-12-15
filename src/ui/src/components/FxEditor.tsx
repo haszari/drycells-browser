@@ -1,11 +1,12 @@
 import { ActionIcon, Button, Group, Select } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
-import type { Drycell, FxEffect, InstrumentName, Region } from '../data/types';
+import type { Drycell, FxChain, FxEffect, InstrumentName, Region } from '../data/types';
 import { INSTRUMENT_COLORS } from './Deck';
 import Knob from './Knob';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
-const FX_KINDS = ['reverb', 'delay', 'filter'] as const;
+// canonical chain order (D5): filter ⇒ delay ⇒ reverb. YAML block order is authoritative; UI emits this order.
+const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 type FxKind = (typeof FX_KINDS)[number];
 
 const FILTER_MODES = ['lowpass', 'highpass', 'bandpass', 'notch', 'peaking'];
@@ -26,6 +27,15 @@ function defaultParams(kind: FxKind): FxEffect {
   if (kind === 'filter') return { mode: 'lowpass', cutoff: 2000, q: 1 };
   if (kind === 'reverb') return { mix: 0.3, decay: 2.5, size: 0.7 };
   return { mix: 0.15, timeBeats: 0.5, feedback: 0.4 };
+}
+
+// Rebuild in canonical order so add/remove/patch always emit filter ⇒ delay ⇒ reverb.
+function orderFx(fx: FxChain): FxChain {
+  const out: FxChain = {};
+  for (const k of FX_KINDS) {
+    if (fx[k]) out[k] = fx[k];
+  }
+  return out;
 }
 
 interface ParamKnobProps {
@@ -88,7 +98,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
 
   function add(instrument: InstrumentName, kind: FxKind) {
     const inst = instruments[instrument] ?? { fx: {} };
-    const fx = { ...inst.fx, [kind]: defaultParams(kind) };
+    const fx = orderFx({ ...inst.fx, [kind]: defaultParams(kind) });
     onChange({ ...instruments, [instrument]: { fx } });
   }
 
@@ -97,15 +107,16 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
     if (!inst) return;
     const fx = { ...inst.fx };
     delete fx[kind];
+    const ordered = orderFx(fx);
     const next = { ...instruments };
-    if (Object.keys(fx).length === 0) delete next[instrument];
-    else next[instrument] = { fx };
+    if (Object.keys(ordered).length === 0) delete next[instrument];
+    else next[instrument] = { fx: ordered };
     onChange(next);
   }
 
   function patch(instrument: InstrumentName, kind: FxKind, p: Partial<FxEffect>) {
     const inst = instruments[instrument] ?? { fx: {} };
-    const fx = { ...inst.fx, [kind]: { ...(inst.fx[kind] ?? defaultParams(kind)), ...p } };
+    const fx = orderFx({ ...inst.fx, [kind]: { ...(inst.fx[kind] ?? defaultParams(kind)), ...p } });
     onChange({ ...instruments, [instrument]: { fx } });
   }
 
