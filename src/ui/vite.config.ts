@@ -11,8 +11,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: uiPort,
       proxy: {
-        '/drycells': `http://localhost:${apiPort}`,
-        '/health': `http://localhost:${apiPort}`,
+        '/api': `http://localhost:${apiPort}`,
       },
     },
   };

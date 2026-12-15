@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import IndexPage from '../pages/IndexPage';
 import DrycellPage from '../pages/DrycellPage';
 
@@ -7,9 +7,9 @@ export default function ApiApp() {
     <BrowserRouter>
       <div className="App">
         <header className="App-header">
-          <a className="App-title" href="/">
+          <Link className="App-title" to="/">
             Drycells
-          </a>
+          </Link>
         </header>
         <Routes>
           <Route path="/" element={<IndexPage />} />

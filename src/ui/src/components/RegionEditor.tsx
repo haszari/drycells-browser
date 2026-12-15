@@ -1,77 +1,41 @@
-import { useState } from 'react';
 import { ActionIcon, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
 import { Plus, Save, Sparkles, Trash2 } from 'lucide-react';
-import { audioUrl } from '../data/client';
-import { draftRegions } from '../audio/segment';
-import type { Drycell, InstrumentName, Region, RegionType } from '../data/types';
+import type { InstrumentName, Region, RegionType } from '../data/types';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
 
 interface Props {
-  id: string;
-  drycell: Drycell;
-  onSaved: () => void;
+  regions: Region[];
+  onChange: (regions: Region[]) => void;
+  onSave: () => void;
+  onDraft: () => void;
+  saving: boolean;
+  drafting: boolean;
+  dirty: boolean;
 }
 
-export default function RegionEditor({ id, drycell, onSaved }: Props) {
-  const [regions, setRegions] = useState<Region[]>(drycell.regions);
-  const [saving, setSaving] = useState(false);
-  const [drafting, setDrafting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
+export default function RegionEditor({
+  regions,
+  onChange,
+  onSave,
+  onDraft,
+  saving,
+  drafting,
+  dirty,
+}: Props) {
   function patch(i: number, p: Partial<Region>) {
-    setRegions((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
+    onChange(regions.map((r, j) => (j === i ? { ...r, ...p } : r)));
   }
 
   function addRegion() {
-    const n = regions.length + 1;
-    setRegions((rs) => [
-      ...rs,
-      { id: `r${n}`, type: 'loop', instrument: 'bass', start: 0, length: 16 },
+    onChange([
+      ...regions,
+      { id: `r${regions.length + 1}`, type: 'loop', instrument: 'bass', start: 0, length: 16 },
     ]);
   }
 
   function removeRegion(i: number) {
-    setRegions((rs) => rs.filter((_, j) => j !== i));
-  }
-
-  async function draftMarkers() {
-    setDrafting(true);
-    setError(null);
-    try {
-      const drafts = await draftRegions(
-        audioUrl(id),
-        drycell.drycell.bpm ?? 120,
-        drycell.drycell.firstBeatSec ?? 0
-      );
-      setRegions((rs) => {
-        const base = rs.length;
-        const added: Region[] = drafts.map((d, i) => ({
-          id: `r${base + i + 1}`,
-          start: d.start,
-          length: d.length,
-        }));
-        return [...rs, ...added];
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setDrafting(false);
-    }
-  }
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    try {
-      const { saveDrycell } = await import('../data/client');
-      await saveDrycell(id, { ...drycell, regions });
-      onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSaving(false);
-    }
+    onChange(regions.filter((_, j) => j !== i));
   }
 
   return (
@@ -81,7 +45,7 @@ export default function RegionEditor({ id, drycell, onSaved }: Props) {
           size="xs"
           variant="light"
           leftSection={<Sparkles size={14} />}
-          onClick={draftMarkers}
+          onClick={onDraft}
           loading={drafting}
         >
           Draft markers
@@ -93,16 +57,12 @@ export default function RegionEditor({ id, drycell, onSaved }: Props) {
           size="xs"
           variant="filled"
           leftSection={<Save size={14} />}
-          onClick={save}
+          onClick={onSave}
           loading={saving}
         >
           Save
         </Button>
-        {error && (
-          <span className="Drycell-sub" style={{ color: 'var(--error)' }}>
-            {error}
-          </span>
-        )}
+        {dirty && <span className="Drycell-sub">unsaved</span>}
       </Group>
 
       {regions.length === 0 && <p className="Drycell-sub">No regions. Draft or add markers.</p>}
@@ -159,6 +119,9 @@ export default function RegionEditor({ id, drycell, onSaved }: Props) {
             decimalScale={2}
             w={90}
           />
+          <span className="RegionEditor-bars" title="bars">
+            {r.length > 0 ? `${(r.length / 4).toFixed(2)} bars` : ''}
+          </span>
           <TextInput
             size="xs"
             aria-label="scene"

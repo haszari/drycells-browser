@@ -6,9 +6,9 @@ import { drycellsRouter } from './routes/drycells';
 const app = express();
 app.use(express.json({ limit: '1mb' }));
 
-app.get('/health', (_req, res) => res.json({ ok: true, dir: config.drycellsDir }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, dir: config.drycellsDir }));
 
-app.use('/drycells', drycellsRouter());
+app.use('/api/drycells', drycellsRouter());
 
 if (!fs.existsSync(config.drycellsDir)) {
   console.warn(`[warn] drycells dir not found: ${config.drycellsDir}`);

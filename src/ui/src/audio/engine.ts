@@ -97,7 +97,7 @@ export class DrycellDeck {
   ctx: AudioContext;
   buffer: AudioBuffer | null = null;
   peaks: Float32Array | null = null;
-  private source: AudioBufferSourceNode | null = null;
+  private sources: AudioBufferSourceNode[] = [];
   private instrumentInputs: Partial<Record<InstrumentName, GainNode>> = {};
   private paramHandles: FxParamHandles = {};
 
@@ -122,7 +122,6 @@ export class DrycellDeck {
     this.instrumentInputs = {};
     this.paramHandles = {};
   }
-
   // Build (or rebuild) the per-instrument fx chains from metadata.
   applyDrycell(d: Drycell): void {
     // disconnect old inputs
@@ -203,9 +202,8 @@ export class DrycellDeck {
     return firstBeatSec + beats * (60 / bpm);
   }
 
-  playRegion(r: Region, bpm: number, firstBeatSec: number): void {
+  private startRegion(r: Region, bpm: number, firstBeatSec: number, when: number): void {
     if (!this.buffer) return;
-    this.stop();
     const src = this.ctx.createBufferSource();
     src.buffer = this.buffer;
     const startSec = this.beatToSec(r.start, bpm, firstBeatSec);
@@ -220,30 +218,34 @@ export class DrycellDeck {
     const input =
       (r.instrument && this.instrumentInputs[r.instrument]) ?? this.ctx.destination;
     src.connect(input);
-    src.start(0, startSec);
-    this.source = src;
+    src.start(when, startSec);
+    this.sources.push(src);
   }
 
-  playWhole(): void {
-    if (!this.buffer) return;
+  // Solo one region (loop) — for testing a single part.
+  playRegion(r: Region, bpm: number, firstBeatSec: number): void {
     this.stop();
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.buffer;
-    src.connect(this.ctx.destination);
-    src.start();
-    this.source = src;
+    this.startRegion(r, bpm, firstBeatSec, 0);
+  }
+
+  // Play all loop regions in the default scene, looped and in phase.
+  playLoops(regions: Region[], bpm: number, firstBeatSec: number): void {
+    this.stop();
+    const loops = regions.filter((r) => r.type !== 'oneshot');
+    const when = this.ctx.currentTime + 0.05;
+    for (const r of loops) this.startRegion(r, bpm, firstBeatSec, when);
   }
 
   stop(): void {
-    if (this.source) {
+    for (const src of this.sources) {
       try {
-        this.source.stop();
+        src.stop();
       } catch {
         // already stopped
       }
-      this.source.disconnect();
-      this.source = null;
+      src.disconnect();
     }
+    this.sources = [];
   }
 
   // Apply perform macro knob values to the mapped fx params.

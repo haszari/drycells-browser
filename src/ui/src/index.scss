@@ -1,22 +1,22 @@
-// Design tokens — beige paper + soft C64, flat (D17).
+// Design tokens — beige paper + C64 primaries, flat (D17).
 :root {
   --bg: #eae3d1;
   --surface: #f3edde;
   --ink: #3b3628;
   --muted: #8b8270;
-  --accent: #6f7fb8;
-  --accent-ink: #4a5787;
-  --error: #c06050;
-  --success: #7fa06a;
+  --accent: #40318d; // C64 blue
+  --accent-ink: #32266e;
+  --error: #883932; // C64 red
+  --success: #55a049; // C64 green
 
-  // instrument lanes (soft C64)
-  --drums: #c19a6b;
-  --bass: #7d8cb8;
-  --lead: #c07a6a;
-  --chords: #8fae86;
-  --sfx: #a68bb0;
-  --hit: #b86a5a;
-  --sample: #8fb6b4;
+  // instrument lanes (C64 primaries)
+  --drums: #8b5429; // orange
+  --bass: #40318d; // blue
+  --lead: #883932; // red
+  --chords: #55a049; // green
+  --sfx: #8b3f96; // purple
+  --hit: #67b6bd; // cyan
+  --sample: #bfce72; // yellow
 }
 
 * {
@@ -88,6 +88,10 @@ tbody td {
 
 tbody tr:hover {
   background: rgba(59, 54, 40, 0.05);
+}
+
+.IndexRow {
+  cursor: pointer;
 }
 
 .col-title {
@@ -226,4 +230,35 @@ audio {
     background: var(--surface);
     border: none;
   }
+}
+
+.RegionEditor-bars {
+  font-size: 0.72em;
+  color: var(--muted);
+  white-space: nowrap;
+  min-width: 4.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+// ---- modal (flat) ----
+
+.mantine-Modal-content {
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.mantine-Modal-header {
+  background: var(--surface);
+}
+
+.mantine-Modal-title {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.Modal-actions {
+  display: flex;
+  gap: 0.5em;
+  justify-content: flex-end;
+  margin-top: 1em;
 }

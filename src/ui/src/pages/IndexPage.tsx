@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchIndex } from '../data/client';
 
 export default function IndexPage() {
+  const navigate = useNavigate();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['drycells'],
     queryFn: fetchIndex,
@@ -23,10 +24,12 @@ export default function IndexPage() {
       </thead>
       <tbody>
         {data.items.map((d) => (
-          <tr key={d.id}>
-            <td className="col-title">
-              <Link to={`/drycells/${d.id}`}>{d.title}</Link>
-            </td>
+          <tr
+            key={d.id}
+            className="IndexRow"
+            onClick={() => navigate(`/drycells/${d.id}`)}
+          >
+            <td className="col-title">{d.title}</td>
             <td className="col-num">{d.bpm ?? '—'}</td>
             <td>{d.key ?? '—'}</td>
             <td>{d.tags.join(' · ')}</td>

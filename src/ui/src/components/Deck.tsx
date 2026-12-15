@@ -7,13 +7,13 @@ import type { Drycell, InstrumentName, Region } from '../data/types';
 import Knob from './Knob';
 
 export const INSTRUMENT_COLORS: Record<InstrumentName, string> = {
-  drums: '#c19a6b',
-  bass: '#7d8cb8',
-  lead: '#c07a6a',
-  chords: '#8fae86',
-  sfx: '#a68bb0',
-  hit: '#b86a5a',
-  sample: '#8fb6b4',
+  drums: 'var(--drums)',
+  bass: 'var(--bass)',
+  lead: 'var(--lead)',
+  chords: 'var(--chords)',
+  sfx: 'var(--sfx)',
+  hit: 'var(--hit)',
+  sample: 'var(--sample)',
 };
 
 interface DeckProps {
@@ -26,12 +26,19 @@ export default function Deck({ id, drycell }: DeckProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const knobRef = useRef<Record<string, number>>({});
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<'all' | string | null>(null);
   const [knob, setKnob] = useState<Record<string, number>>(() => {
     const init = Object.fromEntries(drycell.perform.map((p) => [p.id, p.default ?? 0.5]));
     knobRef.current = init;
     return init;
   });
+
+  const bpm = drycell.drycell.bpm ?? 120;
+  const firstBeatSec = drycell.drycell.firstBeatSec ?? 0;
+
+  function secOfBeat(b: number): number {
+    return firstBeatSec + b * (60 / bpm);
+  }
 
   // Rebuild fx from static config, then apply perform defaults (perform owns its targets).
   function applyAndSync(deck: DrycellDeck, d: Drycell) {
@@ -68,10 +75,12 @@ export default function Deck({ id, drycell }: DeckProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // rebuild fx + redraw when metadata changes (edit mode)
+  // rebuild fx + redraw when metadata changes (after save)
   useEffect(() => {
     const deck = deckRef.current;
     if (deck && status === 'ready') {
+      deck.stop();
+      setPlaying(null);
       applyAndSync(deck, drycell);
       draw();
     }
@@ -91,6 +100,8 @@ export default function Deck({ id, drycell }: DeckProps) {
     if (!ctx) return;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
+
+    // waveform peaks
     const peaks = deck.peaks;
     const n = peaks.length;
     const mid = h / 2;
@@ -100,29 +111,42 @@ export default function Deck({ id, drycell }: DeckProps) {
       const amp = peaks[i] * mid * 0.92;
       ctx.fillRect(i * colW, mid - amp, Math.max(1, colW), amp * 2);
     }
+
+    // bar gridlines
+    const dur = deck.duration;
+    if (dur > 0 && bpm > 0) {
+      const spb = 60 / bpm;
+      const totalBeats = (dur - firstBeatSec) / spb;
+      const nBars = Math.ceil(totalBeats / 4);
+      ctx.strokeStyle = 'rgba(59, 54, 40, 0.14)';
+      ctx.lineWidth = 1;
+      for (let b = 0; b <= nBars; b++) {
+        const x = ((firstBeatSec + b * 4 * spb) / dur) * w;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+    }
   }
 
-  const bpm = drycell.drycell.bpm ?? 120;
-  const firstBeatSec = drycell.drycell.firstBeatSec ?? 0;
   const duration = deckRef.current?.duration ?? 0;
-
-  function secOfBeat(b: number): number {
-    return firstBeatSec + b * (60 / bpm);
-  }
 
   function playRegion(r: Region) {
     deckRef.current?.playRegion(r, bpm, firstBeatSec);
     setPlaying(r.id);
   }
 
-  function playWhole() {
-    deckRef.current?.playWhole();
-    setPlaying('whole');
-  }
-
-  function stop() {
-    deckRef.current?.stop();
-    setPlaying(null);
+  function togglePlay() {
+    const deck = deckRef.current;
+    if (!deck) return;
+    if (playing) {
+      deck.stop();
+      setPlaying(null);
+    } else {
+      deck.playLoops(drycell.regions, bpm, firstBeatSec);
+      setPlaying('all');
+    }
   }
 
   function onKnob(id: string, v: number) {
@@ -164,15 +188,17 @@ export default function Deck({ id, drycell }: DeckProps) {
       </div>
 
       <Group gap="sm" mt="sm">
-        <Button size="xs" variant="light" leftSection={<Play size={14} />} onClick={playWhole}>
-          Play
-        </Button>
-        <Button size="xs" variant="subtle" leftSection={<Square size={14} />} onClick={stop}>
-          Stop
+        <Button
+          size="xs"
+          variant={playing ? 'filled' : 'light'}
+          leftSection={playing ? <Square size={14} /> : <Play size={14} />}
+          onClick={togglePlay}
+        >
+          {playing ? 'Stop' : 'Play'}
         </Button>
         {playing && (
           <Text size="xs" c="dimmed">
-            {playing === 'whole' ? 'whole drycell' : `region: ${playing}`}
+            {playing === 'all' ? 'all loops' : `region: ${playing}`}
           </Text>
         )}
       </Group>
