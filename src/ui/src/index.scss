@@ -257,10 +257,12 @@ audio {
   margin-top: 0.5em;
 }
 
-.RegionEditor-row {
-  display: flex;
-  align-items: center;
+.RegionEditor-row,
+.RegionEditor-head {
+  display: grid;
+  grid-template-columns: auto auto 90px 100px 100px 80px auto auto 80px minmax(80px, 1fr) auto;
   gap: 0.4em;
+  align-items: center;
   padding: 0.2em 0.5em;
   color: var(--ink);
 
@@ -269,9 +271,20 @@ audio {
   }
 }
 
-.RegionEditor-stepper {
+.RegionEditor-head {
+  font-size: 0.7em;
+  color: var(--muted);
+}
+
+.RegionEditor-th {
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.RegionEditor-group {
   display: flex;
   align-items: center;
+  gap: 0.15em;
 }
 
 .RegionEditor-stepper-btns {

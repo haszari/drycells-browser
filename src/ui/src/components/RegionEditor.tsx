@@ -59,7 +59,23 @@ export default function RegionEditor({
         {dirty && <span className="Drycell-sub">unsaved</span>}
       </Group>
 
-      {regions.length === 0 && <p className="Drycell-sub">No regions. Draft or add markers.</p>}
+      {regions.length === 0 && <p className="Drycell-sub">No regions. Detect or add markers.</p>}
+
+      {regions.length > 0 && (
+        <div className="RegionEditor-head">
+          <span />
+          <span />
+          <span className="RegionEditor-th">id</span>
+          <span className="RegionEditor-th">type</span>
+          <span className="RegionEditor-th">instrument</span>
+          <span className="RegionEditor-th">channel</span>
+          <span className="RegionEditor-th">start</span>
+          <span className="RegionEditor-th">length</span>
+          <span className="RegionEditor-th">scene</span>
+          <span className="RegionEditor-th">label</span>
+          <span />
+        </div>
+      )}
 
       {regions.map((r, i) => (
         <div
@@ -79,7 +95,7 @@ export default function RegionEditor({
           <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { disabled: !r.disabled })} title={r.disabled ? 'disabled (off)' : 'enabled (on)'}>
             <Power size={14} />
           </ActionIcon>
-          <TextInput size="xs" aria-label="id" value={r.id} onChange={(e) => patch(i, { id: e.target.value })} w={90} />
+          <TextInput size="xs" aria-label="id" value={r.id} onChange={(e) => patch(i, { id: e.target.value })} />
           <Select
             size="xs"
             aria-label="type"
@@ -89,7 +105,6 @@ export default function RegionEditor({
             ]}
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
-            w={100}
           />
           <Select
             size="xs"
@@ -97,27 +112,29 @@ export default function RegionEditor({
             data={INSTRUMENTS}
             value={r.instrument ?? null}
             onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })}
-            w={100}
           />
-          <TextInput size="xs" aria-label="channel" placeholder="channel" value={r.channel ?? ''} onChange={(e) => patch(i, { channel: e.target.value || undefined })} w={80} />
+          <TextInput size="xs" aria-label="channel" value={r.channel ?? ''} onChange={(e) => patch(i, { channel: e.target.value || undefined })} />
 
-          <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">
-            <ChevronLeft size={14} />
-          </ActionIcon>
-          <NumberInput
-            size="xs"
-            aria-label="start"
-            value={r.start}
-            onChange={(v) => patch(i, { start: typeof v === 'number' ? v : 0 })}
-            hideControls
-            decimalScale={2}
-            w={70}
-          />
-          <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { start: r.start + 4 })} title="forward 1 bar">
-            <ChevronRight size={14} />
-          </ActionIcon>
+          <div className="RegionEditor-group">
+            <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">
+              <ChevronLeft size={12} />
+            </ActionIcon>
+            <NumberInput
+              size="xs"
+              aria-label="start"
+              value={r.start}
+              onChange={(v) => patch(i, { start: typeof v === 'number' ? v : 0 })}
+              hideControls
+              decimalScale={2}
+              w={48}
+              styles={{ input: { textAlign: 'center' } }}
+            />
+            <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start + 4 })} title="forward 1 bar">
+              <ChevronRight size={12} />
+            </ActionIcon>
+          </div>
 
-          <div className="RegionEditor-stepper">
+          <div className="RegionEditor-group">
             <NumberInput
               size="xs"
               aria-label="length"
@@ -125,7 +142,8 @@ export default function RegionEditor({
               onChange={(v) => patch(i, { length: typeof v === 'number' ? v : 0 })}
               hideControls
               decimalScale={2}
-              w={70}
+              w={60}
+              styles={{ input: { textAlign: 'right' } }}
             />
             <div className="RegionEditor-stepper-btns">
               <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { length: r.length * 2 })} title="double length">
@@ -137,8 +155,8 @@ export default function RegionEditor({
             </div>
           </div>
 
-          <TextInput size="xs" aria-label="scene" placeholder="scene" value={r.scene ?? ''} onChange={(e) => patch(i, { scene: e.target.value || undefined })} w={80} />
-          <TextInput size="xs" aria-label="label" placeholder="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} flex={1} />
+          <TextInput size="xs" aria-label="scene" value={r.scene ?? ''} onChange={(e) => patch(i, { scene: e.target.value || undefined })} />
+          <TextInput size="xs" aria-label="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} />
           <ActionIcon size="sm" variant="transparent" onClick={() => removeRegion(i)}>
             <Trash2 size={14} />
           </ActionIcon>
