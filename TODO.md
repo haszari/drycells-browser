@@ -7,7 +7,6 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 - Padded landscape groups (auto/default by category) → generative playback mode.
 - Region hierarchy — region list in file order is proving wrong; hierarchy + drag & drop to assign regions to channel/group (revisit schema/UI).
 - Edit autosave??
-- Key & tempo — filename convention: documented / required?
 
 ## Index (browse)
 
@@ -23,8 +22,8 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 
 ## Edit screen
 
-- Region drag on timeline — direct manipulation of start/length.
-- Tags editing — free-form now, controlled vocab later.
+- Key & tempo — editable in UI, so not 100% reliant on convention
+- Tags - styles e.g. ambient | techno, fixed list.
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
 - Category guessing during segmentation (optional).
 
