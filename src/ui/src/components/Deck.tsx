@@ -125,13 +125,13 @@ export default function Deck({
     const dur = deck.duration;
     const spb = 60 / bpm;
 
-    function drawCols(c0: number, c1: number, color: string) {
+    const drawCols = (c0: number, c1: number, color: string) => {
       ctx.fillStyle = color;
       for (let i = c0; i < c1; i++) {
         const amp = peaks[i] * mid * 0.92;
         ctx.fillRect(i * colW, mid - amp, Math.max(1, colW), amp * 2);
       }
-    }
+    };
 
     // base: gaps (muted)
     drawCols(0, n, '#8b8270');
