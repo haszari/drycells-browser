@@ -1,0 +1,124 @@
+// Design tokens — beige paper + soft C64, flat (D17).
+:root {
+  --bg: #eae3d1;
+  --surface: #f3edde;
+  --ink: #3b3628;
+  --muted: #8b8270;
+  --accent: #6f7fb8;
+  --accent-ink: #4a5787;
+  --error: #c06050;
+  --success: #7fa06a;
+
+  // instrument lanes (soft C64)
+  --drums: #c19a6b;
+  --bass: #7d8cb8;
+  --lead: #c07a6a;
+  --chords: #8fae86;
+  --sfx: #a68bb0;
+  --hit: #b86a5a;
+  --sample: #8fb6b4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--accent-ink);
+  }
+}
+
+// ---- app shell (flat: whitespace hierarchy, no boxes/lines) ----
+
+.App {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2.5em 1.5em 3em;
+}
+
+.App-header {
+  margin-bottom: 2em;
+}
+
+.App-title {
+  font-size: 1.4em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+// ---- table (flat: no borders) ----
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+thead th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 0.35em 0.7em;
+}
+
+tbody td {
+  padding: 0.5em 0.7em;
+}
+
+tbody tr:hover {
+  background: rgba(59, 54, 40, 0.05);
+}
+
+.col-title {
+  font-weight: 600;
+}
+
+.col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+// ---- song page ----
+
+.Drycell-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 1em;
+  flex-wrap: wrap;
+  margin-bottom: 1.5em;
+}
+
+.Drycell-title {
+  font-size: 1.8em;
+  font-weight: 700;
+}
+
+.Drycell-sub {
+  color: var(--muted);
+}
+
+audio {
+  width: 100%;
+}
