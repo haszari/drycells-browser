@@ -3,9 +3,9 @@
 // playback by per-group scene selection.
 // Framework-agnostic; wrapped by Deck.
 //
-// Effect units are independent multi-effects boxes targeted at an instrument
+// Effect units are independent multi-effects boxes targeted at a category
 // or a channel. Each region builds its chain fresh at play time from the
-// units targeting its instrument then its channel. Param edits update the
+// units targeting its category then its channel. Param edits update the
 // playing chains live.
 
 import type { Drycell, EffectUnit, FxChain, FxEffect, PerformParam, Region } from '../data/types';
@@ -139,9 +139,9 @@ export function defaultSelection(d: Drycell): Record<string, string> {
 
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 
-// unit identity = target ("instrument:<name>" | "channel:<name>")
+// unit identity = target ("category:<name>" | "channel:<name>")
 export function unitTarget(u: EffectUnit): string {
-  return u.instrument ? `instrument:${u.instrument}` : `channel:${u.channel}`;
+  return u.category ? `category:${u.category}` : `channel:${u.channel}`;
 }
 
 // the unit's effect kinds as a chain map (direct keys, no fx nesting)
@@ -241,9 +241,9 @@ export class DrycellDeck {
   }
 
   private resolveUnits(r: Region): EffectUnit[] {
-    const instrumentUnits = this.effects.filter((e) => e.instrument && e.instrument === r.instrument);
+    const categoryUnits = this.effects.filter((e) => e.category && e.category === r.category);
     const channelUnits = this.effects.filter((e) => e.channel && e.channel === r.channel);
-    return [...instrumentUnits, ...channelUnits]; // instrument first, then channel (list order)
+    return [...categoryUnits, ...channelUnits]; // category first, then channel (list order)
   }
 
   private buildUnitChain(
@@ -346,7 +346,7 @@ export class DrycellDeck {
   }
 
   // Apply perform macro knob values to the mapped fx params.
-  // target = <unit-target>.<kind>.<param>, e.g. instrument:drums.reverb.mix
+  // target = <unit-target>.<kind>.<param>, e.g. category:drums.reverb.mix
   setPerform(perform: PerformParam[], knob: Record<string, number>): void {
     for (const p of perform) {
       const v = knob[p.id] ?? p.default ?? 0.5;

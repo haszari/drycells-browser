@@ -22,7 +22,7 @@ The files live in `~/Music/Ableton/User Library/Samples/drycells/` (configurable
 | **sidecar** | `<audio-filename>.drycell.yaml` next to the audio. Holds all metadata. 100% source of truth. |
 | **region** | a time slice of the drycell: one part/loop/hit. `start` + `length` in beats. |
 | **channel** | playback lane (voice). One clip per channel at a time. Owns the fx chain. Optional — unset → the loop is its own channel. |
-| **instrument** | metadata category: `drums · bass · lead · chords · sfx · hit · sample`. Colour + filter clue, not a lane. |
+| **category** | metadata category: `drums · bass · lead · chords · sfx · hit · sample`. Colour + filter clue, not a lane. |
 | **group** | optional grouping of channels that share a scene timeline. Missing → default group. |
 | **scene** | optional slug on a region; per-group. Un-scened → universal. |
 | **fx** | per-channel effect chain (reverb/delay/filter), linear, each with internal `mix`. |
@@ -50,13 +50,13 @@ seconds = firstBeatSec + start * (60/bpm)
 ```
 
 ### Regions — flat, in file order
-File/timeline order is the ground truth of a drycell: segmentation emits markers in file order, and the browse view is "what's in this file, in order". Nesting regions under instruments would reorder them away from the file. Grouping-by-instrument is a UI view, not schema.
+File/timeline order is the ground truth of a drycell: segmentation emits markers in file order, and the browse view is "what's in this file, in order". Nesting regions under categorys would reorder them away from the file. Grouping-by-category is a UI view, not schema.
 
 ### Channels own fx
 Effects are a property of the **channel** (voice), shared by every region on that channel. `channels.<name>.fx` is a map keyed by kind — one of each kind max, so the kind *is* the identifier. Block order = chain order (linear serial, no modular routing). Reverb/delay are inserts with internal wet/dry, not global sends. A channel-less region is its own channel (effective channel = `region.channel ?? region.id`), so per-loop fx is the default.
 
 ### Perform params — song-level macros
-Fx are **static config only** — not individually performable. The fx chain just lists effects with fixed settings. The **only exposed controls** are `perform` macros — knobs (0–1) that map onto fx params (and, in future, generic deck controls: per-instrument level/mix, tempo). A macro can own a *segment* of the knob and drive a target over a *range* with a *curve* — so one knob can be "filter cutoff for 0–50%, reverb time for 50–100%". Off-segment, a target clamps at its segment end. A perform macro that targets an fx param owns it from load (its `default` position applies); fx params not targeted by any macro stay at their static config.
+Fx are **static config only** — not individually performable. The fx chain just lists effects with fixed settings. The **only exposed controls** are `perform` macros — knobs (0–1) that map onto fx params (and, in future, generic deck controls: per-category level/mix, tempo). A macro can own a *segment* of the knob and drive a target over a *range* with a *curve* — so one knob can be "filter cutoff for 0–50%, reverb time for 50–100%". Off-segment, a target clamps at its segment end. A perform macro that targets an fx param owns it from load (its `default` position applies); fx params not targeted by any macro stay at their static config.
 
 ### Scene — per-group
 `scene: <slug>` is optional and per-group. A channel's optional `group` ties it to a set of channels sharing a scene timeline; missing group → a single default group. Per channel: the scened clip matching the selected scene plays → else the un-scened (universal) clip → else silent. Multiple clips with the same (channel, scene) form a variation set (one plays now; cycle/random later).
@@ -67,7 +67,7 @@ Parts always have silence gaps, so the first pass is deterministic, no ML:
 1. silence/energy-gap detection → candidate boundaries
 2. bar-grid snap using `bpm` + `firstBeatSec` (parts are integer bars)
 
-Draft output is `start`/`length` only; instrument/type/label left empty. Drafts are shown in edit mode and only written after the user confirms — never auto-written to source. `.asd` (Ableton) parsing is skipped: Live 12 changed the format and files span mixed ages.
+Draft output is `start`/`length` only; category/type/label left empty. Drafts are shown in edit mode and only written after the user confirms — never auto-written to source. `.asd` (Ableton) parsing is skipped: Live 12 changed the format and files span mixed ages.
 
 ### API — one collection
 The drycell is the domain object; the sidecar *is* the drycell and audio is a representation of it. No raw-file endpoints:
@@ -80,7 +80,7 @@ GET  /drycells/:id/audio audio bytes (Range-supported)
 ```
 
 ### Theme — beige paper + soft C64, flat
-Light beige-paper base, soft/pale Commodore 64 colours for accents and instrument lanes. Very flat: whitespace hierarchy, no boxes/lines/shadows. Fonts and Mantine styling stay CrateCaddy (`system-ui/Avenir`, Mantine 9). All colours tokenized (CSS vars + Mantine theme) so the set is trivially re-jiggable.
+Light beige-paper base, soft/pale Commodore 64 colours for accents and category lanes. Very flat: whitespace hierarchy, no boxes/lines/shadows. Fonts and Mantine styling stay CrateCaddy (`system-ui/Avenir`, Mantine 9). All colours tokenized (CSS vars + Mantine theme) so the set is trivially re-jiggable.
 
 ## Schema
 
@@ -104,7 +104,7 @@ channels:
 regions:
   - id: bass-verse
     channel: bass
-    instrument: bass
+    category: bass
     scene: verse
     type: loop
     start: 0.0

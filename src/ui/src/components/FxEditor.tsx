@@ -1,10 +1,10 @@
 import { ActionIcon, Button, Group, Select } from '@mantine/core';
 import { Plus, Power, Trash2 } from 'lucide-react';
-import type { EffectUnit, FxEffect, InstrumentName, Region } from '../data/types';
-import { INSTRUMENT_COLORS } from './Deck';
+import type { CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
+import { CATEGORY_COLORS } from './Deck';
 import Knob from './Knob';
 
-const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
+const CATEGORIES: CategoryName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
 
 // canonical order (D5): filter ⇒ delay ⇒ reverb
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
@@ -84,7 +84,7 @@ interface Props {
 
 export default function FxEditor({ regions, effects, onChange }: Props) {
   function addUnit() {
-    onChange([...effects, { instrument: 'drums' }]);
+    onChange([...effects, { category: 'drums' }]);
   }
 
   function removeUnit(idx: number) {
@@ -112,19 +112,19 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
   }
 
   function colorFor(u: EffectUnit): string {
-    if (u.instrument) return INSTRUMENT_COLORS[u.instrument];
+    if (u.category) return CATEGORY_COLORS[u.category];
     const r = regions.find((rr) => rr.channel === u.channel);
-    return r?.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--muted)';
+    return r?.category ? CATEGORY_COLORS[r.category] : 'var(--muted)';
   }
 
   const channelNames = [...new Set(regions.map((r) => r.channel).filter((c): c is string => !!c))];
   const targetData = [
-    { group: 'instrument', items: INSTRUMENTS.map((i) => ({ value: `instrument:${i}`, label: i })) },
+    { group: 'category', items: CATEGORIES.map((i) => ({ value: `category:${i}`, label: i })) },
     { group: 'channel', items: channelNames.map((c) => ({ value: `channel:${c}`, label: c })) },
   ];
 
   function targetValue(u: EffectUnit): string | null {
-    if (u.instrument) return `instrument:${u.instrument}`;
+    if (u.category) return `category:${u.category}`;
     if (u.channel) return `channel:${u.channel}`;
     return null;
   }
@@ -134,8 +134,8 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
     const ci = v.indexOf(':');
     const scope = v.slice(0, ci);
     const name = v.slice(ci + 1);
-    if (scope === 'instrument') patchUnit(idx, { instrument: name as InstrumentName, channel: undefined });
-    else patchUnit(idx, { channel: name, instrument: undefined });
+    if (scope === 'category') patchUnit(idx, { category: name as CategoryName, channel: undefined });
+    else patchUnit(idx, { channel: name, category: undefined });
   }
 
   function effectFields(idx: number, kind: FxKind, p: FxEffect) {
@@ -179,7 +179,7 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
       </Group>
 
       {effects.map((u, i) => (
-        <div className="FxEditor-instrument" key={i} style={{ background: colorFor(u) }}>
+        <div className="FxEditor-unit" key={i} style={{ background: colorFor(u) }}>
           <div className="FxEditor-head">
             <Select size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} />
             <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(i)}>

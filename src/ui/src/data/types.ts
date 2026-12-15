@@ -1,6 +1,6 @@
 // UI-side domain types — mirror src/api/src/types.ts.
 
-export type InstrumentName =
+export type CategoryName =
   | 'drums' | 'bass' | 'lead' | 'chords' | 'sfx' | 'hit' | 'sample';
 
 export type FxEffect = Record<string, number | string>;
@@ -11,10 +11,10 @@ export interface Channel {
   group?: string;
 }
 
-// Independent effect unit (multi-effects box), targeted at instrument or channel
+// Independent effect unit (multi-effects box), targeted at a category or channel
 // via a top-level key (exactly one). Effect kinds are direct keys (no id, no fx nesting).
 export interface EffectUnit {
-  instrument?: InstrumentName;
+  category?: CategoryName;
   channel?: string;
   filter?: FxEffect;
   delay?: FxEffect;
@@ -26,7 +26,7 @@ export type RegionType = 'loop' | 'oneshot';
 export interface Region {
   id: string;
   type?: RegionType;
-  instrument?: InstrumentName; // category (colour/filter), not a lane
+  category?: CategoryName; // metadata category (colour/filter), not a lane
   channel?: string; // optional lane
   scene?: string;
   label?: string;

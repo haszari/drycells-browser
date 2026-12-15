@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIO_EXT, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
-import type { Channel, Drycell, DrycellMeta, EffectUnit, InstrumentName, Region } from '../types';
+import type { CategoryName, Channel, Drycell, DrycellMeta, EffectUnit, Region } from '../types';
 
 export const SIDECAR_SUFFIX = '.drycell.yaml';
 
@@ -134,8 +134,9 @@ export function canonicalize(raw: unknown): Drycell {
   for (const e of rawEffects) {
     const eRec = asRecord(e);
     const unit: EffectUnit = {};
-    // exactly one target; instrument wins if both present (lenient)
-    if (typeof eRec.instrument === 'string') unit.instrument = eRec.instrument as InstrumentName;
+    // exactly one target; category wins if both present (lenient); accept legacy 'instrument'
+    const cat = typeof eRec.category === 'string' ? eRec.category : typeof eRec.instrument === 'string' ? eRec.instrument : null;
+    if (cat) unit.category = cat as CategoryName;
     else if (typeof eRec.channel === 'string') unit.channel = eRec.channel;
     else continue; // no target — drop
     for (const kind of KIND_KEYS) {
@@ -148,11 +149,16 @@ export function canonicalize(raw: unknown): Drycell {
 
   const rawRegions = Array.isArray(r.regions) ? r.regions : [];
   const regions: Region[] = rawRegions.map((rr) => {
-    const region = { ...asRecord(rr) } as Region;
+    const rec = asRecord(rr);
+    const region = { ...rec } as Record<string, unknown>;
     if (typeof region.channel === 'string' && region.channel === region.id) {
       delete region.channel; // collapse: loop is its own channel
     }
-    return region;
+    if (region.category === undefined && typeof region.instrument === 'string') {
+      region.category = region.instrument;
+      delete region.instrument;
+    }
+    return region as unknown as Region;
   });
 
   const perform = Array.isArray(r.perform) ? r.perform : [];

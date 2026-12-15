@@ -1,7 +1,7 @@
 // Domain types — the drycell object model.
 // Mirrors docs/schema-example.yaml (v3).
 
-export type InstrumentName =
+export type CategoryName =
   | 'drums'
   | 'bass'
   | 'lead'
@@ -21,10 +21,10 @@ export type FxChain = Record<string, Omit<FxEffect, 'kind'>>;
 // Lane metadata (group, future level/mute). Not the fx container.
 export type Channel = { group?: string };
 
-// Independent effect unit (multi-effects box), targeted at instrument or channel
+// Independent effect unit (multi-effects box), targeted at a category or channel
 // via a top-level key (exactly one). Effect kinds are direct keys (no id, no fx nesting).
 export interface EffectUnit {
-  instrument?: InstrumentName;
+  category?: CategoryName;
   channel?: string;
   filter?: FxEffect;
   delay?: FxEffect;
@@ -36,7 +36,7 @@ export type RegionType = 'loop' | 'oneshot';
 export interface Region {
   id: string;
   type?: RegionType;
-  instrument?: InstrumentName; // category (colour/filter), not a lane
+  category?: CategoryName; // metadata category (colour/filter), not a lane
   channel?: string; // optional lane
   scene?: string;
   label?: string;
@@ -48,7 +48,7 @@ export interface Region {
 export type Curve = 'linear' | 'exp' | 'log' | 'invert';
 
 export interface PerformMapEntry {
-  target: string; // instrument:<name>.fx.<kind>.<param> | channel:<name>.fx.<kind>.<param>
+  target: string; // category:<name>.<kind>.<param> | channel:<name>.<kind>.<param>
   segment?: [number, number];
   range: [number, number];
   curve: Curve;

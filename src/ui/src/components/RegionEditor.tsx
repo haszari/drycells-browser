@@ -1,9 +1,9 @@
 import { ActionIcon, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Power, Save, Sparkles, Square, Trash2 } from 'lucide-react';
-import type { InstrumentName, Region, RegionType } from '../data/types';
-import { INSTRUMENT_COLORS } from './Deck';
+import type { CategoryName, Region, RegionType } from '../data/types';
+import { CATEGORY_COLORS } from './Deck';
 
-const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
+const CATEGORIES: CategoryName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
 
 interface Props {
   regions: Region[];
@@ -36,7 +36,7 @@ export default function RegionEditor({
     const lastEnd = regions.reduce((m, r) => Math.max(m, r.start + r.length), 0);
     onChange([
       ...regions,
-      { id: `r${regions.length + 1}`, type: 'loop', instrument: 'bass', start: lastEnd, length: 16 },
+      { id: `r${regions.length + 1}`, type: 'loop', category: 'bass', start: lastEnd, length: 16 },
     ]);
   }
 
@@ -65,7 +65,7 @@ export default function RegionEditor({
           <span />
           <span className="RegionEditor-th">id</span>
           <span className="RegionEditor-th RegionEditor-th--right">type</span>
-          <span className="RegionEditor-th RegionEditor-th--right">instrument</span>
+          <span className="RegionEditor-th RegionEditor-th--right">category</span>
           <span className="RegionEditor-th">channel</span>
           <span className="RegionEditor-th RegionEditor-th--center">start</span>
           <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
@@ -82,8 +82,8 @@ export default function RegionEditor({
           style={{
             background: r.disabled
               ? 'var(--pale-grey)'
-              : r.instrument
-                ? INSTRUMENT_COLORS[r.instrument]
+              : r.category
+                ? CATEGORY_COLORS[r.category]
                 : 'transparent',
           }}
         >
@@ -104,7 +104,7 @@ export default function RegionEditor({
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
           />
-          <Select size="xs" aria-label="instrument" data={INSTRUMENTS} value={r.instrument ?? null} onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })} />
+          <Select size="xs" aria-label="category" data={CATEGORIES} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} />
           <TextInput size="xs" aria-label="channel" value={r.channel ?? ''} onChange={(e) => patch(i, { channel: e.target.value || undefined })} />
 
           <div className="RegionEditor-group RegionEditor-group--start">

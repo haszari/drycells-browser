@@ -13,7 +13,7 @@ drycell:
   tags: []
   firstBeatSec: 0.0        # seconds offset of beat 0.0 in the audio; default 0.0
 
-channels:                 # fx keyed by channel (not instrument)
+channels:                 # fx keyed by channel (not category)
   bass:
     group: rhythm         # optional; missing → shared "default" group
     fx:                   # map keyed by kind; block order = chain order
@@ -36,25 +36,25 @@ channels:                 # fx keyed by channel (not instrument)
 regions:                   # flat, file/timeline order
   - id: bass-verse
     channel: bass          # written iff channel != region.id
-    instrument: bass       # category (colour/filter), not a lane
+    category: bass       # category (colour/filter), not a lane
     scene: verse           # optional; un-scened → universal
     type: loop             # loop | oneshot
     start: 0.0             # beats
     length: 16             # beats
   - id: bass-chorus
     channel: bass
-    instrument: bass
+    category: bass
     scene: chorus
     type: loop
     start: 16.0
     length: 16
   - id: sub                # no channel → effective channel "sub" (per-loop fx)
-    instrument: bass
+    category: bass
     type: loop
     start: 32.0
     length: 16
   - id: kick
-    instrument: hit
+    category: hit
     type: oneshot
     start: 220.5
     length: 0.4
@@ -80,7 +80,7 @@ perform:                   # song-level macros (knobs 0–1)
 - `id` unique within each list. fx has no id — keyed by kind.
 - **Import = expand**: `effectiveChannel = region.channel ?? region.id`; materialise channels (missing = dry).
 - **Export = collapse**: write `channel` iff `channel != region.id`; write a `channels` entry only if it has fx or group.
-- fx keyed by channel; `instrument` is a metadata category only.
+- fx keyed by channel; `category` is a metadata category only.
 - `group` optional (default group); scenes are per-group, derived from regions.
 - Un-scened region = universal (plays in every scene).
 - Strings quoted; booleans literal; numbers for time/params.

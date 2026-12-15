@@ -4,10 +4,10 @@ import { Button, Group, Text } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
 import { DrycellDeck, sceneGroups } from '../audio/engine';
 import { audioUrl } from '../data/client';
-import type { Drycell, InstrumentName, Region } from '../data/types';
+import type { CategoryName, Drycell, Region } from '../data/types';
 import Knob from './Knob';
 
-export const INSTRUMENT_COLORS: Record<InstrumentName, string> = {
+export const CATEGORY_COLORS: Record<CategoryName, string> = {
   drums: 'var(--drums)',
   bass: 'var(--bass)',
   lead: 'var(--lead)',
@@ -159,8 +159,8 @@ export default function Deck({
         if (c1 <= c0) continue;
         const color = r.disabled
           ? '#b0aca2'
-          : r.instrument
-            ? resolveVarColor(INSTRUMENT_COLORS[r.instrument])
+          : r.category
+            ? resolveVarColor(CATEGORY_COLORS[r.category])
             : '#8b8270';
         drawCols(c0, c1, color);
       }
@@ -205,14 +205,14 @@ export default function Deck({
             const active = playing === r.id;
             const color = r.disabled
               ? 'var(--ink)'
-              : r.instrument
-                ? INSTRUMENT_COLORS[r.instrument]
+              : r.category
+                ? CATEGORY_COLORS[r.category]
                 : 'var(--muted)';
             return (
               <button
                 key={r.id}
                 className="Deck-region"
-                title={`${r.instrument ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)${r.disabled ? ' · disabled' : ''}`}
+                title={`${r.category ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)${r.disabled ? ' · disabled' : ''}`}
                 style={{
                   left: `${left}%`,
                   width: `${Math.max(width, 0.5)}%`,

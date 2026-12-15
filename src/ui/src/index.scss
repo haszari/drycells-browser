@@ -10,7 +10,7 @@
   --success: #55a049; // C64 green
   --pale-grey: #e7e6e2; // disabled regions
 
-  // instrument lanes (saturated, hue-distributed, perceptually distinct)
+  // category lanes (saturated, hue-distributed, perceptually distinct)
   --drums: #e07820; // orange
   --bass: #3268cc; // blue
   --lead: #d43434; // red
@@ -338,7 +338,7 @@ audio {
 
 // ---- fx editor ----
 
-.FxEditor-instrument {
+.FxEditor-unit {
   margin-bottom: 1em;
 }
 
