@@ -8,6 +8,7 @@
   --accent-ink: #32266e;
   --error: #883932; // C64 red
   --success: #55a049; // C64 green
+  --pale-grey: #e7e6e2; // disabled regions
 
   // instrument lanes (C64 primaries)
   --drums: #8b5429; // orange
@@ -149,11 +150,8 @@ audio {
 }
 
 .Deck-region--disabled {
-  opacity: 0.2;
-
-  &:hover {
-    opacity: 0.35;
-  }
+  background: var(--pale-grey) !important;
+  opacity: 1;
 }
 
 .Deck-status {
