@@ -66,11 +66,11 @@ export default function RegionEditor({
           <span />
           <span />
           <span className="RegionEditor-th">id</span>
-          <span className="RegionEditor-th">type</span>
-          <span className="RegionEditor-th">instrument</span>
+          <span className="RegionEditor-th RegionEditor-th--right">type</span>
+          <span className="RegionEditor-th RegionEditor-th--right">instrument</span>
           <span className="RegionEditor-th">channel</span>
-          <span className="RegionEditor-th">start</span>
-          <span className="RegionEditor-th">length</span>
+          <span className="RegionEditor-th RegionEditor-th--center">start</span>
+          <span className="RegionEditor-th RegionEditor-th--right">length</span>
           <span className="RegionEditor-th">scene</span>
           <span className="RegionEditor-th">label</span>
           <span />
@@ -79,7 +79,7 @@ export default function RegionEditor({
 
       {regions.map((r, i) => (
         <div
-          className={`RegionEditor-row${!r.disabled && r.instrument ? ' RegionEditor-row--coloured' : ''}`}
+          className="RegionEditor-row"
           key={i}
           style={{
             background: r.disabled
@@ -106,13 +106,7 @@ export default function RegionEditor({
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
           />
-          <Select
-            size="xs"
-            aria-label="instrument"
-            data={INSTRUMENTS}
-            value={r.instrument ?? null}
-            onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })}
-          />
+          <Select size="xs" aria-label="instrument" data={INSTRUMENTS} value={r.instrument ?? null} onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })} />
           <TextInput size="xs" aria-label="channel" value={r.channel ?? ''} onChange={(e) => patch(i, { channel: e.target.value || undefined })} />
 
           <div className="RegionEditor-group">
@@ -126,7 +120,6 @@ export default function RegionEditor({
               onChange={(v) => patch(i, { start: typeof v === 'number' ? v : 0 })}
               hideControls
               decimalScale={2}
-              w={48}
               styles={{ input: { textAlign: 'center' } }}
             />
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start + 4 })} title="forward 1 bar">
@@ -142,7 +135,6 @@ export default function RegionEditor({
               onChange={(v) => patch(i, { length: typeof v === 'number' ? v : 0 })}
               hideControls
               decimalScale={2}
-              w={60}
               styles={{ input: { textAlign: 'right' } }}
             />
             <div className="RegionEditor-stepper-btns">
