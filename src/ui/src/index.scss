@@ -154,15 +154,18 @@ audio {
   opacity: 0.45;
 }
 
-.Deck-status {
+.Deck-region-label {
   position: absolute;
-  left: 0.5em;
-  bottom: 0.4em;
+  left: 3px;
+  bottom: 2px;
   display: inline-flex;
   align-items: center;
-  gap: 0.35em;
-  font-size: 0.75em;
+  gap: 3px;
+  font-size: 0.62em;
   color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
   pointer-events: none;
 }
 

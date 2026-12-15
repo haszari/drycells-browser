@@ -138,8 +138,6 @@ export default function Deck({
   }
 
   const duration = deckRef.current?.duration ?? 0;
-  const playingRegion =
-    playing && playing !== 'all' ? drycell.regions.find((r) => r.id === playing) : undefined;
 
   function onKnob(id: string, v: number) {
     const next = { ...knobRef.current, [id]: v };
@@ -174,19 +172,14 @@ export default function Deck({
                   outline: active ? '2px solid var(--ink)' : 'none',
                 }}
                 onClick={() => onPlayRegion(r)}
-              />
+              >
+                <span className="Deck-region-label">
+                  {r.label ?? r.id}
+                  {playing === r.id && <Volume2 size={10} />}
+                </span>
+              </button>
             );
           })}
-        {playing && (
-          <div className="Deck-status">
-            <Volume2 size={12} />
-            <span>
-              {playing === 'all'
-                ? 'all loops'
-                : (playingRegion?.label ?? playingRegion?.id ?? playing)}
-            </span>
-          </div>
-        )}
       </div>
 
       <Group gap="sm" mt="sm">
