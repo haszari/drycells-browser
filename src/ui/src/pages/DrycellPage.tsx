@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
-import { Pencil, X } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { audioUrl, fetchDrycell, saveDrycell } from '../data/client';
 import { draftRegions } from '../audio/segment';
 import { defaultSelection, type DrycellDeck } from '../audio/engine';
@@ -147,10 +147,10 @@ export default function DrycellPage() {
           <Button
             size="xs"
             variant={editMode ? 'filled' : 'subtle'}
-            leftSection={editMode ? <X size={14} /> : <Pencil size={14} />}
+            leftSection={<Pencil size={14} />}
             onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
           >
-            {editMode ? 'Done' : 'Edit'}
+            Edit
           </Button>
         </span>
       </div>
