@@ -127,3 +127,13 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Per channel: scened clip matching the selected scene wins → else the un-scened clip → else silent.
 - Multiple regions with the same (channel, scene) = a **variation set** (one plays now; cycle/random later).
 - Default selection = first scene per group (first in file/timeline order).
+
+## D23 — Effects as independent targeted units
+- Effects are **independent multi-effects boxes**, not derived from regions. Fixes the auto-generated-channel bug (R2/R3).
+- Each unit: `{ id, target, fx }`. `target` = `instrument:<name>` or `channel:<name>`.
+- `fx` = the same chain shape (filter/delay/reverb, enable/disable by presence).
+- Region chain = units targeting `instrument:<its instrument>` (list order) → units targeting `channel:<its channel>` (list order).
+- Channel-less region → instrument-targeted units only.
+- `channels` holds lane metadata only (`group`, future level/mute).
+- Perform target = `instrument:<name>.fx.<kind>.<param>` or `channel:<name>.fx.<kind>.<param>`.
+- Future: units become more flexible (visual/graphic routing) — same box shape, more connection options.

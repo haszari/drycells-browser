@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIO_EXT, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
-import type { Channel, Drycell, DrycellMeta, Region } from '../types';
+import type { Channel, Drycell, DrycellMeta, EffectUnit, Region } from '../types';
 
 export const SIDECAR_SUFFIX = '.drycell.yaml';
 
@@ -92,7 +92,7 @@ export function findBySlug(dir: string, slug: string): IndexItem | undefined {
 // ---------- canonical full drycell ----------
 
 const EMPTY: Drycell = {
-  version: 2,
+  version: 3,
   drycell: {
     slug: '',
     title: '',
@@ -102,6 +102,7 @@ const EMPTY: Drycell = {
     firstBeatSec: 0,
   },
   channels: {},
+  effects: [],
   regions: [],
   perform: [],
 };
@@ -111,21 +112,39 @@ function asRecord(v: unknown): Record<string, any> {
 }
 
 // Rebuild in canonical key order with defaults. Lenient on input.
-// Export/collapse: omit region.channel iff == id; drop empty channels.
+// Export/collapse: omit region.channel iff == id; drop empty channels/units.
 export function canonicalize(raw: unknown): Drycell {
   const r = asRecord(raw);
   const meta = asRecord(r.drycell);
   const metaTitle = typeof meta.title === 'string' ? meta.title : '';
 
+  // lane metadata (group only)
   const channels: Drycell['channels'] = {};
   const rawChannels = asRecord(r.channels);
   for (const [name, ch] of Object.entries(rawChannels)) {
     const chRec = asRecord(ch);
-    const fx = asRecord(chRec.fx);
-    if (Object.keys(fx).length === 0 && typeof chRec.group !== 'string') continue; // drop empty
-    const out: Channel = { fx };
-    if (typeof chRec.group === 'string') out.group = chRec.group;
-    channels[name] = out;
+    if (typeof chRec.group !== 'string') continue; // drop group-less
+    channels[name] = { group: chRec.group };
+  }
+
+  // independent effect units
+  const effects: EffectUnit[] = [];
+  const rawEffects = Array.isArray(r.effects) ? r.effects : [];
+  for (const e of rawEffects) {
+    const eRec = asRecord(e);
+    const fx = asRecord(eRec.fx);
+    if (Object.keys(fx).length === 0) continue; // drop empty
+    const id = typeof eRec.id === 'string' ? eRec.id : `fx-${effects.length}`;
+    // exactly one target; instrument wins if both present (lenient)
+    let unit: EffectUnit;
+    if (typeof eRec.instrument === 'string') {
+      unit = { id, instrument: eRec.instrument, fx };
+    } else if (typeof eRec.channel === 'string') {
+      unit = { id, channel: eRec.channel, fx };
+    } else {
+      continue; // no target — drop
+    }
+    effects.push(unit);
   }
 
   const rawRegions = Array.isArray(r.regions) ? r.regions : [];
@@ -140,7 +159,7 @@ export function canonicalize(raw: unknown): Drycell {
   const perform = Array.isArray(r.perform) ? r.perform : [];
 
   return {
-    version: typeof r.version === 'number' ? r.version : 2,
+    version: typeof r.version === 'number' ? r.version : 3,
     drycell: {
       slug: typeof meta.slug === 'string' ? meta.slug : slugify(metaTitle),
       title: metaTitle,
@@ -150,6 +169,7 @@ export function canonicalize(raw: unknown): Drycell {
       firstBeatSec: typeof meta.firstBeatSec === 'number' ? meta.firstBeatSec : 0,
     },
     channels,
+    effects,
     regions,
     perform,
   };

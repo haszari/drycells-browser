@@ -6,12 +6,11 @@ export function parseSidecar(text: string): unknown {
   return doc.toJS();
 }
 
-// Canonical export: safest form (quoted strings, no line folding).
+// Canonical export: quote strings only when required (YAML-safe defaults),
+// plain style otherwise. No line folding.
 export function stringifySidecar(value: unknown): string {
   return stringify(value, {
     indent: 2,
     lineWidth: 0,
-    defaultStringType: 'QUOTE_DOUBLE',
-    defaultKeyType: 'PLAIN',
   });
 }

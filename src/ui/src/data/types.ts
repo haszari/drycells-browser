@@ -6,9 +6,17 @@ export type InstrumentName =
 export type FxEffect = Record<string, number | string>;
 export type FxChain = Record<string, FxEffect>;
 
-// Channel = playback lane (voice). fx keyed here.
+// Lane metadata (group, future level/mute). Not the fx container.
 export interface Channel {
   group?: string;
+}
+
+// Independent effect unit (multi-effects box), targeted at instrument or channel
+// via a top-level key (exactly one).
+export interface EffectUnit {
+  id: string;
+  instrument?: string;
+  channel?: string;
   fx: FxChain;
 }
 
@@ -18,7 +26,7 @@ export interface Region {
   id: string;
   type?: RegionType;
   instrument?: InstrumentName; // category (colour/filter), not a lane
-  channel?: string; // optional; effective channel = channel ?? id
+  channel?: string; // optional lane
   scene?: string;
   label?: string;
   disabled?: boolean;
@@ -53,6 +61,7 @@ export interface Drycell {
     firstBeatSec: number;
   };
   channels: Record<string, Channel>;
+  effects: EffectUnit[];
   regions: Region[];
   perform: PerformParam[];
 }

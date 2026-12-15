@@ -21,7 +21,7 @@ export default function DrycellPage() {
 
   const [initialized, setInitialized] = useState(false);
   const [regions, setRegions] = useState<Region[]>([]);
-  const [channels, setChannels] = useState<Drycell['channels']>({});
+  const [effects, setEffects] = useState<Drycell['effects']>([]);
   const [selectedScenes, setSelectedScenes] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -40,7 +40,7 @@ export default function DrycellPage() {
   useEffect(() => {
     if (editMode && data && !initialized) {
       setRegions(data.regions.map((r) => ({ ...r })));
-      setChannels(structuredClone(data.channels));
+      setEffects(structuredClone(data.effects));
       setDirty(false);
       setInitialized(true);
     } else if (!editMode) {
@@ -64,7 +64,7 @@ export default function DrycellPage() {
   const firstBeatSec = meta.firstBeatSec ?? 0;
 
   // The deck reflects live edits while in edit mode; persisted only on Save.
-  const liveDrycell = editMode ? { ...drycell, regions, channels } : drycell;
+  const liveDrycell = editMode ? { ...drycell, regions, effects } : drycell;
 
   function playRegion(r: Region) {
     deckRef.current?.playRegion(r, bpm, firstBeatSec);
@@ -100,7 +100,7 @@ export default function DrycellPage() {
   async function save() {
     setSaving(true);
     try {
-      await saveDrycell(id, { ...drycell, regions, channels });
+      await saveDrycell(id, { ...drycell, regions, effects });
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ['drycell', id] });
     } catch (e) {
@@ -173,9 +173,9 @@ export default function DrycellPage() {
           <h3 className="Section-heading">Effects</h3>
           <FxEditor
             regions={regions}
-            channels={channels}
-            onChange={(chs) => {
-              setChannels(chs);
+            effects={effects}
+            onChange={(es) => {
+              setEffects(es);
               setDirty(true);
             }}
           />
