@@ -1,12 +1,12 @@
 import { ActionIcon, Button, Group, Select } from '@mantine/core';
 import { Plus, Power, Trash2 } from 'lucide-react';
-import type { EffectUnit, FxChain, FxEffect, InstrumentName, Region } from '../data/types';
+import type { EffectUnit, FxEffect, InstrumentName, Region } from '../data/types';
 import { INSTRUMENT_COLORS } from './Deck';
 import Knob from './Knob';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
 
-// canonical chain order (D5): filter ⇒ delay ⇒ reverb. YAML block order is authoritative.
+// canonical order (D5): filter ⇒ delay ⇒ reverb
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 type FxKind = (typeof FX_KINDS)[number];
 
@@ -27,14 +27,6 @@ function defaultParams(kind: FxKind): FxEffect {
   if (kind === 'filter') return { mode: 'lowpass', cutoff: 2000, q: 1 };
   if (kind === 'reverb') return { mix: 0.3, decay: 2.5, size: 0.7 };
   return { mix: 0.15, timeBeats: 0.5, feedback: 0.4 };
-}
-
-function orderFx(fx: FxChain): FxChain {
-  const out: FxChain = {};
-  for (const k of FX_KINDS) {
-    if (fx[k]) out[k] = fx[k];
-  }
-  return out;
 }
 
 function num(v: unknown, fallback: number): number {
@@ -92,36 +84,35 @@ interface Props {
 
 export default function FxEditor({ regions, effects, onChange }: Props) {
   function addUnit() {
-    const id = `fx-${effects.length + 1}`;
-    onChange([...effects, { id, instrument: 'drums', fx: {} }]);
+    onChange([...effects, { instrument: 'drums' }]);
   }
 
-  function removeUnit(id: string) {
-    onChange(effects.filter((e) => e.id !== id));
+  function removeUnit(idx: number) {
+    onChange(effects.filter((_, j) => j !== idx));
   }
 
-  function patchUnit(id: string, p: Partial<EffectUnit>) {
-    onChange(effects.map((e) => (e.id === id ? { ...e, ...p } : e)));
+  function patchUnit(idx: number, p: Partial<EffectUnit>) {
+    onChange(effects.map((e, j) => (j === idx ? { ...e, ...p } : e)));
   }
 
-  function toggle(id: string, kind: FxKind) {
-    const unit = effects.find((e) => e.id === id);
-    if (!unit) return;
-    const fx = { ...(unit.fx ?? {}) };
-    if (fx[kind]) delete fx[kind];
-    else fx[kind] = defaultParams(kind);
-    patchUnit(id, { fx: orderFx(fx) });
+  function toggle(idx: number, kind: FxKind) {
+    const u = effects[idx];
+    if (!u) return;
+    const next = { ...u };
+    if (next[kind]) delete next[kind];
+    else next[kind] = defaultParams(kind);
+    patchUnit(idx, next);
   }
 
-  function patchFx(id: string, kind: FxKind, p: FxEffect) {
-    const unit = effects.find((e) => e.id === id);
-    if (!unit) return;
-    const fx = orderFx({ ...(unit.fx ?? {}), [kind]: { ...(unit.fx?.[kind] ?? defaultParams(kind)), ...p } });
-    patchUnit(id, { fx });
+  function patchFx(idx: number, kind: FxKind, p: FxEffect) {
+    const u = effects[idx];
+    if (!u) return;
+    const merged = { ...(u[kind] ?? defaultParams(kind)), ...p };
+    patchUnit(idx, { [kind]: merged } as Partial<EffectUnit>);
   }
 
   function colorFor(u: EffectUnit): string {
-    if (u.instrument) return INSTRUMENT_COLORS[u.instrument as InstrumentName];
+    if (u.instrument) return INSTRUMENT_COLORS[u.instrument];
     const r = regions.find((rr) => rr.channel === u.channel);
     return r?.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--muted)';
   }
@@ -138,43 +129,43 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
     return null;
   }
 
-  function changeTarget(id: string, v: string | null) {
+  function changeTarget(idx: number, v: string | null) {
     if (!v) return;
-    const idx = v.indexOf(':');
-    const scope = v.slice(0, idx);
-    const name = v.slice(idx + 1);
-    if (scope === 'instrument') patchUnit(id, { instrument: name, channel: undefined });
-    else patchUnit(id, { channel: name, instrument: undefined });
+    const ci = v.indexOf(':');
+    const scope = v.slice(0, ci);
+    const name = v.slice(ci + 1);
+    if (scope === 'instrument') patchUnit(idx, { instrument: name as InstrumentName, channel: undefined });
+    else patchUnit(idx, { channel: name, instrument: undefined });
   }
 
-  function effectFields(id: string, kind: FxKind, p: FxEffect) {
+  function effectFields(idx: number, kind: FxKind, p: FxEffect) {
     if (kind === 'filter') {
       return (
         <>
-          <Select size="xs" data={FILTER_MODES} value={(p.mode as string) ?? 'lowpass'} onChange={(v) => patchFx(id, kind, { mode: v ?? 'lowpass' })} w={120} />
-          <ParamKnob label="cutoff" unit="Hz" value={num(p.cutoff, 2000)} defaultValue={2000} min={20} max={20000} step={1} log decimals={0} onChange={(v) => patchFx(id, kind, { cutoff: v })} />
-          <ParamKnob label="q" value={num(p.q, 1)} defaultValue={1} min={0.1} max={20} step={0.1} decimals={1} onChange={(v) => patchFx(id, kind, { q: v })} />
+          <Select size="xs" data={FILTER_MODES} value={(p.mode as string) ?? 'lowpass'} onChange={(v) => patchFx(idx, kind, { mode: v ?? 'lowpass' })} w={120} />
+          <ParamKnob label="cutoff" unit="Hz" value={num(p.cutoff, 2000)} defaultValue={2000} min={20} max={20000} step={1} log decimals={0} onChange={(v) => patchFx(idx, kind, { cutoff: v })} />
+          <ParamKnob label="q" value={num(p.q, 1)} defaultValue={1} min={0.1} max={20} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { q: v })} />
         </>
       );
     }
     if (kind === 'reverb') {
       return (
         <>
-          <ParamKnob label="mix" unit="%" value={num(p.mix, 0.3)} defaultValue={0.3} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(id, kind, { mix: v })} />
-          <ParamKnob label="decay" unit="s" value={num(p.decay, 2.5)} defaultValue={2.5} min={0.1} max={10} step={0.1} decimals={1} onChange={(v) => patchFx(id, kind, { decay: v })} />
-          <ParamKnob label="size" unit="%" value={num(p.size, 0.7)} defaultValue={0.7} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(id, kind, { size: v })} />
+          <ParamKnob label="mix" unit="%" value={num(p.mix, 0.3)} defaultValue={0.3} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
+          <ParamKnob label="decay" unit="s" value={num(p.decay, 2.5)} defaultValue={2.5} min={0.1} max={10} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { decay: v })} />
+          <ParamKnob label="size" unit="%" value={num(p.size, 0.7)} defaultValue={0.7} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { size: v })} />
         </>
       );
     }
     return (
       <>
-        <ParamKnob label="mix" unit="%" value={num(p.mix, 0.15)} defaultValue={0.15} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(id, kind, { mix: v })} />
+        <ParamKnob label="mix" unit="%" value={num(p.mix, 0.15)} defaultValue={0.15} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
         <div className="FxEditor-time">
           <span className="Knob-label">time</span>
-          <Select size="xs" data={DELAY_TIMES} value={String(num(p.timeBeats, 0.5))} onChange={(v) => patchFx(id, kind, { timeBeats: parseFloat(v ?? '0.5') })} w={90} />
+          <Select size="xs" data={DELAY_TIMES} value={String(num(p.timeBeats, 0.5))} onChange={(v) => patchFx(idx, kind, { timeBeats: parseFloat(v ?? '0.5') })} w={90} />
           <span className="Knob-unit">beats</span>
         </div>
-        <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={0.95} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(id, kind, { feedback: v })} />
+        <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={0.95} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
       </>
     );
   }
@@ -189,38 +180,28 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
 
       {effects.length === 0 && <p className="Drycell-sub">No effects yet.</p>}
 
-      {effects.map((u) => {
-        const fx = u.fx ?? {};
-        return (
-          <div className="FxEditor-instrument" key={u.id} style={{ background: colorFor(u) }}>
-            <div className="FxEditor-head">
-              <Select
-                size="xs"
-                searchable
-                data={targetData}
-                value={targetValue(u)}
-                onChange={(v) => changeTarget(u.id, v)}
-                w={180}
-              />
-              <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(u.id)}>
-                <Trash2 size={14} />
-              </ActionIcon>
-            </div>
-            {FX_KINDS.map((kind) => {
-              const enabled = !!fx[kind];
-              return (
-                <div className={`FxEditor-row${enabled ? '' : ' FxEditor-row--disabled'}`} key={kind}>
-                  <span className="FxEditor-kind">{kind}</span>
-                  <ActionIcon size="sm" variant="transparent" onClick={() => toggle(u.id, kind)} title={enabled ? `disable ${kind}` : `enable ${kind}`}>
-                    <Power size={14} />
-                  </ActionIcon>
-                  {enabled && effectFields(u.id, kind, fx[kind])}
-                </div>
-              );
-            })}
+      {effects.map((u, i) => (
+        <div className="FxEditor-instrument" key={i} style={{ background: colorFor(u) }}>
+          <div className="FxEditor-head">
+            <Select size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} />
+            <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(i)}>
+              <Trash2 size={14} />
+            </ActionIcon>
           </div>
-        );
-      })}
+          {FX_KINDS.map((kind) => {
+            const enabled = !!u[kind];
+            return (
+              <div className={`FxEditor-row${enabled ? '' : ' FxEditor-row--disabled'}`} key={kind}>
+                <span className="FxEditor-kind">{kind}</span>
+                <ActionIcon size="sm" variant="transparent" onClick={() => toggle(i, kind)} title={enabled ? `disable ${kind}` : `enable ${kind}`}>
+                  <Power size={14} />
+                </ActionIcon>
+                {enabled && effectFields(i, kind, u[kind] as FxEffect)}
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }

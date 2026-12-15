@@ -12,12 +12,13 @@ export interface Channel {
 }
 
 // Independent effect unit (multi-effects box), targeted at instrument or channel
-// via a top-level key (exactly one).
+// via a top-level key (exactly one). Effect kinds are direct keys (no id, no fx nesting).
 export interface EffectUnit {
-  id: string;
-  instrument?: string;
+  instrument?: InstrumentName;
   channel?: string;
-  fx: FxChain;
+  filter?: FxEffect;
+  delay?: FxEffect;
+  reverb?: FxEffect;
 }
 
 export type RegionType = 'loop' | 'oneshot';

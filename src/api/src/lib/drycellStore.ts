@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIO_EXT, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
-import type { Channel, Drycell, DrycellMeta, EffectUnit, Region } from '../types';
+import type { Channel, Drycell, DrycellMeta, EffectUnit, InstrumentName, Region } from '../types';
 
 export const SIDECAR_SUFFIX = '.drycell.yaml';
 
@@ -127,23 +127,22 @@ export function canonicalize(raw: unknown): Drycell {
     channels[name] = { group: chRec.group };
   }
 
-  // independent effect units
+  // independent effect units (flattened: effect kinds are direct keys)
   const effects: EffectUnit[] = [];
   const rawEffects = Array.isArray(r.effects) ? r.effects : [];
+  const KIND_KEYS = ['filter', 'delay', 'reverb'];
   for (const e of rawEffects) {
     const eRec = asRecord(e);
-    const fx = asRecord(eRec.fx);
-    if (Object.keys(fx).length === 0) continue; // drop empty
-    const id = typeof eRec.id === 'string' ? eRec.id : `fx-${effects.length}`;
+    const unit: EffectUnit = {};
     // exactly one target; instrument wins if both present (lenient)
-    let unit: EffectUnit;
-    if (typeof eRec.instrument === 'string') {
-      unit = { id, instrument: eRec.instrument, fx };
-    } else if (typeof eRec.channel === 'string') {
-      unit = { id, channel: eRec.channel, fx };
-    } else {
-      continue; // no target — drop
+    if (typeof eRec.instrument === 'string') unit.instrument = eRec.instrument as InstrumentName;
+    else if (typeof eRec.channel === 'string') unit.channel = eRec.channel;
+    else continue; // no target — drop
+    for (const kind of KIND_KEYS) {
+      const p = asRecord(eRec[kind]);
+      if (Object.keys(p).length > 0) (unit as Record<string, unknown>)[kind] = p;
     }
+    if (!unit.filter && !unit.delay && !unit.reverb) continue; // no effects — drop
     effects.push(unit);
   }
 

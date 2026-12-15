@@ -8,7 +8,7 @@
 // units targeting its instrument then its channel. Param edits update the
 // playing chains live.
 
-import type { Drycell, EffectUnit, FxChain, PerformParam, Region } from '../data/types';
+import type { Drycell, EffectUnit, FxChain, FxEffect, PerformParam, Region } from '../data/types';
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
@@ -101,6 +101,7 @@ interface FxLive {
 interface SourceInfo {
   node: AudioBufferSourceNode;
   gain: GainNode;
+  region: Region;
   chainInput: AudioNode | null; // first chain node (null = straight to destination)
   chainOutput: AudioNode | null; // last chain node
   liveByUnitId: Record<string, Record<string, FxLive>>;
@@ -136,16 +137,44 @@ export function defaultSelection(d: Drycell): Record<string, string> {
   return sel;
 }
 
+const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
+
+// unit identity = target ("instrument:<name>" | "channel:<name>")
+export function unitTarget(u: EffectUnit): string {
+  return u.instrument ? `instrument:${u.instrument}` : `channel:${u.channel}`;
+}
+
+// the unit's effect kinds as a chain map (direct keys, no fx nesting)
+export function unitFx(u: EffectUnit): FxChain {
+  const fx: FxChain = {};
+  for (const k of FX_KINDS) {
+    const v = (u as Record<string, unknown>)[k];
+    if (v && typeof v === 'object') fx[k] = v as FxEffect;
+  }
+  return fx;
+}
+
+// topology signature of the effect config
+function effectsSig(d: Drycell): string {
+  return d.effects
+    .map((e) => `${unitTarget(e)}:${Object.keys(unitFx(e)).sort().join(',')}`)
+    .join('|');
+}
+
 export class DrycellDeck {
   ctx: AudioContext;
   buffer: AudioBuffer | null = null;
   peaks: Float32Array | null = null;
   private sources: SourceInfo[] = [];
   private effects: EffectUnit[] = [];
+  private lastEffectsSig: string | null = null;
+  private masterGain: GainNode;
   private bpm = 120;
 
   constructor() {
     this.ctx = getCtx();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.connect(this.ctx.destination);
   }
 
   get duration(): number {
@@ -159,6 +188,7 @@ export class DrycellDeck {
 
   dispose(): void {
     this.stop();
+    this.masterGain.disconnect(); // reap all chains at once
   }
 
   beatToSec(beats: number, bpm: number, firstBeatSec: number): number {
@@ -167,11 +197,47 @@ export class DrycellDeck {
 
   // ---- fx ----
 
-  // Update config; apply param values to any currently-playing chains (live).
+  // Update config; rebuild playing chains on topology change (add/remove/target),
+  // and apply param values live.
   applyDrycell(d: Drycell): void {
     this.bpm = d.drycell.bpm ?? 120;
     this.effects = d.effects ?? [];
+    const sig = effectsSig(d);
+    if (sig !== this.lastEffectsSig) {
+      this.lastEffectsSig = sig;
+      this.rebuildPlayingChains();
+    }
     this.applyParams(d);
+  }
+
+  // Rebuild the chains of currently-playing sources from the new effect config.
+  private rebuildPlayingChains(): void {
+    for (const s of this.sources) {
+      try {
+        s.gain.disconnect();
+        s.chainOutput?.disconnect();
+        s.chainInput?.disconnect();
+      } catch {
+        // already disconnected
+      }
+      const units = this.resolveUnits(s.region);
+      const liveByUnitId: Record<string, Record<string, FxLive>> = {};
+      let chainInput: AudioNode | null = null;
+      let chainOutput: AudioNode | null = null;
+      let current: AudioNode = s.gain;
+      for (const u of units) {
+        const { input, output, live } = this.buildUnitChain(unitFx(u), this.bpm);
+        current.connect(input);
+        current = output;
+        if (!chainInput) chainInput = input;
+        chainOutput = output;
+        liveByUnitId[unitTarget(u)] = live;
+      }
+      current.connect(this.masterGain);
+      s.chainInput = chainInput;
+      s.chainOutput = chainOutput;
+      s.liveByUnitId = liveByUnitId;
+    }
   }
 
   private resolveUnits(r: Region): EffectUnit[] {
@@ -258,20 +324,21 @@ export class DrycellDeck {
     }
   }
 
-  private setFxParamByUnitId(unitId: string, kind: string, param: string, value: number): void {
+  private setFxParamByTarget(target: string, kind: string, param: string, value: number): void {
     for (const s of this.sources) {
-      const live = s.liveByUnitId[unitId]?.[kind];
+      const live = s.liveByUnitId[target]?.[kind];
       if (live) this.applyFxParam(live, kind, param, value);
     }
   }
 
   private applyParams(d: Drycell): void {
     for (const u of d.effects) {
-      for (const [kind, p] of Object.entries(u.fx)) {
+      const target = unitTarget(u);
+      for (const [kind, p] of Object.entries(unitFx(u))) {
         for (const [param, value] of Object.entries(p)) {
-          if (typeof value === 'number') this.setFxParamByUnitId(u.id, kind, param, value);
+          if (typeof value === 'number') this.setFxParamByTarget(target, kind, param, value);
           else if (kind === 'filter' && param === 'mode') {
-            this.setFxParamByUnitId(u.id, kind, param, value as unknown as number);
+            this.setFxParamByTarget(target, kind, param, value as unknown as number);
           }
         }
       }
@@ -279,17 +346,17 @@ export class DrycellDeck {
   }
 
   // Apply perform macro knob values to the mapped fx params.
-  // target = <unitId>.fx.<kind>.<param>
+  // target = <unit-target>.<kind>.<param>, e.g. instrument:drums.reverb.mix
   setPerform(perform: PerformParam[], knob: Record<string, number>): void {
     for (const p of perform) {
       const v = knob[p.id] ?? p.default ?? 0.5;
       for (const m of p.map) {
         const parts = m.target.split('.');
-        const unitId = parts[0];
-        const kind = parts[2];
-        const param = parts.slice(3).join('.');
+        const target = parts[0];
+        const kind = parts[1];
+        const param = parts.slice(2).join('.');
         const value = mapKnob(v, m.segment, m.range, m.curve);
-        this.setFxParamByUnitId(unitId, kind, param, value);
+        this.setFxParamByTarget(target, kind, param, value);
       }
     }
   }
@@ -320,18 +387,18 @@ export class DrycellDeck {
     let chainOutput: AudioNode | null = null;
     let current: AudioNode = gain;
     for (const u of units) {
-      const { input, output, live } = this.buildUnitChain(u.fx, bpm);
+      const { input, output, live } = this.buildUnitChain(unitFx(u), bpm);
       current.connect(input);
       current = output;
       if (!chainInput) chainInput = input;
       chainOutput = output;
-      liveByUnitId[u.id] = live;
+      liveByUnitId[unitTarget(u)] = live;
     }
 
     src.connect(gain);
-    current.connect(this.ctx.destination);
+    current.connect(this.masterGain);
     src.start(when, startSec);
-    this.sources.push({ node: src, gain, chainInput, chainOutput, liveByUnitId });
+    this.sources.push({ node: src, gain, region: r, chainInput, chainOutput, liveByUnitId });
   }
 
   // Solo one region (loop or one-shot) — for auditioning a single part.
@@ -384,13 +451,12 @@ export class DrycellDeck {
         // already stopped
       }
     }
+    // cut the dry input (source + gain) after the fade
     setTimeout(() => {
       for (const s of fading) {
         try {
           s.node.disconnect();
           s.gain.disconnect();
-          s.chainOutput?.disconnect();
-          s.chainInput?.disconnect();
         } catch {
           // already disconnected
         }
