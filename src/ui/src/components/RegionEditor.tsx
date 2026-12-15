@@ -68,11 +68,11 @@ export default function RegionEditor({
           <span className="RegionEditor-th">id</span>
           <span className="RegionEditor-th RegionEditor-th--right">type</span>
           <span className="RegionEditor-th RegionEditor-th--right">instrument</span>
-          <span className="RegionEditor-th" style={{ paddingLeft: '1.25rem' }}>channel</span>
+          <span className="RegionEditor-th">channel</span>
           <span className="RegionEditor-th RegionEditor-th--center">start</span>
           <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
-          <span className="RegionEditor-th" style={{ paddingLeft: '1.5rem' }}>scene</span>
-          <span className="RegionEditor-th" style={{ paddingLeft: '1.5rem' }}>label</span>
+          <span className="RegionEditor-th">scene</span>
+          <span className="RegionEditor-th">label</span>
           <span />
         </div>
       )}
@@ -109,7 +109,7 @@ export default function RegionEditor({
           <Select size="xs" aria-label="instrument" data={INSTRUMENTS} value={r.instrument ?? null} onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })} />
           <TextInput size="xs" aria-label="channel" value={r.channel ?? ''} onChange={(e) => patch(i, { channel: e.target.value || undefined })} />
 
-          <div className="RegionEditor-group">
+          <div className="RegionEditor-group RegionEditor-group--start">
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">
               <ChevronLeft size={12} />
             </ActionIcon>
@@ -120,15 +120,13 @@ export default function RegionEditor({
               onChange={(v) => patch(i, { start: typeof v === 'number' ? v : 0 })}
               hideControls
               decimalScale={2}
-              style={{ flex: 1 }}
-              styles={{ input: { textAlign: 'center' } }}
             />
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start + 4 })} title="forward 1 bar">
               <ChevronRight size={12} />
             </ActionIcon>
           </div>
 
-          <div className="RegionEditor-group">
+          <div className="RegionEditor-group RegionEditor-group--length">
             <NumberInput
               size="xs"
               aria-label="length"
@@ -136,8 +134,6 @@ export default function RegionEditor({
               onChange={(v) => patch(i, { length: typeof v === 'number' ? v : 0 })}
               hideControls
               decimalScale={2}
-              style={{ flex: 1 }}
-              styles={{ input: { textAlign: 'right' } }}
             />
             <div className="RegionEditor-stepper-btns">
               <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { length: r.length * 2 })} title="double length">

@@ -302,10 +302,13 @@ audio {
 
 .RegionEditor-th--right {
   text-align: right;
+  padding-left: 0;
+  padding-right: var(--re-inset);
 }
 
 .RegionEditor-th--center {
   text-align: center;
+  padding: 0;
 }
 
 // length heading sits over the number (before the double/half stepper)
@@ -317,6 +320,18 @@ audio {
   display: flex;
   align-items: center;
   gap: 0.15em;
+}
+
+.RegionEditor-group .mantine-NumberInput-root {
+  flex: 1;
+}
+
+.RegionEditor-group--start input {
+  text-align: center;
+}
+
+.RegionEditor-group--length input {
+  text-align: right;
 }
 
 .RegionEditor-stepper-btns {
