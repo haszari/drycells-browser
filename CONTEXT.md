@@ -87,39 +87,41 @@ Light beige-paper base, soft/pale Commodore 64 colours for accents and category 
 Canonical shape — see [schema-example.yaml](./docs/schema-example.yaml) for the full annotated version.
 
 ```yaml
-version: 2
+version: 3
 drycell:
-  slug: "acoustic-handshake"
-  title: "Acoustic Handshake"
+  slug: acoustic-handshake
+  title: Acoustic Handshake
   bpm: 126
-  key: "Dm"
-  tags: []
+  key: Dm
   firstBeatSec: 0.0
+  tags: []
 channels:
   bass:
     group: rhythm
-    fx:
-      filter: { mode: lowpass, cutoff: 2000, q: 1.0 }
-      reverb: { mix: 0.30, decay: 2.5, size: 0.70 }
+effects:
+  - category: drums
+    reverb: { mix: 0.30, decay: 2.5, size: 0.70 }
+  - channel: bass
+    filter: { mode: lowpass, cutoff: 2000, q: 1.0 }
 regions:
   - id: bass-verse
-    channel: bass
-    category: bass
-    scene: verse
     type: loop
     start: 0.0
     length: 16
+    category: bass
+    channel: bass
+    scene: verse
 perform:
   - id: tone
-    name: "Tone"
+    name: Tone
     default: 0.5
     map:
-      - target: bass.fx.filter.cutoff
+      - target: category:drums.reverb.decay
         segment: [0.0, 0.5]
-        range: [200, 12000]
-        curve: exp
-      - target: bass.fx.reverb.decay
-        segment: [0.5, 1.0]
         range: [0.5, 4.0]
+        curve: exp
+      - target: channel:bass.filter.cutoff
+        segment: [0.5, 1.0]
+        range: [200, 12000]
         curve: linear
 ```

@@ -147,18 +147,26 @@ export function canonicalize(raw: unknown): Drycell {
     effects.push(unit);
   }
 
+  // canonical region key order: required/standard first, optional/custom later.
+  // Unknown (custom) keys are preserved, after the known ones.
+  const REGION_ORDER = ['id', 'type', 'start', 'length', 'category', 'channel', 'scene', 'label', 'disabled'];
   const rawRegions = Array.isArray(r.regions) ? r.regions : [];
   const regions: Region[] = rawRegions.map((rr) => {
     const rec = asRecord(rr);
-    const region = { ...rec } as Record<string, unknown>;
-    if (typeof region.channel === 'string' && region.channel === region.id) {
-      delete region.channel; // collapse: loop is its own channel
+    // legacy `instrument` → `category`
+    if (rec.category === undefined && typeof rec.instrument === 'string') rec.category = rec.instrument;
+    delete rec.instrument;
+    const out: Record<string, unknown> = {};
+    for (const k of REGION_ORDER) {
+      if (rec[k] !== undefined) out[k] = rec[k];
     }
-    if (region.category === undefined && typeof region.instrument === 'string') {
-      region.category = region.instrument;
-      delete region.instrument;
+    for (const [k, v] of Object.entries(rec)) {
+      if (!REGION_ORDER.includes(k)) out[k] = v; // custom fields last
     }
-    return region as unknown as Region;
+    if (typeof out.channel === 'string' && out.channel === out.id) {
+      delete out.channel; // collapse: loop is its own channel
+    }
+    return out as unknown as Region;
   });
 
   const perform = Array.isArray(r.perform) ? r.perform : [];
@@ -170,8 +178,8 @@ export function canonicalize(raw: unknown): Drycell {
       title: metaTitle,
       bpm: typeof meta.bpm === 'number' ? meta.bpm : null,
       key: typeof meta.key === 'string' ? meta.key : null,
-      tags: Array.isArray(meta.tags) ? meta.tags.filter((t: unknown) => typeof t === 'string') : [],
       firstBeatSec: typeof meta.firstBeatSec === 'number' ? meta.firstBeatSec : 0,
+      tags: Array.isArray(meta.tags) ? meta.tags.filter((t: unknown) => typeof t === 'string') : [],
     },
     channels,
     effects,

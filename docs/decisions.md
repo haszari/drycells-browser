@@ -137,3 +137,11 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - `channels` holds lane metadata only (`group`, future level/mute).
 - Perform target = `instrument:<name>.fx.<kind>.<param>` or `channel:<name>.fx.<kind>.<param>`.
 - Future: units become more flexible (visual/graphic routing) — same box shape, more connection options.
+
+## D24 — Rename instrument → category; canonical metadata order
+- `region.instrument` → `region.category` (vocab unchanged: drums/bass/lead/chords/sfx/hit/sample).
+- Effect target keys: `category:<name>` | `channel:<name>`. Legacy `instrument` accepted on import (lenient).
+- Canonical key order on export — required/standard first, optional/custom later:
+  - `drycell`: `slug, title, bpm, key, firstBeatSec, tags`
+  - `region`: `id, type, start, length, category, channel, scene, label, disabled` (unknown/custom keys preserved, last)
+  - effect unit: target (`category` | `channel`), then `filter, delay, reverb`

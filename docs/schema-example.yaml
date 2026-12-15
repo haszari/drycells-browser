@@ -1,76 +1,77 @@
-# Drycell sidecar schema — annotated example (v2)
+# Drycell sidecar schema — annotated example (v3)
 
 Canonical form. Lenient on import, canonical on export.
 
 ```yaml
-version: 2
+version: 3
 
-drycell:
-  slug: "acoustic-handshake"
-  title: "Acoustic Handshake"
+drycell:                  # canonical order: required/standard first, free-form last
+  slug: acoustic-handshake
+  title: Acoustic Handshake
   bpm: 126
-  key: "Dm"
-  tags: []
-  firstBeatSec: 0.0        # seconds offset of beat 0.0 in the audio; default 0.0
+  key: Dm
+  firstBeatSec: 0.0       # seconds offset of beat 0.0 in the audio
+  tags: []                # free-form
 
-channels:                 # fx keyed by channel (not category)
+channels:                 # lane metadata only (fx lives in effects)
   bass:
     group: rhythm         # optional; missing → shared "default" group
-    fx:                   # map keyed by kind; block order = chain order
-      filter:
-        mode: lowpass
-        cutoff: 2000
-        q: 1.0
-      reverb:
-        mix: 0.30
-        decay: 2.5
-        size: 0.70
-  pads:
-    group: melodic
-    fx:
-      delay:
-        mix: 0.15
-        timeBeats: 0.5    # beats; classic divisions
-        feedback: 0.40
 
-regions:                   # flat, file/timeline order
+effects:                  # independent multi-effects units, targeted
+  - channel: bass         # exactly one target key: category | channel
+    filter:
+      mode: lowpass
+      cutoff: 2000
+      q: 1.0
+    reverb:
+      mix: 0.30
+      decay: 2.5
+      size: 0.70
+  - category: drums       # category-wide unit (all drums regions)
+    reverb:
+      mix: 0.30
+      decay: 2.5
+      size: 0.70
+
+regions:                  # flat, file/timeline order
+  # canonical key order: id, type, start, length, category, channel, scene, label, disabled
   - id: bass-verse
-    channel: bass          # written iff channel != region.id
-    category: bass       # category (colour/filter), not a lane
-    scene: verse           # optional; un-scened → universal
-    type: loop             # loop | oneshot
-    start: 0.0             # beats
-    length: 16             # beats
+    type: loop            # loop | oneshot
+    start: 0.0            # beats
+    length: 16            # beats
+    category: bass        # metadata category (colour/filter), not a lane
+    channel: bass         # written iff channel != region.id
+    scene: verse          # optional; un-scened → universal
   - id: bass-chorus
-    channel: bass
-    category: bass
-    scene: chorus
     type: loop
     start: 16.0
     length: 16
-  - id: sub                # no channel → effective channel "sub" (per-loop fx)
     category: bass
+    channel: bass
+    scene: chorus
+  - id: sub               # no channel → effective channel "sub" (per-loop fx)
     type: loop
     start: 32.0
     length: 16
+    category: bass
   - id: kick
-    category: hit
     type: oneshot
     start: 220.5
     length: 0.4
+    category: hit
 
-perform:                   # song-level macros (knobs 0–1)
+perform:                  # song-level macros (knobs 0–1)
   - id: tone
-    name: "Tone"
+    name: Tone
     default: 0.5
     map:
-      - target: bass.fx.filter.cutoff   # channel.fx.<kind>.<param>
+      - target: category:drums.reverb.decay   # <target>.<kind>.<param>
         segment: [0.0, 0.5]
-        range: [200, 12000]
-        curve: exp
-      - target: bass.fx.reverb.decay
-        segment: [0.5, 1.0]
         range: [0.5, 4.0]
+        curve: exp
+      - target: channel:bass.filter.cutoff
+        segment: [0.5, 1.0]
+        range: [200, 12000]
         curve: linear
 ```
 
@@ -78,9 +79,10 @@ perform:                   # song-level macros (knobs 0–1)
 
 - Time is **beats** everywhere; seconds = `firstBeatSec + start * (60/bpm)`.
 - `id` unique within each list. fx has no id — keyed by kind.
-- **Import = expand**: `effectiveChannel = region.channel ?? region.id`; materialise channels (missing = dry).
-- **Export = collapse**: write `channel` iff `channel != region.id`; write a `channels` entry only if it has fx or group.
-- fx keyed by channel; `category` is a metadata category only.
+- **Import = expand**: `effectiveChannel = region.channel ?? region.id`; missing channels = dry.
+- **Export = collapse**: write `channel` iff `channel != region.id`; drop empty channels/units.
+- fx keyed by channel or category (independent effect units).
 - `group` optional (default group); scenes are per-group, derived from regions.
 - Un-scened region = universal (plays in every scene).
-- Strings quoted; booleans literal; numbers for time/params.
+- Canonical order: drycell `slug, title, bpm, key, firstBeatSec, tags`; region `id, type, start, length, category, channel, scene, label, disabled` (custom keys last).
+- Strings quoted only when required; booleans literal; numbers for time/params.
