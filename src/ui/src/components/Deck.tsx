@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Group, Slider, Text } from '@mantine/core';
+import { Button, Group, Text } from '@mantine/core';
 import { Play, Square } from 'lucide-react';
 import { DrycellDeck } from '../audio/engine';
 import { audioUrl } from '../data/client';
 import type { Drycell, InstrumentName, Region } from '../data/types';
+import Knob from './Knob';
 
 export const INSTRUMENT_COLORS: Record<InstrumentName, string> = {
   drums: '#c19a6b',
@@ -177,19 +178,13 @@ export default function Deck({ id, drycell }: DeckProps) {
       {drycell.perform.length > 0 && (
         <div className="Deck-perform">
           {drycell.perform.map((p) => (
-            <div key={p.id} className="Deck-knob">
-              <Text size="xs" c="dimmed">
-                {p.name}
-              </Text>
-              <Slider
-                min={0}
-                max={1}
-                step={0.01}
-                value={knob[p.id] ?? p.default ?? 0.5}
-                onChange={(v) => onKnob(p.id, v)}
-                styles={{ root: { flex: 1 } }}
-              />
-            </div>
+            <Knob
+              key={p.id}
+              label={p.name}
+              value={knob[p.id] ?? p.default ?? 0.5}
+              defaultValue={p.default ?? 0.5}
+              onChange={(v) => onKnob(p.id, v)}
+            />
           ))}
         </div>
       )}

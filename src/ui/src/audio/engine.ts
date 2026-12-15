@@ -81,6 +81,18 @@ function getCtx(): AudioContext {
 
 const bufferCache = new Map<string, AudioBuffer>();
 
+export async function decodeBuffer(url: string): Promise<AudioBuffer> {
+  const ctx = getCtx();
+  let buf = bufferCache.get(url);
+  if (!buf) {
+    const res = await fetch(url);
+    const arrayBuffer = await res.arrayBuffer();
+    buf = await ctx.decodeAudioData(arrayBuffer);
+    bufferCache.set(url, buf);
+  }
+  return buf;
+}
+
 export class DrycellDeck {
   ctx: AudioContext;
   buffer: AudioBuffer | null = null;
@@ -98,14 +110,7 @@ export class DrycellDeck {
   }
 
   async load(url: string): Promise<void> {
-    let buf = bufferCache.get(url);
-    if (!buf) {
-      const res = await fetch(url);
-      const arrayBuffer = await res.arrayBuffer();
-      buf = await this.ctx.decodeAudioData(arrayBuffer);
-      bufferCache.set(url, buf);
-    }
-    this.buffer = buf;
+    this.buffer = await decodeBuffer(url);
     this.peaks = computePeaks(this.buffer, 2000);
   }
 

@@ -147,17 +147,83 @@ audio {
 .Deck-perform {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 1.5em;
   margin-top: 1.5em;
 }
 
-.Deck-knob {
+// ---- knob ----
+
+.Knob {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+  user-select: none;
+}
+
+.Knob-dial {
+  cursor: ns-resize;
+  touch-action: none;
+  border-radius: 50%;
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+.Knob-body {
+  fill: var(--surface);
+}
+
+.Knob-track {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 4;
+  opacity: 0.4;
+}
+
+.Knob-arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.Knob-needle {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.Knob-label {
+  font-size: 0.72em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.Knob-value {
+  font-size: 0.72em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+// ---- region editor ----
+
+.RegionEditor {
+  margin-top: 0.5em;
+}
+
+.RegionEditor-row {
   display: flex;
   align-items: center;
-  gap: 0.75em;
-  min-width: 220px;
+  gap: 0.4em;
+  padding: 0.25em 0;
 
-  span {
-    white-space: nowrap;
+  .mantine-Input-input {
+    background: var(--surface);
+    border: none;
   }
 }
