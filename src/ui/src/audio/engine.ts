@@ -210,14 +210,15 @@ export class DrycellDeck {
     src.buffer = this.buffer;
     const startSec = this.beatToSec(r.start, bpm, firstBeatSec);
     const endSec = this.beatToSec(r.start + r.length, bpm, firstBeatSec);
-    if (r.type === 'loop') {
+    if (r.type !== 'oneshot') {
       src.loop = true;
       src.loopStart = Math.max(0, startSec);
       src.loopEnd = Math.min(this.buffer.duration, endSec);
     } else {
       src.loop = false;
     }
-    const input = this.instrumentInputs[r.instrument] ?? this.ctx.destination;
+    const input =
+      (r.instrument && this.instrumentInputs[r.instrument]) ?? this.ctx.destination;
     src.connect(input);
     src.start(0, startSec);
     this.source = src;

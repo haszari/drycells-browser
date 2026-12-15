@@ -24,8 +24,8 @@ export type RegionType = 'loop' | 'oneshot';
 
 export interface Region {
   id: string;
-  type: RegionType;
-  instrument: InstrumentName;
+  type?: RegionType;
+  instrument?: InstrumentName;
   scene?: string;
   label?: string;
   start: number; // beats

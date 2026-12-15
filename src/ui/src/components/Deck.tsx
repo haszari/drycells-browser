@@ -148,11 +148,13 @@ export default function Deck({ id, drycell }: DeckProps) {
               <button
                 key={r.id}
                 className="Deck-region"
-                title={`${r.instrument}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)`}
+                title={`${r.instrument ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)`}
                 style={{
                   left: `${left}%`,
                   width: `${Math.max(width, 0.5)}%`,
-                  background: INSTRUMENT_COLORS[r.instrument] ?? 'var(--muted)',
+                  background: r.instrument
+                    ? (INSTRUMENT_COLORS[r.instrument] ?? 'var(--muted)')
+                    : 'var(--muted)',
                   outline: active ? '2px solid var(--ink)' : 'none',
                 }}
                 onClick={() => playRegion(r)}

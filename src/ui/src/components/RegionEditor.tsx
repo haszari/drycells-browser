@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ActionIcon, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { audioUrl } from '../data/client';
+import { draftRegions } from '../audio/segment';
 import type { Drycell, InstrumentName, Region, RegionType } from '../data/types';
 
 const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
@@ -14,10 +16,11 @@ interface Props {
 export default function RegionEditor({ id, drycell, onSaved }: Props) {
   const [regions, setRegions] = useState<Region[]>(drycell.regions);
   const [saving, setSaving] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function patch(i: number, patch: Partial<Region>) {
-    setRegions((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  function patch(i: number, p: Partial<Region>) {
+    setRegions((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
   }
 
   function addRegion() {
@@ -30,6 +33,31 @@ export default function RegionEditor({ id, drycell, onSaved }: Props) {
 
   function removeRegion(i: number) {
     setRegions((rs) => rs.filter((_, j) => j !== i));
+  }
+
+  async function draftMarkers() {
+    setDrafting(true);
+    setError(null);
+    try {
+      const drafts = await draftRegions(
+        audioUrl(id),
+        drycell.drycell.bpm ?? 120,
+        drycell.drycell.firstBeatSec ?? 0
+      );
+      setRegions((rs) => {
+        const base = rs.length;
+        const added: Region[] = drafts.map((d, i) => ({
+          id: `r${base + i + 1}`,
+          start: d.start,
+          length: d.length,
+        }));
+        return [...rs, ...added];
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDrafting(false);
+    }
   }
 
   async function save() {
@@ -49,6 +77,15 @@ export default function RegionEditor({ id, drycell, onSaved }: Props) {
   return (
     <div className="RegionEditor">
       <Group gap="xs" mb="sm">
+        <Button
+          size="xs"
+          variant="light"
+          leftSection={<Sparkles size={14} />}
+          onClick={draftMarkers}
+          loading={drafting}
+        >
+          Draft markers
+        </Button>
         <Button size="xs" variant="light" leftSection={<Plus size={14} />} onClick={addRegion}>
           Add region
         </Button>
@@ -68,7 +105,7 @@ export default function RegionEditor({ id, drycell, onSaved }: Props) {
         )}
       </Group>
 
-      {regions.length === 0 && <p className="Drycell-sub">No regions.</p>}
+      {regions.length === 0 && <p className="Drycell-sub">No regions. Draft or add markers.</p>}
 
       {regions.map((r, i) => (
         <div className="RegionEditor-row" key={i}>
@@ -82,20 +119,24 @@ export default function RegionEditor({ id, drycell, onSaved }: Props) {
           <Select
             size="xs"
             aria-label="type"
+            placeholder="type"
+            clearable
             data={[
               { value: 'loop', label: 'loop' },
               { value: 'oneshot', label: 'oneshot' },
             ]}
-            value={r.type}
-            onChange={(v) => patch(i, { type: (v ?? 'loop') as RegionType })}
+            value={r.type ?? null}
+            onChange={(v) => patch(i, { type: (v as RegionType) ?? undefined })}
             w={110}
           />
           <Select
             size="xs"
             aria-label="instrument"
+            placeholder="instrument"
+            clearable
             data={INSTRUMENTS}
-            value={r.instrument}
-            onChange={(v) => patch(i, { instrument: (v ?? 'bass') as InstrumentName })}
+            value={r.instrument ?? null}
+            onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })}
             w={110}
           />
           <NumberInput
