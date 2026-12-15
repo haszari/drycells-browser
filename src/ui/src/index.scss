@@ -289,17 +289,20 @@ audio {
 }
 
 .RegionEditor-th {
-  padding-left: 0.5em;
   white-space: nowrap;
 }
 
 .RegionEditor-th--right {
   text-align: right;
-  padding-right: 0.5em;
 }
 
 .RegionEditor-th--center {
   text-align: center;
+}
+
+// length heading sits over the number (before the double/half stepper)
+.RegionEditor-th--length {
+  padding-right: 1.4em;
 }
 
 .RegionEditor-group {

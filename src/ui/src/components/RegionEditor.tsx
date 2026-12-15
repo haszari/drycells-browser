@@ -70,7 +70,7 @@ export default function RegionEditor({
           <span className="RegionEditor-th RegionEditor-th--right">instrument</span>
           <span className="RegionEditor-th">channel</span>
           <span className="RegionEditor-th RegionEditor-th--center">start</span>
-          <span className="RegionEditor-th RegionEditor-th--right">length</span>
+          <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
           <span className="RegionEditor-th">scene</span>
           <span className="RegionEditor-th">label</span>
           <span />
