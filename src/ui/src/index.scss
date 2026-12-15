@@ -265,8 +265,10 @@ audio {
 
 .RegionEditor {
   margin-top: 0.5em;
-  // one shared inset (root-relative: input text is 12px font, heading is 0.7em — em would resolve differently for each)
+  // shared tokens (root-relative: heading text is 0.7em, input text is xs — em would resolve differently for each)
   --re-inset: 0.375rem;
+  --re-stepper: 1.125rem; // ActionIcon xs
+  --re-gap: 0.15rem;
 }
 
 .RegionEditor .mantine-Input-input {
@@ -311,15 +313,15 @@ audio {
   padding: 0;
 }
 
-// length heading sits over the number (before the double/half stepper)
+// length heading sits over the number: skip the stepper chrome + gap + input inset
 .RegionEditor-th--length {
-  padding-right: 1.4em;
+  padding-right: calc(var(--re-stepper) + var(--re-gap) + var(--re-inset));
 }
 
 .RegionEditor-group {
   display: flex;
   align-items: center;
-  gap: 0.15em;
+  gap: var(--re-gap);
 }
 
 .RegionEditor-group .mantine-NumberInput-root {
