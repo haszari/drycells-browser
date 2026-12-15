@@ -24,6 +24,7 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 
 ## Global (style / frame / nav)
 
+- Filled icon set — preference for filled, not outline icons; may need a new icon set (parked).
 - Keyboard shortcuts — play/stop, nav.
 - Empty/loading states polish across screens.
 
