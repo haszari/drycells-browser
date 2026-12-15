@@ -114,7 +114,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
     onChange(next);
   }
 
-  function patch(instrument: InstrumentName, kind: FxKind, p: Partial<FxEffect>) {
+  function patch(instrument: InstrumentName, kind: FxKind, p: FxEffect) {
     const inst = instruments[instrument] ?? { fx: {} };
     const fx = orderFx({ ...inst.fx, [kind]: { ...(inst.fx[kind] ?? defaultParams(kind)), ...p } });
     onChange({ ...instruments, [instrument]: { fx } });
