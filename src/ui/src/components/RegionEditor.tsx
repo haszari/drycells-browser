@@ -117,21 +117,25 @@ export default function RegionEditor({
             <ChevronRight size={14} />
           </ActionIcon>
 
-          <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { length: r.length * 2 })} title="double length">
-            <ChevronUp size={14} />
-          </ActionIcon>
-          <NumberInput
-            size="xs"
-            aria-label="length"
-            value={r.length}
-            onChange={(v) => patch(i, { length: typeof v === 'number' ? v : 0 })}
-            hideControls
-            decimalScale={2}
-            w={70}
-          />
-          <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { length: r.length / 2 })} title="half length">
-            <ChevronDown size={14} />
-          </ActionIcon>
+          <div className="RegionEditor-stepper">
+            <NumberInput
+              size="xs"
+              aria-label="length"
+              value={r.length}
+              onChange={(v) => patch(i, { length: typeof v === 'number' ? v : 0 })}
+              hideControls
+              decimalScale={2}
+              w={70}
+            />
+            <div className="RegionEditor-stepper-btns">
+              <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { length: r.length * 2 })} title="double length">
+                <ChevronUp size={12} />
+              </ActionIcon>
+              <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { length: r.length / 2 })} title="half length">
+                <ChevronDown size={12} />
+              </ActionIcon>
+            </div>
+          </div>
 
           <TextInput size="xs" aria-label="scene" placeholder="scene" value={r.scene ?? ''} onChange={(e) => patch(i, { scene: e.target.value || undefined })} w={80} />
           <TextInput size="xs" aria-label="label" placeholder="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} flex={1} />
