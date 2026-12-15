@@ -75,9 +75,8 @@ a {
 // ---- app shell (flat: whitespace hierarchy, no boxes/lines) ----
 
 .App {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 2.5em 1.5em 3em;
+  width: 100%;
+  padding: 1.5em 1.5em 3em;
 }
 
 .App-header {
