@@ -48,6 +48,30 @@ a {
   }
 }
 
+// global: flat inputs + dropdowns — no borders/backgrounds (part of the theme)
+.mantine-Input-input {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+
+  &::placeholder {
+    color: var(--muted);
+  }
+}
+
+.mantine-Select-dropdown,
+.mantine-Popover-dropdown {
+  border: none;
+  box-shadow: none;
+  background: var(--surface);
+}
+
+.mantine-NumberInput-control {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+}
+
 // ---- app shell (flat: whitespace hierarchy, no boxes/lines) ----
 
 .App {
@@ -241,32 +265,6 @@ audio {
   padding: 0.2em 0.5em;
   color: var(--ink);
 
-  .mantine-Input-input {
-    background: transparent;
-    border: none;
-    color: var(--ink);
-
-    &::placeholder {
-      color: var(--muted);
-    }
-  }
-
-  .mantine-ActionIcon-root {
-    color: var(--ink);
-  }
-}
-
-.RegionEditor-row--coloured {
-  color: var(--ink);
-
-  .mantine-Input-input {
-    color: var(--ink);
-
-    &::placeholder {
-      color: var(--muted);
-    }
-  }
-
   .mantine-ActionIcon-root {
     color: var(--ink);
   }
@@ -310,12 +308,6 @@ audio {
   min-height: 88px;
   padding: 0.3em 0.6em;
   color: var(--ink);
-
-  .mantine-Input-input {
-    background: transparent;
-    border: none;
-    color: var(--ink);
-  }
 
   .mantine-ActionIcon-root {
     color: var(--ink);

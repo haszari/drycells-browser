@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Select, TextInput } from '@mantine/core';
+import { ActionIcon, Button, Group, Select } from '@mantine/core';
 import { Plus, Power, Trash2 } from 'lucide-react';
 import type { EffectUnit, FxChain, FxEffect, InstrumentName, Region } from '../data/types';
 import { INSTRUMENT_COLORS } from './Deck';
@@ -126,6 +126,27 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
     return r?.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--muted)';
   }
 
+  const channelNames = [...new Set(regions.map((r) => r.channel).filter((c): c is string => !!c))];
+  const targetData = [
+    { group: 'instrument', items: INSTRUMENTS.map((i) => ({ value: `instrument:${i}`, label: i })) },
+    { group: 'channel', items: channelNames.map((c) => ({ value: `channel:${c}`, label: c })) },
+  ];
+
+  function targetValue(u: EffectUnit): string | null {
+    if (u.instrument) return `instrument:${u.instrument}`;
+    if (u.channel) return `channel:${u.channel}`;
+    return null;
+  }
+
+  function changeTarget(id: string, v: string | null) {
+    if (!v) return;
+    const idx = v.indexOf(':');
+    const scope = v.slice(0, idx);
+    const name = v.slice(idx + 1);
+    if (scope === 'instrument') patchUnit(id, { instrument: name, channel: undefined });
+    else patchUnit(id, { channel: name, instrument: undefined });
+  }
+
   function effectFields(id: string, kind: FxKind, p: FxEffect) {
     if (kind === 'filter') {
       return (
@@ -169,41 +190,18 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
       {effects.length === 0 && <p className="Drycell-sub">No effects yet.</p>}
 
       {effects.map((u) => {
-        const isInstrument = u.instrument != null;
         const fx = u.fx ?? {};
         return (
           <div className="FxEditor-instrument" key={u.id} style={{ background: colorFor(u) }}>
             <div className="FxEditor-head">
-              <span className="FxEditor-name">{u.id}</span>
               <Select
                 size="xs"
-                data={[
-                  { value: 'instrument', label: 'instrument' },
-                  { value: 'channel', label: 'channel' },
-                ]}
-                value={isInstrument ? 'instrument' : 'channel'}
-                onChange={(v) =>
-                  patchUnit(u.id, v === 'instrument' ? { instrument: 'drums', channel: undefined } : { channel: '', instrument: undefined })
-                }
-                w={120}
+                searchable
+                data={targetData}
+                value={targetValue(u)}
+                onChange={(v) => changeTarget(u.id, v)}
+                w={180}
               />
-              {isInstrument ? (
-                <Select
-                  size="xs"
-                  data={INSTRUMENTS}
-                  value={u.instrument ?? 'drums'}
-                  onChange={(v) => patchUnit(u.id, { instrument: (v as InstrumentName) ?? 'drums' })}
-                  w={110}
-                />
-              ) : (
-                <TextInput
-                  size="xs"
-                  placeholder="channel"
-                  value={u.channel ?? ''}
-                  onChange={(e) => patchUnit(u.id, { channel: e.target.value })}
-                  w={110}
-                />
-              )}
               <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(u.id)}>
                 <Trash2 size={14} />
               </ActionIcon>
