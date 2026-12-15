@@ -86,8 +86,8 @@ export async function decodeBuffer(url: string): Promise<AudioBuffer> {
   return buf;
 }
 
-// per-region playback gain: -12 dB so summed loops don't clip
-const REGION_GAIN = Math.pow(10, -12 / 20);
+// per-region playback gain: -6 dB so summed loops don't clip
+const REGION_GAIN = Math.pow(10, -6 / 20);
 const FADE_SEC = 0.015; // click-free start/stop ramp
 
 interface FxLive {
