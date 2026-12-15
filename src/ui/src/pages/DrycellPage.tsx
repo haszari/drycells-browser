@@ -7,7 +7,8 @@ import { audioUrl, fetchDrycell, saveDrycell } from '../data/client';
 import { draftRegions } from '../audio/segment';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
-import type { Region } from '../data/types';
+import FxEditor from '../components/FxEditor';
+import type { Drycell, Region } from '../data/types';
 
 export default function DrycellPage() {
   const { id = '' } = useParams();
@@ -15,6 +16,7 @@ export default function DrycellPage() {
 
   const [editMode, setEditMode] = useState(false);
   const [regions, setRegions] = useState<Region[]>([]);
+  const [instruments, setInstruments] = useState<Drycell['instruments']>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [drafting, setDrafting] = useState(false);
@@ -35,10 +37,11 @@ export default function DrycellPage() {
   const firstBeatSec = meta.firstBeatSec ?? 0;
 
   // The deck reflects live edits while in edit mode; persisted only on Save.
-  const liveDrycell = editMode ? { ...drycell, regions } : drycell;
+  const liveDrycell = editMode ? { ...drycell, regions, instruments } : drycell;
 
   function enterEdit() {
     setRegions(drycell.regions.map((r) => ({ ...r })));
+    setInstruments(structuredClone(drycell.instruments));
     setDirty(false);
     setEditMode(true);
   }
@@ -59,7 +62,7 @@ export default function DrycellPage() {
   async function save() {
     setSaving(true);
     try {
-      await saveDrycell(id, { ...drycell, regions });
+      await saveDrycell(id, { ...drycell, regions, instruments });
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ['drycell', id] });
     } catch (e) {
@@ -105,18 +108,28 @@ export default function DrycellPage() {
       <Deck id={id} drycell={liveDrycell} />
 
       {editMode && (
-        <RegionEditor
-          regions={regions}
-          onChange={(rs) => {
-            setRegions(rs);
-            setDirty(true);
-          }}
-          onSave={save}
-          onDraft={() => (regions.length ? setConfirmDraft(true) : draft())}
-          saving={saving}
-          drafting={drafting}
-          dirty={dirty}
-        />
+        <>
+          <RegionEditor
+            regions={regions}
+            onChange={(rs) => {
+              setRegions(rs);
+              setDirty(true);
+            }}
+            onSave={save}
+            onDraft={() => (regions.length ? setConfirmDraft(true) : draft())}
+            saving={saving}
+            drafting={drafting}
+            dirty={dirty}
+          />
+          <h3 className="Section-heading">Instruments / FX</h3>
+          <FxEditor
+            instruments={instruments}
+            onChange={(ins) => {
+              setInstruments(ins);
+              setDirty(true);
+            }}
+          />
+        </>
       )}
 
       <Modal

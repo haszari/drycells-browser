@@ -240,6 +240,57 @@ audio {
   font-variant-numeric: tabular-nums;
 }
 
+// ---- fx editor ----
+
+.Section-heading {
+  font-size: 0.85em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 2em 0 0.75em;
+}
+
+.FxEditor-instrument {
+  padding: 0.5em 0;
+}
+
+.FxEditor-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.FxEditor-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.FxEditor-name {
+  font-weight: 600;
+  min-width: 5em;
+}
+
+.FxEditor-effect {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0 0.2em 1.2em;
+
+  .mantine-Input-input {
+    background: var(--surface);
+    border: none;
+  }
+}
+
+.FxEditor-kind {
+  font-size: 0.8em;
+  color: var(--muted);
+  min-width: 3.5em;
+}
+
 // ---- modal (flat) ----
 
 .mantine-Modal-content {
