@@ -4,6 +4,8 @@ Local browser tool for browsing, listening to, and annotating **drycells** — o
 
 Each drycell is recorded **dry**. Effects are re-applied at playback time from metadata, so the tool is both a loop browser and a re-wetting/performance surface.
 
+→ [CONTEXT.md](./CONTEXT.md) for domain language + design rationale. [docs/plan.md](./docs/plan.md) for build phases. [docs/decisions.md](./docs/decisions.md) for the decision log.
+
 ## What it does
 
 1. **Browse** the drycells folder. Each drycell shows as a song with its parts laid out on a timeline.
