@@ -178,8 +178,6 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
         </Button>
       </Group>
 
-      {effects.length === 0 && <p className="Drycell-sub">No effects yet.</p>}
-
       {effects.map((u, i) => (
         <div className="FxEditor-instrument" key={i} style={{ background: colorFor(u) }}>
           <div className="FxEditor-head">

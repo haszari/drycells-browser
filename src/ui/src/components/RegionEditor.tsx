@@ -59,8 +59,6 @@ export default function RegionEditor({
         {dirty && <span className="Drycell-sub">unsaved</span>}
       </Group>
 
-      {regions.length === 0 && <p className="Drycell-sub">No regions. Detect or add markers.</p>}
-
       {regions.length > 0 && (
         <div className="RegionEditor-head">
           <span />

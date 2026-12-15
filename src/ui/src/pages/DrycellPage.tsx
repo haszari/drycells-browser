@@ -142,7 +142,6 @@ export default function DrycellPage() {
         <span className="Drycell-sub">
           {meta.bpm ?? '—'} bpm · {meta.key ?? '—'}
         </span>
-        <span className="Drycell-sub">{editMode ? regions.length : drycell.regions.length} regions</span>
         <span style={{ marginLeft: 'auto' }}>
           <Button
             size="xs"
@@ -182,7 +181,6 @@ export default function DrycellPage() {
             playing={playing}
             onPlayRegion={playRegion}
           />
-          <h3 className="Section-heading">Effects</h3>
           <FxEditor
             regions={regions}
             effects={effects}
