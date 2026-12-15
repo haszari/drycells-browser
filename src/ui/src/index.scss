@@ -137,11 +137,13 @@ audio {
 .Deck-region {
   position: absolute;
   top: 0;
-  bottom: 0;
+  height: 12px;
   border: none;
-  padding: 0;
+  padding: 0 4px;
   cursor: pointer;
   background: var(--region-color, var(--muted));
+  display: flex;
+  align-items: center;
 }
 
 .Deck-region--disabled {
@@ -149,13 +151,10 @@ audio {
 }
 
 .Deck-region-label {
-  position: absolute;
-  left: 4px;
-  bottom: 2px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.65em;
+  font-size: 0.6em;
   font-weight: 600;
   color: #fff;
   white-space: nowrap;

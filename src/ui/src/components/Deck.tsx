@@ -113,7 +113,7 @@ export default function Deck({
     const peaks = deck.peaks;
     const n = peaks.length;
     const mid = h / 2;
-    ctx.fillStyle = '#8b8270';
+    ctx.fillStyle = '#3b3628';
     const colW = w / n;
     for (let i = 0; i < n; i++) {
       const amp = peaks[i] * mid * 0.92;
