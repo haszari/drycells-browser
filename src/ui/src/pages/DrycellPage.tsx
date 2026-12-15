@@ -123,6 +123,7 @@ export default function DrycellPage() {
           />
           <h3 className="Section-heading">Instruments / FX</h3>
           <FxEditor
+            regions={regions}
             instruments={instruments}
             onChange={(ins) => {
               setInstruments(ins);
