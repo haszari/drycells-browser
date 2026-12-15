@@ -114,7 +114,26 @@ export default function DrycellPage() {
     setDrafting(true);
     try {
       const drafts = await draftRegions(audioUrl(id), bpm, firstBeatSec);
-      setRegions(drafts.map((d, i) => ({ id: `r${i + 1}`, start: d.start, length: d.length, type: d.type })));
+      setRegions(drafts.map((d, i) => ({ id: `r${i + 1}`, start: d.start, length: d.length, type: d.type, disabled: true })));
+      setDirty(true);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  async function guessRemaining() {
+    setDrafting(true);
+    try {
+      const lastEnd = regions.reduce((m, r) => Math.max(m, r.start + r.length), 0);
+      const fromSec = firstBeatSec + lastEnd * (60 / bpm);
+      const drafts = await draftRegions(audioUrl(id), bpm, firstBeatSec, undefined, fromSec);
+      const base = regions.length;
+      setRegions([
+        ...regions,
+        ...drafts.map((d, i) => ({ id: `r${base + i + 1}`, start: d.start, length: d.length, type: d.type, disabled: true })),
+      ]);
       setDirty(true);
     } catch (e) {
       console.error(e);
@@ -164,6 +183,7 @@ export default function DrycellPage() {
             }}
             onSave={save}
             onDraft={() => (regions.length ? setConfirmDraft(true) : draft())}
+            onGuessRemaining={guessRemaining}
             saving={saving}
             drafting={drafting}
             dirty={dirty}

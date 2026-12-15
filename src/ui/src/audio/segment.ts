@@ -22,24 +22,29 @@ export interface SegmentOptions {
 }
 
 // Pure — testable without a browser.
+// fromSec: only segment from this point onward (absolute time) — "guess remaining".
 export function detectRegions(
   data: Float32Array,
   sampleRate: number,
   bpm: number,
   firstBeatSec: number,
-  opts: SegmentOptions = {}
+  opts: SegmentOptions = {},
+  fromSec = 0
 ): DraftRegion[] {
-  const minGapSec = opts.minGapSec ?? 0.5;
-  const minSegSec = opts.minSegSec ?? 0.15;
+  const minGapSec = opts.minGapSec ?? 1.5; // long enough to not split loops' intra-gaps
+  const minSegSec = opts.minSegSec ?? 0.3;
 
-  const nFrames = Math.floor(data.length / FRAME);
+  const offsetSamples = Math.max(0, Math.floor(fromSec * sampleRate));
+  const d = offsetSamples > 0 && offsetSamples < data.length ? data.subarray(offsetSamples) : data;
+
+  const nFrames = Math.floor(d.length / FRAME);
   const rms = new Float32Array(nFrames);
   let maxRms = 0;
   for (let i = 0; i < nFrames; i++) {
     let s = 0;
     const base = i * FRAME;
     for (let j = 0; j < FRAME; j++) {
-      const v = data[base + j];
+      const v = d[base + j];
       s += v * v;
     }
     rms[i] = Math.sqrt(s / FRAME);
@@ -83,12 +88,14 @@ export function detectRegions(
 
   // classify + snap: one-shots keep raw length; loops snap to the bar grid
   const spb = 60 / bpm;
+  const offsetSec = offsetSamples / sampleRate;
   const out: DraftRegion[] = [];
   for (const seg of segments) {
     const durSec = seg.endSec - seg.startSec;
     if (durSec < minSegSec) continue;
 
-    const startBeat = (seg.startSec - firstBeatSec) / spb;
+    const startSecAbs = offsetSec + seg.startSec;
+    const startBeat = (startSecAbs - firstBeatSec) / spb;
     const lenBeat = durSec / spb;
 
     if (lenBeat < ONESHOT_MAX_BEATS) {
@@ -112,8 +119,9 @@ export async function draftRegions(
   url: string,
   bpm: number,
   firstBeatSec: number,
-  opts?: SegmentOptions
+  opts?: SegmentOptions,
+  fromSec = 0
 ): Promise<DraftRegion[]> {
   const buffer = await decodeBuffer(url);
-  return detectRegions(buffer.getChannelData(0), buffer.sampleRate, bpm, firstBeatSec, opts);
+  return detectRegions(buffer.getChannelData(0), buffer.sampleRate, bpm, firstBeatSec, opts, fromSec);
 }
