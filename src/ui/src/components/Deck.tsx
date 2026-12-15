@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { Button, Group, Text } from '@mantine/core';
 import { Play, Square, Volume2 } from 'lucide-react';
-import { DrycellDeck } from '../audio/engine';
+import { DrycellDeck, sceneGroups } from '../audio/engine';
 import { audioUrl } from '../data/client';
 import type { Drycell, InstrumentName, Region } from '../data/types';
 import Knob from './Knob';
@@ -30,8 +30,10 @@ interface DeckProps {
   drycell: Drycell;
   deckRef: MutableRefObject<DrycellDeck | null>;
   playing: 'all' | string | null;
+  selectedScenes: Record<string, string>;
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
+  onSceneChange: (group: string, scene: string) => void;
 }
 
 export default function Deck({
@@ -39,8 +41,10 @@ export default function Deck({
   drycell,
   deckRef,
   playing,
+  selectedScenes,
   onPlayRegion,
   onTogglePlay,
+  onSceneChange,
 }: DeckProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const knobRef = useRef<Record<string, number>>({});
@@ -240,6 +244,26 @@ export default function Deck({
           </Text>
         )}
       </Group>
+
+      {sceneGroups(drycell).map((g) => (
+        <Group key={g.group} gap="xs" mt="sm">
+          {g.group !== 'default' && (
+            <Text size="xs" c="dimmed">
+              {g.group}
+            </Text>
+          )}
+          {g.scenes.map((s) => (
+            <Button
+              key={s}
+              size="xs"
+              variant={selectedScenes[g.group] === s ? 'filled' : 'subtle'}
+              onClick={() => onSceneChange(g.group, s)}
+            >
+              {s}
+            </Button>
+          ))}
+        </Group>
+      ))}
 
       {drycell.perform.length > 0 && (
         <div className="Deck-perform">

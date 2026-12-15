@@ -1,5 +1,5 @@
 // Domain types — the drycell object model.
-// Mirrors docs/schema-example.yaml.
+// Mirrors docs/schema-example.yaml (v2).
 
 export type InstrumentName =
   | 'drums'
@@ -15,17 +15,18 @@ export type FxKind = 'delay' | 'reverb' | 'filter' | (string & {});
 // Effect params are a mix of numbers and strings (e.g. mode: lowpass).
 export type FxEffect = { kind: FxKind } & Record<string, number | string>;
 
-// Per-instrument fx chain: map keyed by kind, block order = chain order.
+// Per-channel fx chain: map keyed by kind, block order = chain order.
 export type FxChain = Record<string, Omit<FxEffect, 'kind'>>;
 
-export type Instrument = { fx: FxChain };
+export type Channel = { group?: string; fx: FxChain };
 
 export type RegionType = 'loop' | 'oneshot';
 
 export interface Region {
   id: string;
   type?: RegionType;
-  instrument?: InstrumentName;
+  instrument?: InstrumentName; // category (colour/filter), not a lane
+  channel?: string; // optional; effective channel = channel ?? id
   scene?: string;
   label?: string;
   disabled?: boolean;
@@ -36,7 +37,7 @@ export interface Region {
 export type Curve = 'linear' | 'exp' | 'log' | 'invert';
 
 export interface PerformMapEntry {
-  target: string; // instrument.fx.<kind>.<param>
+  target: string; // channel.fx.<kind>.<param>
   segment?: [number, number];
   range: [number, number];
   curve: Curve;
@@ -61,7 +62,7 @@ export interface DrycellMeta {
 export interface Drycell {
   version: number;
   drycell: DrycellMeta;
-  instruments: Partial<Record<InstrumentName, Instrument>>;
+  channels: Record<string, Channel>;
   regions: Region[];
   perform: PerformParam[];
 }

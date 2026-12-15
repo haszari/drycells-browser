@@ -5,14 +5,20 @@ export type InstrumentName =
 
 export type FxEffect = Record<string, number | string>;
 export type FxChain = Record<string, FxEffect>;
-export type Instrument = { fx: FxChain };
+
+// Channel = playback lane (voice). fx keyed here.
+export interface Channel {
+  group?: string;
+  fx: FxChain;
+}
 
 export type RegionType = 'loop' | 'oneshot';
 
 export interface Region {
   id: string;
   type?: RegionType;
-  instrument?: InstrumentName;
+  instrument?: InstrumentName; // category (colour/filter), not a lane
+  channel?: string; // optional; effective channel = channel ?? id
   scene?: string;
   label?: string;
   disabled?: boolean;
@@ -46,7 +52,7 @@ export interface Drycell {
     tags: string[];
     firstBeatSec: number;
   };
-  instruments: Partial<Record<InstrumentName, Instrument>>;
+  channels: Record<string, Channel>;
   regions: Region[];
   perform: PerformParam[];
 }

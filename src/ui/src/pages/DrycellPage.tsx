@@ -5,7 +5,7 @@ import { Button, Modal } from '@mantine/core';
 import { Pencil, X } from 'lucide-react';
 import { audioUrl, fetchDrycell, saveDrycell } from '../data/client';
 import { draftRegions } from '../audio/segment';
-import type { DrycellDeck } from '../audio/engine';
+import { defaultSelection, type DrycellDeck } from '../audio/engine';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
@@ -21,7 +21,8 @@ export default function DrycellPage() {
 
   const [initialized, setInitialized] = useState(false);
   const [regions, setRegions] = useState<Region[]>([]);
-  const [instruments, setInstruments] = useState<Drycell['instruments']>({});
+  const [channels, setChannels] = useState<Drycell['channels']>({});
+  const [selectedScenes, setSelectedScenes] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [drafting, setDrafting] = useState(false);
@@ -39,13 +40,20 @@ export default function DrycellPage() {
   useEffect(() => {
     if (editMode && data && !initialized) {
       setRegions(data.regions.map((r) => ({ ...r })));
-      setInstruments(structuredClone(data.instruments));
+      setChannels(structuredClone(data.channels));
       setDirty(false);
       setInitialized(true);
     } else if (!editMode) {
       setInitialized(false);
     }
   }, [editMode, data, initialized]);
+
+  // default scene selection: first scene per group; keep user's picks for existing groups
+  useEffect(() => {
+    if (data) {
+      setSelectedScenes((prev) => ({ ...defaultSelection(data), ...prev }));
+    }
+  }, [data]);
 
   if (isLoading) return <p>Loading…</p>;
   if (isError || !data) return <p>Failed to load drycell.</p>;
@@ -56,7 +64,7 @@ export default function DrycellPage() {
   const firstBeatSec = meta.firstBeatSec ?? 0;
 
   // The deck reflects live edits while in edit mode; persisted only on Save.
-  const liveDrycell = editMode ? { ...drycell, regions, instruments } : drycell;
+  const liveDrycell = editMode ? { ...drycell, regions, channels } : drycell;
 
   function playRegion(r: Region) {
     deckRef.current?.playRegion(r, bpm, firstBeatSec);
@@ -70,9 +78,17 @@ export default function DrycellPage() {
       deck.stop();
       setPlaying(null);
     } else {
-      const loops = editMode ? regions : drycell.regions;
-      deck.playLoops(loops, bpm, firstBeatSec);
+      deck.playLoops(liveDrycell, selectedScenes, bpm, firstBeatSec);
       setPlaying('all');
+    }
+  }
+
+  function onSceneChange(group: string, scene: string) {
+    const next = { ...selectedScenes, [group]: scene };
+    setSelectedScenes(next);
+    const deck = deckRef.current;
+    if (deck && playing) {
+      deck.playLoops(liveDrycell, next, bpm, firstBeatSec);
     }
   }
 
@@ -84,7 +100,7 @@ export default function DrycellPage() {
   async function save() {
     setSaving(true);
     try {
-      await saveDrycell(id, { ...drycell, regions, instruments });
+      await saveDrycell(id, { ...drycell, regions, channels });
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ['drycell', id] });
     } catch (e) {
@@ -132,8 +148,10 @@ export default function DrycellPage() {
         drycell={liveDrycell}
         deckRef={deckRef}
         playing={playing}
+        selectedScenes={selectedScenes}
         onPlayRegion={playRegion}
         onTogglePlay={togglePlay}
+        onSceneChange={onSceneChange}
       />
 
       {editMode && (
@@ -155,9 +173,9 @@ export default function DrycellPage() {
           <h3 className="Section-heading">Effects</h3>
           <FxEditor
             regions={regions}
-            instruments={instruments}
-            onChange={(ins) => {
-              setInstruments(ins);
+            channels={channels}
+            onChange={(chs) => {
+              setChannels(chs);
               setDirty(true);
             }}
           />

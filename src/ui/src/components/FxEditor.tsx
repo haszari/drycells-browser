@@ -1,10 +1,9 @@
-import { ActionIcon, Select } from '@mantine/core';
+import { ActionIcon, Select, TextInput } from '@mantine/core';
 import { Power } from 'lucide-react';
-import type { Drycell, FxChain, FxEffect, InstrumentName, Region } from '../data/types';
+import type { Channel, Drycell, FxChain, FxEffect, Region } from '../data/types';
 import { INSTRUMENT_COLORS } from './Deck';
 import Knob from './Knob';
 
-const INSTRUMENTS: InstrumentName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
 // canonical chain order (D5): filter ⇒ delay ⇒ reverb. YAML block order is authoritative.
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 type FxKind = (typeof FX_KINDS)[number];
@@ -87,42 +86,57 @@ function ParamKnob({
 
 interface Props {
   regions: Region[];
-  instruments: Drycell['instruments'];
-  onChange: (instruments: Drycell['instruments']) => void;
+  channels: Drycell['channels'];
+  onChange: (channels: Drycell['channels']) => void;
 }
 
-export default function FxEditor({ regions, instruments, onChange }: Props) {
-  // only instruments in use (referenced by a region), plus any with existing fx
-  const used = new Set<InstrumentName>(
-    regions.map((r) => r.instrument).filter((i): i is InstrumentName => !!i)
-  );
-  const shown = INSTRUMENTS.filter(
-    (n) => used.has(n) || (instruments[n]?.fx && Object.keys(instruments[n].fx).length > 0)
-  );
-
-  if (shown.length === 0) {
-    return <p className="Drycell-sub">No instruments in use yet — add regions first.</p>;
+export default function FxEditor({ regions, channels, onChange }: Props) {
+  // effective channels in file order, plus any channels already carrying fx/group
+  const order: string[] = [];
+  const seen = new Set<string>();
+  for (const r of regions) {
+    const ch = r.channel ?? r.id;
+    if (!seen.has(ch)) {
+      seen.add(ch);
+      order.push(ch);
+    }
+  }
+  for (const name of Object.keys(channels)) {
+    if (!seen.has(name)) {
+      seen.add(name);
+      order.push(name);
+    }
   }
 
-  function toggle(instrument: InstrumentName, kind: FxKind) {
-    const inst = instruments[instrument] ?? { fx: {} };
-    const fx = { ...inst.fx };
+  if (order.length === 0) {
+    return <p className="Drycell-sub">No regions yet — add regions first.</p>;
+  }
+
+  function colorFor(ch: string): string {
+    const r = regions.find((rr) => (rr.channel ?? rr.id) === ch);
+    return r?.instrument ? INSTRUMENT_COLORS[r.instrument] : 'var(--muted)';
+  }
+
+  function patchChannel(name: string, p: Partial<Channel>) {
+    const chan = channels[name] ?? { fx: {} };
+    onChange({ ...channels, [name]: { ...chan, ...p } });
+  }
+
+  function toggle(name: string, kind: FxKind) {
+    const chan = channels[name] ?? { fx: {} };
+    const fx = { ...(chan.fx ?? {}) };
     if (fx[kind]) delete fx[kind];
     else fx[kind] = defaultParams(kind);
-    const ordered = orderFx(fx);
-    const next = { ...instruments };
-    if (Object.keys(ordered).length === 0) delete next[instrument];
-    else next[instrument] = { fx: ordered };
-    onChange(next);
+    onChange({ ...channels, [name]: { ...chan, fx: orderFx(fx) } });
   }
 
-  function patch(instrument: InstrumentName, kind: FxKind, p: FxEffect) {
-    const inst = instruments[instrument] ?? { fx: {} };
-    const fx = orderFx({ ...inst.fx, [kind]: { ...(inst.fx[kind] ?? defaultParams(kind)), ...p } });
-    onChange({ ...instruments, [instrument]: { fx } });
+  function patch(name: string, kind: FxKind, p: FxEffect) {
+    const chan = channels[name] ?? { fx: {} };
+    const fx = orderFx({ ...(chan.fx ?? {}), [kind]: { ...(chan.fx?.[kind] ?? defaultParams(kind)), ...p } });
+    onChange({ ...channels, [name]: { ...chan, fx } });
   }
 
-  function effectFields(instrument: InstrumentName, kind: FxKind, p: FxEffect) {
+  function effectFields(name: string, kind: FxKind, p: FxEffect) {
     if (kind === 'filter') {
       return (
         <>
@@ -130,7 +144,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
             size="xs"
             data={FILTER_MODES}
             value={(p.mode as string) ?? 'lowpass'}
-            onChange={(v) => patch(instrument, kind, { mode: v ?? 'lowpass' })}
+            onChange={(v) => patch(name, kind, { mode: v ?? 'lowpass' })}
             w={120}
           />
           <ParamKnob
@@ -143,7 +157,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
             step={1}
             log
             decimals={0}
-            onChange={(v) => patch(instrument, kind, { cutoff: v })}
+            onChange={(v) => patch(name, kind, { cutoff: v })}
           />
           <ParamKnob
             label="q"
@@ -153,7 +167,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
             max={20}
             step={0.1}
             decimals={1}
-            onChange={(v) => patch(instrument, kind, { q: v })}
+            onChange={(v) => patch(name, kind, { q: v })}
           />
         </>
       );
@@ -171,7 +185,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
             step={0.01}
             scale={100}
             decimals={0}
-            onChange={(v) => patch(instrument, kind, { mix: v })}
+            onChange={(v) => patch(name, kind, { mix: v })}
           />
           <ParamKnob
             label="decay"
@@ -182,7 +196,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
             max={10}
             step={0.1}
             decimals={1}
-            onChange={(v) => patch(instrument, kind, { decay: v })}
+            onChange={(v) => patch(name, kind, { decay: v })}
           />
           <ParamKnob
             label="size"
@@ -194,7 +208,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
             step={0.01}
             scale={100}
             decimals={0}
-            onChange={(v) => patch(instrument, kind, { size: v })}
+            onChange={(v) => patch(name, kind, { size: v })}
           />
         </>
       );
@@ -211,7 +225,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
           step={0.01}
           scale={100}
           decimals={0}
-          onChange={(v) => patch(instrument, kind, { mix: v })}
+          onChange={(v) => patch(name, kind, { mix: v })}
         />
         <div className="FxEditor-time">
           <span className="Knob-label">time</span>
@@ -219,7 +233,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
             size="xs"
             data={DELAY_TIMES}
             value={String(num(p.timeBeats, 0.5))}
-            onChange={(v) => patch(instrument, kind, { timeBeats: parseFloat(v ?? '0.5') })}
+            onChange={(v) => patch(name, kind, { timeBeats: parseFloat(v ?? '0.5') })}
             w={90}
           />
           <span className="Knob-unit">beats</span>
@@ -234,7 +248,7 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
           step={0.01}
           scale={100}
           decimals={0}
-          onChange={(v) => patch(instrument, kind, { feedback: v })}
+          onChange={(v) => patch(name, kind, { feedback: v })}
         />
       </>
     );
@@ -242,34 +256,35 @@ export default function FxEditor({ regions, instruments, onChange }: Props) {
 
   return (
     <div className="FxEditor">
-      {shown.map((name) => {
-        const fx = instruments[name]?.fx ?? {};
+      {order.map((ch) => {
+        const chan = channels[ch] ?? { fx: {} };
+        const fx = chan.fx ?? {};
         return (
-          <div
-            className="FxEditor-instrument"
-            key={name}
-            style={{ background: INSTRUMENT_COLORS[name] }}
-          >
+          <div className="FxEditor-instrument" key={ch} style={{ background: colorFor(ch) }}>
             <div className="FxEditor-head">
-              <span className="FxEditor-name">{name}</span>
+              <span className="FxEditor-name">{ch}</span>
+              <TextInput
+                size="xs"
+                placeholder="group"
+                value={chan.group ?? ''}
+                onChange={(e) => patchChannel(ch, { group: e.target.value || undefined })}
+                w={120}
+              />
             </div>
             {FX_KINDS.map((kind) => {
               const enabled = !!fx[kind];
               return (
-                <div
-                  className={`FxEditor-row${enabled ? '' : ' FxEditor-row--disabled'}`}
-                  key={kind}
-                >
+                <div className={`FxEditor-row${enabled ? '' : ' FxEditor-row--disabled'}`} key={kind}>
                   <span className="FxEditor-kind">{kind}</span>
                   <ActionIcon
                     size="sm"
                     variant="transparent"
-                    onClick={() => toggle(name, kind)}
+                    onClick={() => toggle(ch, kind)}
                     title={enabled ? `disable ${kind}` : `enable ${kind}`}
                   >
                     <Power size={14} />
                   </ActionIcon>
-                  {enabled && effectFields(name, kind, fx[kind])}
+                  {enabled && effectFields(ch, kind, fx[kind])}
                 </div>
               );
             })}

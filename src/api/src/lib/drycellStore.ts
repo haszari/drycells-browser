@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIO_EXT, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
-import type { Drycell, DrycellMeta, Instrument } from '../types';
+import type { Channel, Drycell, DrycellMeta, Region } from '../types';
 
 export const SIDECAR_SUFFIX = '.drycell.yaml';
 
@@ -92,7 +92,7 @@ export function findBySlug(dir: string, slug: string): IndexItem | undefined {
 // ---------- canonical full drycell ----------
 
 const EMPTY: Drycell = {
-  version: 1,
+  version: 2,
   drycell: {
     slug: '',
     title: '',
@@ -101,7 +101,7 @@ const EMPTY: Drycell = {
     tags: [],
     firstBeatSec: 0,
   },
-  instruments: {},
+  channels: {},
   regions: [],
   perform: [],
 };
@@ -111,23 +111,36 @@ function asRecord(v: unknown): Record<string, any> {
 }
 
 // Rebuild in canonical key order with defaults. Lenient on input.
+// Export/collapse: omit region.channel iff == id; drop empty channels.
 export function canonicalize(raw: unknown): Drycell {
   const r = asRecord(raw);
   const meta = asRecord(r.drycell);
   const metaTitle = typeof meta.title === 'string' ? meta.title : '';
 
-  const instruments: Drycell['instruments'] = {};
-  const rawInstruments = asRecord(r.instruments);
-  for (const [name, inst] of Object.entries(rawInstruments)) {
-    const fx = asRecord(asRecord(inst).fx);
-    instruments[name as keyof Drycell['instruments']] = { fx } as Instrument;
+  const channels: Drycell['channels'] = {};
+  const rawChannels = asRecord(r.channels);
+  for (const [name, ch] of Object.entries(rawChannels)) {
+    const chRec = asRecord(ch);
+    const fx = asRecord(chRec.fx);
+    if (Object.keys(fx).length === 0 && typeof chRec.group !== 'string') continue; // drop empty
+    const out: Channel = { fx };
+    if (typeof chRec.group === 'string') out.group = chRec.group;
+    channels[name] = out;
   }
 
-  const regions = Array.isArray(r.regions) ? r.regions : [];
+  const rawRegions = Array.isArray(r.regions) ? r.regions : [];
+  const regions: Region[] = rawRegions.map((rr) => {
+    const region = { ...asRecord(rr) } as Region;
+    if (typeof region.channel === 'string' && region.channel === region.id) {
+      delete region.channel; // collapse: loop is its own channel
+    }
+    return region;
+  });
+
   const perform = Array.isArray(r.perform) ? r.perform : [];
 
   return {
-    version: typeof r.version === 'number' ? r.version : 1,
+    version: typeof r.version === 'number' ? r.version : 2,
     drycell: {
       slug: typeof meta.slug === 'string' ? meta.slug : slugify(metaTitle),
       title: metaTitle,
@@ -136,7 +149,7 @@ export function canonicalize(raw: unknown): Drycell {
       tags: Array.isArray(meta.tags) ? meta.tags.filter((t: unknown) => typeof t === 'string') : [],
       firstBeatSec: typeof meta.firstBeatSec === 'number' ? meta.firstBeatSec : 0,
     },
-    instruments,
+    channels,
     regions,
     perform,
   };

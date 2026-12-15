@@ -1,18 +1,13 @@
 // Web Audio deck engine — decode a drycell, loop regions through
-// per-instrument fx chains, apply song-level perform macros.
+// per-channel fx chains, apply song-level perform macros, and gate
+// playback by per-group scene selection.
 // Framework-agnostic; wrapped by useDeck / Deck.
 //
 // Fx are applied live: param tweaks update AudioParams in place (no rebuild);
 // only graph-topology changes (add/remove fx) rebuild the chain, and playing
 // sources are reconnected across the rebuild.
 
-import type {
-  Drycell,
-  FxChain,
-  InstrumentName,
-  PerformParam,
-  Region,
-} from '../data/types';
+import type { Drycell, FxChain, PerformParam, Region } from '../data/types';
 
 export interface ParamHandle {
   // key = "<kind>.<param>", e.g. "filter.cutoff"
@@ -20,7 +15,7 @@ export interface ParamHandle {
 }
 
 export interface FxParamHandles {
-  [instrument: string]: ParamHandle;
+  [channel: string]: ParamHandle;
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -107,7 +102,7 @@ const FADE_SEC = 0.015; // click-free start/stop ramp
 interface SourceInfo {
   node: AudioBufferSourceNode;
   gain: GainNode;
-  instrument?: InstrumentName;
+  channel?: string;
 }
 
 interface FxLive {
@@ -121,12 +116,47 @@ interface FxLive {
   reverbSize?: number;
 }
 
+// effective channel of a region (import/expand)
+export function effectiveChannel(r: Region): string {
+  return r.channel ?? r.id;
+}
+
+// group of a region's channel (missing → default group)
+export function channelGroup(d: Drycell, channel: string): string {
+  return d.channels[channel]?.group ?? 'default';
+}
+
+export interface SceneGroup {
+  group: string;
+  scenes: string[]; // distinct scenes, in file/timeline order
+}
+
+// groups + their scenes, derived from regions (D22)
+export function sceneGroups(d: Drycell): SceneGroup[] {
+  const groups = new Map<string, string[]>();
+  for (const r of d.regions) {
+    if (!r.scene) continue;
+    const group = channelGroup(d, effectiveChannel(r));
+    const scenes = groups.get(group) ?? [];
+    if (!scenes.includes(r.scene)) scenes.push(r.scene);
+    groups.set(group, scenes);
+  }
+  return [...groups.entries()].map(([group, scenes]) => ({ group, scenes }));
+}
+
+// default selection: first scene per group (file/timeline order)
+export function defaultSelection(d: Drycell): Record<string, string> {
+  const sel: Record<string, string> = {};
+  for (const g of sceneGroups(d)) sel[g.group] = g.scenes[0];
+  return sel;
+}
+
 function topologySig(d: Drycell): string {
   const parts: string[] = [];
-  for (const [name, inst] of Object.entries(d.instruments)) {
-    if (inst?.fx) parts.push(`${name}:${Object.keys(inst.fx).join(',')}`);
+  for (const [name, ch] of Object.entries(d.channels)) {
+    if (ch?.fx) parts.push(`${name}:${Object.keys(ch.fx).join(',')}`);
   }
-  parts.sort(); // instrument order doesn't matter; fx order within one does
+  parts.sort(); // channel order doesn't matter; fx order within one does
   return parts.join(';');
 }
 
@@ -135,8 +165,8 @@ export class DrycellDeck {
   buffer: AudioBuffer | null = null;
   peaks: Float32Array | null = null;
   private sources: SourceInfo[] = [];
-  private instrumentInputs: Partial<Record<InstrumentName, GainNode>> = {};
-  private liveFx: Partial<Record<InstrumentName, Record<string, FxLive>>> = {};
+  private channelInputs: Record<string, GainNode> = {};
+  private liveFx: Record<string, Record<string, FxLive>> = {};
   private topology: string | null = null;
   private bpm = 120;
 
@@ -155,8 +185,8 @@ export class DrycellDeck {
 
   dispose(): void {
     this.stop();
-    for (const input of Object.values(this.instrumentInputs)) input.disconnect();
-    this.instrumentInputs = {};
+    for (const input of Object.values(this.channelInputs)) input.disconnect();
+    this.channelInputs = {};
     this.liveFx = {};
     this.topology = null;
   }
@@ -187,21 +217,22 @@ export class DrycellDeck {
         // already disconnected
       }
     }
-    for (const input of Object.values(this.instrumentInputs)) input.disconnect();
-    this.instrumentInputs = {};
+    for (const input of Object.values(this.channelInputs)) input.disconnect();
+    this.channelInputs = {};
     this.liveFx = {};
 
-    for (const [name, inst] of Object.entries(d.instruments)) {
-      if (!inst) continue;
-      const { input, live } = this.buildChain(inst.fx, this.bpm);
-      this.instrumentInputs[name as InstrumentName] = input;
-      this.liveFx[name as InstrumentName] = live;
+    for (const [name, ch] of Object.entries(d.channels)) {
+      if (!ch) continue;
+      const { input, live } = this.buildChain(ch.fx, this.bpm);
+      this.channelInputs[name] = input;
+      this.liveFx[name] = live;
     }
 
     // reconnect playing sources to the new chains
     for (const s of this.sources) {
-      const input =
-        (s.instrument && this.instrumentInputs[s.instrument]) ?? this.ctx.destination;
+      const input = s.channel
+        ? (this.channelInputs[s.channel] ?? this.ctx.destination)
+        : this.ctx.destination;
       s.gain.connect(input);
     }
   }
@@ -261,8 +292,8 @@ export class DrycellDeck {
     return { input, live };
   }
 
-  private setFxParam(instrument: string, kind: string, param: string, value: number): void {
-    const l = this.liveFx[instrument as InstrumentName]?.[kind];
+  private setFxParam(channel: string, kind: string, param: string, value: number): void {
+    const l = this.liveFx[channel]?.[kind];
     if (!l) return;
     if (kind === 'filter' && param === 'mode') {
       if (l.filterNode) l.filterNode.type = (value as unknown as BiquadFilterType) ?? 'lowpass';
@@ -285,9 +316,9 @@ export class DrycellDeck {
   }
 
   private applyParams(d: Drycell): void {
-    for (const [name, inst] of Object.entries(d.instruments)) {
-      if (!inst) continue;
-      for (const [kind, p] of Object.entries(inst.fx)) {
+    for (const [name, ch] of Object.entries(d.channels)) {
+      if (!ch) continue;
+      for (const [kind, p] of Object.entries(ch.fx)) {
         for (const [param, value] of Object.entries(p)) {
           if (typeof value === 'number') this.setFxParam(name, kind, param, value);
           else if (kind === 'filter' && param === 'mode') {
@@ -304,11 +335,11 @@ export class DrycellDeck {
       const v = knob[p.id] ?? p.default ?? 0.5;
       for (const m of p.map) {
         const parts = m.target.split('.');
-        // target = instrument.fx.<kind>.<param>
-        const instrument = parts[0];
+        // target = channel.fx.<kind>.<param>
+        const channel = parts[0];
         const kind = parts[2];
         const param = parts.slice(3).join('.');
-        this.setFxParam(instrument, kind, param, mapKnob(v, m.segment, m.range, m.curve));
+        this.setFxParam(channel, kind, param, mapKnob(v, m.segment, m.range, m.curve));
       }
     }
   }
@@ -332,12 +363,12 @@ export class DrycellDeck {
     const t0 = when || this.ctx.currentTime;
     gain.gain.setValueAtTime(0, t0);
     gain.gain.linearRampToValueAtTime(REGION_GAIN, t0 + FADE_SEC);
-    const input =
-      (r.instrument && this.instrumentInputs[r.instrument]) ?? this.ctx.destination;
+    const channel = effectiveChannel(r);
+    const input = this.channelInputs[channel] ?? this.ctx.destination;
     src.connect(gain);
     gain.connect(input);
     src.start(when, startSec);
-    this.sources.push({ node: src, gain, instrument: r.instrument });
+    this.sources.push({ node: src, gain, channel });
   }
 
   // Solo one region (loop or one-shot) — for auditioning a single part.
@@ -346,12 +377,38 @@ export class DrycellDeck {
     this.startRegion(r, bpm, firstBeatSec, 0);
   }
 
-  // Play all enabled loop regions in the default scene, looped and in phase.
-  playLoops(regions: Region[], bpm: number, firstBeatSec: number): void {
+  // Play the loops selected by per-group scenes, looped and in phase.
+  // selectedScenes: group → scene. One clip per channel (scened match wins,
+  // else the un-scened universal clip).
+  playLoops(d: Drycell, selectedScenes: Record<string, string>, bpm: number, firstBeatSec: number): void {
     this.stop();
-    const loops = regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
+    const loops = d.regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
+    const groupOf = (r: Region): string => channelGroup(d, effectiveChannel(r));
+
+    const toPlay: Region[] = [];
+    const assigned = new Set<string>();
+
+    // pass 1: scened clips matching the selected scene
+    for (const r of loops) {
+      if (!r.scene) continue;
+      const channel = effectiveChannel(r);
+      if (assigned.has(channel)) continue;
+      if (selectedScenes[groupOf(r)] === r.scene) {
+        toPlay.push(r);
+        assigned.add(channel);
+      }
+    }
+    // pass 2: un-scened clips (universal) for channels not yet assigned
+    for (const r of loops) {
+      if (r.scene) continue;
+      const channel = effectiveChannel(r);
+      if (assigned.has(channel)) continue;
+      toPlay.push(r);
+      assigned.add(channel);
+    }
+
     const when = this.ctx.currentTime + 0.05;
-    for (const r of loops) this.startRegion(r, bpm, firstBeatSec, when);
+    for (const r of toPlay) this.startRegion(r, bpm, firstBeatSec, when);
   }
 
   stop(): void {

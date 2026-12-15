@@ -130,6 +130,14 @@ export default function RegionEditor({
             onChange={(v) => patch(i, { instrument: (v as InstrumentName) ?? undefined })}
             w={110}
           />
+          <TextInput
+            size="xs"
+            aria-label="channel"
+            placeholder="channel"
+            value={r.channel ?? ''}
+            onChange={(e) => patch(i, { channel: e.target.value || undefined })}
+            w={90}
+          />
           <NumberInput
             size="xs"
             aria-label="start"
