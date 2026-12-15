@@ -21,9 +21,11 @@ The files live in `~/Music/Ableton/User Library/Samples/drycells/` (configurable
 | **drycell** | one song, one audio file, its metadata sidecar, its audio. The domain object. |
 | **sidecar** | `<audio-filename>.drycell.yaml` next to the audio. Holds all metadata. 100% source of truth. |
 | **region** | a time slice of the drycell: one part/loop/hit. `start` + `length` in beats. |
-| **instrument** | role of a region: `drums · bass · lead · chords · sfx · hit · sample`. Owns the fx chain. |
-| **scene** | optional loose grouping slug on a region ("these loops belong together"). |
-| **fx** | per-instrument effect chain (reverb/delay/filter), linear, each with internal `mix`. |
+| **channel** | playback lane (voice). One clip per channel at a time. Owns the fx chain. Optional — unset → the loop is its own channel. |
+| **instrument** | metadata category: `drums · bass · lead · chords · sfx · hit · sample`. Colour + filter clue, not a lane. |
+| **group** | optional grouping of channels that share a scene timeline. Missing → default group. |
+| **scene** | optional slug on a region; per-group. Un-scened → universal. |
+| **fx** | per-channel effect chain (reverb/delay/filter), linear, each with internal `mix`. |
 | **perform param** | song-level macro knob (0–1) that drives fx params via segment/range/curve mapping. |
 | **deck** | the generic player widget for a drycell: playback + perform controls. Later, multiple decks mix. |
 | **slug** | the drycell's id (`acoustic-handshake`), editable with care. |
@@ -50,14 +52,14 @@ seconds = firstBeatSec + start * (60/bpm)
 ### Regions — flat, in file order
 File/timeline order is the ground truth of a drycell: segmentation emits markers in file order, and the browse view is "what's in this file, in order". Nesting regions under instruments would reorder them away from the file. Grouping-by-instrument is a UI view, not schema.
 
-### Instruments own fx
-Effects are a property of the instrument, shared by every region of that instrument (all bass loops *are* the bass, same treatment). `instruments.<name>.fx` is a map keyed by kind — one of each kind max, so the kind *is* the identifier. Block order = chain order (linear serial, no modular routing). Reverb/delay are inserts with internal wet/dry, not global sends.
+### Channels own fx
+Effects are a property of the **channel** (voice), shared by every region on that channel. `channels.<name>.fx` is a map keyed by kind — one of each kind max, so the kind *is* the identifier. Block order = chain order (linear serial, no modular routing). Reverb/delay are inserts with internal wet/dry, not global sends. A channel-less region is its own channel (effective channel = `region.channel ?? region.id`), so per-loop fx is the default.
 
 ### Perform params — song-level macros
 Fx are **static config only** — not individually performable. The fx chain just lists effects with fixed settings. The **only exposed controls** are `perform` macros — knobs (0–1) that map onto fx params (and, in future, generic deck controls: per-instrument level/mix, tempo). A macro can own a *segment* of the knob and drive a target over a *range* with a *curve* — so one knob can be "filter cutoff for 0–50%, reverb time for 50–100%". Off-segment, a target clamps at its segment end. A perform macro that targets an fx param owns it from load (its `default` position applies); fx params not targeted by any macro stay at their static config.
 
-### Scene — loose grouping
-`scene: <slug>` is optional and loose: it groups loops that belong together, but it's not a hard compatibility matrix. Absent = universal (plays with everything). Same slug = group/co-launch together.
+### Scene — per-group
+`scene: <slug>` is optional and per-group. A channel's optional `group` ties it to a set of channels sharing a scene timeline; missing group → a single default group. Per channel: the scened clip matching the selected scene plays → else the un-scened (universal) clip → else silent. Multiple clips with the same (channel, scene) form a variation set (one plays now; cycle/random later).
 
 ### Segmentation — minimal DSP
 Parts always have silence gaps, so the first pass is deterministic, no ML:
@@ -85,7 +87,7 @@ Light beige-paper base, soft/pale Commodore 64 colours for accents and instrumen
 Canonical shape — see [schema-example.yaml](./docs/schema-example.yaml) for the full annotated version.
 
 ```yaml
-version: 1
+version: 2
 drycell:
   slug: "acoustic-handshake"
   title: "Acoustic Handshake"
@@ -93,18 +95,19 @@ drycell:
   key: "Dm"
   tags: []
   firstBeatSec: 0.0
-instruments:
+channels:
   bass:
+    group: rhythm
     fx:
       filter: { mode: lowpass, cutoff: 2000, q: 1.0 }
       reverb: { mix: 0.30, decay: 2.5, size: 0.70 }
 regions:
-  - id: bass-a
-    type: loop
+  - id: bass-verse
+    channel: bass
     instrument: bass
     scene: verse
-    label: "bass groove A"
-    start: 16.0
+    type: loop
+    start: 0.0
     length: 16
 perform:
   - id: tone

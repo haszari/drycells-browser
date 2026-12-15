@@ -1,55 +1,62 @@
-# Drycell sidecar schema — annotated example
+# Drycell sidecar schema — annotated example (v2)
 
 Canonical form. Lenient on import, canonical on export.
 
 ```yaml
-version: 1
+version: 2
 
 drycell:
-  slug: "acoustic-handshake"  # id, editable with care; provisional from filename if absent
+  slug: "acoustic-handshake"
   title: "Acoustic Handshake"
   bpm: 126
   key: "Dm"
-  tags: []                    # free-form now; controlled vocab later
+  tags: []
   firstBeatSec: 0.0        # seconds offset of beat 0.0 in the audio; default 0.0
 
-instruments:               # per-instrument, shared by all its regions
+channels:                 # fx keyed by channel (not instrument)
   bass:
-    fx:                    # map keyed by kind; block order = chain order (linear serial)
+    group: rhythm         # optional; missing → shared "default" group
+    fx:                   # map keyed by kind; block order = chain order
       filter:
-        mode: lowpass      # lowpass | highpass | bandpass | notch | peaking
+        mode: lowpass
         cutoff: 2000
         q: 1.0
-      reverb:              # insert with internal wet/dry
-        mix: 0.30          # 0 = dry, 1 = fully wet
+      reverb:
+        mix: 0.30
         decay: 2.5
         size: 0.70
-  lead:
+  pads:
+    group: melodic
     fx:
       delay:
         mix: 0.15
-        timeBeats: 0.75    # tempo-synced
+        timeBeats: 0.5    # beats; classic divisions
         feedback: 0.40
 
 regions:                   # flat, file/timeline order
-  - id: bass-a
+  - id: bass-verse
+    channel: bass          # written iff channel != region.id
+    instrument: bass       # category (colour/filter), not a lane
+    scene: verse           # optional; un-scened → universal
     type: loop             # loop | oneshot
-    instrument: bass       # links to instruments.bass
-    scene: verse           # optional loose grouping slug; absent = universal
-    label: "bass groove A" # optional
-    start: 16.0            # beats
-    length: 16             # beats (4 bars)
-  - id: lead-a
+    start: 0.0             # beats
+    length: 16             # beats
+  - id: bass-chorus
+    channel: bass
+    instrument: bass
+    scene: chorus
     type: loop
-    instrument: lead
-    scene: verse
     start: 16.0
     length: 16
-  - id: kick-1
-    type: oneshot
+  - id: sub                # no channel → effective channel "sub" (per-loop fx)
+    instrument: bass
+    type: loop
+    start: 32.0
+    length: 16
+  - id: kick
     instrument: hit
-    label: "kick dry"
-    start: 220.5           # beats (fractional for one-shots)
+    type: oneshot
+    start: 220.5
     length: 0.4
 
 perform:                   # song-level macros (knobs 0–1)
@@ -57,10 +64,10 @@ perform:                   # song-level macros (knobs 0–1)
     name: "Tone"
     default: 0.5
     map:
-      - target: bass.fx.filter.cutoff
-        segment: [0.0, 0.5]   # slice of knob this target owns
-        range: [200, 12000]   # mapped param values
-        curve: exp            # linear | exp | log | invert
+      - target: bass.fx.filter.cutoff   # channel.fx.<kind>.<param>
+        segment: [0.0, 0.5]
+        range: [200, 12000]
+        curve: exp
       - target: bass.fx.reverb.decay
         segment: [0.5, 1.0]
         range: [0.5, 4.0]
@@ -70,6 +77,10 @@ perform:                   # song-level macros (knobs 0–1)
 ## Rules
 
 - Time is **beats** everywhere; seconds = `firstBeatSec + start * (60/bpm)`.
-- `id` unique within each list (regions, perform). fx has no id — keyed by kind.
+- `id` unique within each list. fx has no id — keyed by kind.
+- **Import = expand**: `effectiveChannel = region.channel ?? region.id`; materialise channels (missing = dry).
+- **Export = collapse**: write `channel` iff `channel != region.id`; write a `channels` entry only if it has fx or group.
+- fx keyed by channel; `instrument` is a metadata category only.
+- `group` optional (default group); scenes are per-group, derived from regions.
+- Un-scened region = universal (plays in every scene).
 - Strings quoted; booleans literal; numbers for time/params.
-- Import is lenient; export always canonical (version, quoting, key order).

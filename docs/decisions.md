@@ -101,3 +101,29 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Reference tokens:
   - `--bg #eae3d1` (beige paper), `--surface #f3edde`, `--ink #3b3628`, `--muted #8b8270`, `--accent #6f7fb8`, `--error #c06050`, `--success #7fa06a`.
   - Instrument lanes: drums `#c19a6b`, bass `#7d8cb8`, lead `#c07a6a`, chords `#8fae86`, sfx `#a68bb0`, hit `#b86a5a`, sample `#8fb6b4`.
+
+## D18 — Channel vs instrument (fx keying)
+- `region.instrument` = metadata category only (colour + filter clue), not a lane.
+- `region.channel` = optional playback lane; one clip per channel at a time.
+- **fx keyed by channel** (`channels[channel].fx`), not instrument.
+- Single scope: channel. "Common"/shared fx = a future drycell-level bus (deferred).
+
+## D19 — Effective channel
+- `region.channel ?? region.id` — a loop is its own channel until grouped.
+- Rename: software migrates the fx key; YAML hand-renames must update both.
+
+## D20 — Import/export transform (expand/collapse)
+- Import = expand: fill implicit channel (`r.channel ?? r.id`); materialise channels (missing = empty/dry).
+- Export = collapse: write `channel` iff `channel != region.id`; write a channels entry only if it has fx or group.
+- Deterministic + lossless.
+
+## D21 — Future: keyed buses (deferred)
+- Buses placed anywhere (channel, instrument, drycell). Similar runtime complexity, more flexible, more complex files.
+
+## D22 — Scene/group model
+- `channel.group` optional; missing → a single shared "default" group.
+- A group's scenes are **derived** (not declared): the distinct `scene` values on regions whose channel is in that group.
+- `region.scene` optional; un-scened → universal (the channel's fallback clip).
+- Per channel: scened clip matching the selected scene wins → else the un-scened clip → else silent.
+- Multiple regions with the same (channel, scene) = a **variation set** (one plays now; cycle/random later).
+- Default selection = first scene per group (first in file/timeline order).
