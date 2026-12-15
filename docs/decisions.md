@@ -45,10 +45,12 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 ## D7 — Perform params (song-level macros)
 - `perform` = drycell/song-level list of macro knobs (0–1).
 - Each: `id`, `name`, `default` (normalized 0–1), `map[]`.
-- Each map entry: `target` (`instrument.fx.<kind>.<param>`), `segment` (knob slice), `range` (param value range), `curve`.
+- Each map entry: `target`, `segment` (knob slice), `range` (param value range), `curve`.
 - One macro can drive several params across the chain (segmented).
 - Curves v1: `linear | exp | log | invert`.
 - Off-segment: target clamps at its segment end value.
+- **fx are static config only** — not individually performable. Perform macros are the **only exposed controls**.
+- Future perform targets include generic deck controls (per-instrument level/mix, tempo), not just `instrument.fx.<kind>.<param>`.
 
 ## D8 — Instrument vocab
 - Rename `fx` instrument type → `sfx` (reserve `fx` for the chain key).

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { audioUrl, fetchDrycell } from '../data/client';
+import { fetchDrycell } from '../data/client';
+import Deck from '../components/Deck';
 
 export default function DrycellPage() {
   const { id = '' } = useParams();
@@ -22,20 +23,16 @@ export default function DrycellPage() {
           {meta.bpm ?? '—'} bpm · {meta.key ?? '—'}
         </span>
         <span className="Drycell-sub">{data.regions.length} regions</span>
-        <span className="Drycell-sub">{Object.keys(data.instruments).length} instruments</span>
         <Link to="/" className="Drycell-sub">
           ← index
         </Link>
       </div>
 
-      <audio controls src={audioUrl(id)} />
+      <Deck id={id} drycell={data} />
 
-      {/* deck + edit surface land here (Phase 3+) */}
-      <p className="Drycell-sub">
-        {data.regions.length === 0
-          ? 'No regions yet — edit mode + segmentation next.'
-          : 'Regions present — timeline/deck next.'}
-      </p>
+      {data.regions.length === 0 && (
+        <p className="Drycell-sub">No regions yet — edit mode + segmentation next.</p>
+      )}
     </div>
   );
 }

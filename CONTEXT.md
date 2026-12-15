@@ -54,7 +54,7 @@ File/timeline order is the ground truth of a drycell: segmentation emits markers
 Effects are a property of the instrument, shared by every region of that instrument (all bass loops *are* the bass, same treatment). `instruments.<name>.fx` is a map keyed by kind — one of each kind max, so the kind *is* the identifier. Block order = chain order (linear serial, no modular routing). Reverb/delay are inserts with internal wet/dry, not global sends.
 
 ### Perform params — song-level macros
-Wet-vs-performance is **not** a schema axis. The fx chain just lists effects. Separately, a drycell has `perform` macros — knobs (0–1) that map to fx params across the whole song. A macro can own a *segment* of the knob and drive a param over a *range* with a *curve* — so one knob can be "filter cutoff for 0–50%, reverb time for 50–100%". Off-segment, a target clamps at its segment end.
+Fx are **static config only** — not individually performable. The fx chain just lists effects with fixed settings. The **only exposed controls** are `perform` macros — knobs (0–1) that map onto fx params (and, in future, generic deck controls: per-instrument level/mix, tempo). A macro can own a *segment* of the knob and drive a target over a *range* with a *curve* — so one knob can be "filter cutoff for 0–50%, reverb time for 50–100%". Off-segment, a target clamps at its segment end. A perform macro that targets an fx param owns it from load (its `default` position applies); fx params not targeted by any macro stay at their static config.
 
 ### Scene — loose grouping
 `scene: <slug>` is optional and loose: it groups loops that belong together, but it's not a hard compatibility matrix. Absent = universal (plays with everything). Same slug = group/co-launch together.

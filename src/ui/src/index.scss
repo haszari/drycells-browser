@@ -122,3 +122,42 @@ tbody tr:hover {
 audio {
   width: 100%;
 }
+
+// ---- deck ----
+
+.Deck-waveform {
+  background: var(--surface);
+}
+
+.Deck-region {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+.Deck-perform {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5em;
+  margin-top: 1.5em;
+}
+
+.Deck-knob {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 220px;
+
+  span {
+    white-space: nowrap;
+  }
+}
