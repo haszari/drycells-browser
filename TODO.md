@@ -8,6 +8,17 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 - Region hierarchy — region list in file order is proving wrong; hierarchy + drag & drop to assign regions to channel/group (revisit schema/UI).
 - Edit autosave??
 
+## Edit screen
+
+- No UI for group? need a way to specify group to control scenes scope (e.g. Like So bass + lead scenes); or scenes should be per-category to start, grouping is optional add-on
+- All/more categories
+- Key & tempo — editable in UI, so not 100% reliant on convention
+- Smart default pos when add new region - silence detect or next to previous
+- Smart default category when add region - same as last, canonical part order (drums bass chords lead pad texture)
+- Tags - styles e.g. ambient | techno, fixed list.
+- Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
+- Category guessing during segmentation (optional).
+
 ## List / index 
 
 - Sort by title/tempo/key.
@@ -16,6 +27,8 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 
 ## Song / deck 
 
+- Category/channel/group scenes - "group" label, e.g. `tops: drone | main | sparse` or `bass: main | lite`
+- Synched playback & triggering - within deck
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
 - Smooth looping — loop tail can overlap the next cycle.
 - Playback + editing coexist — relabel/rename while playing must not stop audio; fx param tweaks update live. Graph-topology changes (add/remove fx, add/remove regions) use an Apply action: pause then regen (no crossfading between graphs).
@@ -24,18 +37,13 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 - Shared send effects - send effects on bus, send stab button(s) configurable per drycell. (Or within drycell but common mix bus)
 - MIDI control of performance params.
 
-## Edit screen
-
-- Key & tempo — editable in UI, so not 100% reliant on convention
-- Tags - styles e.g. ambient | techno, fixed list.
-- Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
-- Category guessing during segmentation (optional).
 
 ## Global
 
 - Filled icon set — preference for filled, not outline icons; may need a new icon set (parked).
 - Keyboard shortcuts — play/stop, nav.
 - Empty/loading states polish across screens.
+- Multiple decks - perform with 2+ songs
 
 ## Playback / audio engine / performance
 - Ableton Link sync.
