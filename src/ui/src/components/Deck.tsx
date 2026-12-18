@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MutableRefObject } from 'react';
+import type { MutableRefObject, ReactNode } from 'react';
 import { Button, Group } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
 import { DrycellDeck, sceneScopes, sceneSelection } from '../audio/engine';
@@ -16,6 +16,7 @@ interface DeckProps {
   playing: 'all' | string | null;
   soloEnabled: boolean;
   selectedScenes: Record<string, string>;
+  transportEnd?: ReactNode;
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
   onSceneChange: (scopeKey: string, scene: string) => void;
@@ -29,6 +30,7 @@ export default function Deck({
   playing,
   soloEnabled,
   selectedScenes,
+  transportEnd,
   onPlayRegion,
   onTogglePlay,
   onSceneChange,
@@ -259,6 +261,8 @@ export default function Deck({
             );
           })}
         </div>
+
+        {transportEnd && <div className="Deck-transport-end">{transportEnd}</div>}
       </div>
 
       {drycell.perform.length > 0 && (

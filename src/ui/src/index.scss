@@ -276,6 +276,60 @@ audio {
   color: var(--bg);
 }
 
+.Deck-transport-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  min-width: 10em;
+  max-width: 22em;
+}
+
+.TagField {
+  width: 100%;
+}
+
+.TagField .TagField-input {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8em;
+  padding: 0.15em 0.3em;
+  min-width: 3em;
+}
+
+.TagField-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.15em 0.35em;
+  background: var(--surface);
+  border-radius: 3px;
+  min-height: 1.8em;
+}
+
+.TagField-pill {
+  background: var(--pale-grey);
+  color: var(--ink);
+  border-radius: 3px;
+  font-size: 0.8em;
+  font-weight: 600;
+  padding: 0.1em 0.3em 0.1em 0.45em;
+}
+
+.TagField-pill button {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mantine-Combobox-dropdown {
+  border: none;
+  box-shadow: none;
+  background: var(--surface);
+}
+
 .Deck-perform {
   display: flex;
   flex-wrap: wrap;

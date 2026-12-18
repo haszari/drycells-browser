@@ -10,6 +10,7 @@ import { defaultSelection, type DrycellDeck } from '../audio/engine';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
+import TagField from '../components/TagField';
 import type { Drycell, Region } from '../data/types';
 
 export default function DrycellPage() {
@@ -23,6 +24,7 @@ export default function DrycellPage() {
   const [initialized, setInitialized] = useState(false);
   const [regions, setRegions] = useState<Region[]>([]);
   const [effects, setEffects] = useState<Drycell['effects']>([]);
+  const [tags, setTags] = useState<string[]>([]);
   const [selectedScenes, setSelectedScenes] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -50,6 +52,7 @@ export default function DrycellPage() {
     if (editMode && data && !initialized) {
       setRegions(data.regions.map((r) => ({ ...r })));
       setEffects(structuredClone(data.effects));
+      setTags(data.drycell.tags ?? []);
       setDirty(false);
       setInitialized(true);
     } else if (!editMode) {
@@ -116,9 +119,15 @@ export default function DrycellPage() {
   async function save() {
     setSaving(true);
     try {
-      await saveDrycell(id, { ...drycell, regions, effects });
+      await saveDrycell(id, {
+        ...drycell,
+        drycell: { ...drycell.drycell, tags },
+        regions,
+        effects,
+      });
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ['drycell', id] });
+      queryClient.invalidateQueries({ queryKey: ['drycells'] });
     } catch (e) {
       console.error(e);
     } finally {
@@ -188,6 +197,18 @@ export default function DrycellPage() {
         playing={playing}
         soloEnabled={editMode}
         selectedScenes={selectedScenes}
+        transportEnd={
+          editMode ? (
+            <TagField
+              value={tags}
+              suggestions={categoryConfig.tags}
+              onChange={(next) => {
+                setTags(next);
+                setDirty(true);
+              }}
+            />
+          ) : undefined
+        }
         onPlayRegion={playRegion}
         onTogglePlay={togglePlay}
         onSceneChange={onSceneChange}
