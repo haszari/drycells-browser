@@ -1,6 +1,6 @@
 # Architecture
 
-Technical architecture of the app. Product intent and domain model: [CONTEXT.md](../CONTEXT.md). Format: [data-format.md](./data-format.md). Standards: [standards.md](./standards.md). History: [decisions.md](./decisions.md).
+Technical architecture of the app. Product intent and domain model: [DESIGN.md](../DESIGN.md). Format: [data-format.md](./data-format.md). Standards: [standards.md](./standards.md). History: [decisions.md](./decisions.md).
 
 ## Overview
 
@@ -13,7 +13,7 @@ Technical architecture of the app. Product intent and domain model: [CONTEXT.md]
 ## Repo layout
 
 ```
-README.md  USAGE.md  CONTEXT.md  TODO.md  AGENTS.md
+README.md  USAGE.md  DESIGN.md  TODO.md  AGENTS.md
 docs/       data-format.md  schema-example.yaml  architecture.md  standards.md  decisions.md
 src/api/    Express + TS: server, config, routes, lib (drycellStore, filename, yamlSidecar), types
 src/ui/     Vite + React: pages, components, audio engine, data client, styles
@@ -98,7 +98,7 @@ Key API files:
 - Knob: flat SVG arc and needle rotary. Vertical drag (Shift for fine), wheel, arrow keys, Home/End, double-click resets to default; optional `log` mapping, `unit`, `decimals`, `size`; `role="slider"`.
 - RegionEditor: grid table where header and rows share one `grid-template-columns`; tokens `--re-inset`, `--re-stepper`, `--re-gap` on `.RegionEditor`; headings align with cell content, the length heading offset is derived from stepper, gap and inset. Columns: play, disable, id, type, category, channel, start (arrows step 4 beats), length (stepper doubles/halves), scene, label, delete. Rows tinted by category; disabled rows pale grey. Actions: Detect regions, Add region, Save (unsaved marker).
 - FxEditor: flat list of effect units, each coloured by its target category (or the category of the channel's region); target select (categories and channels); filter, delay and reverb rows with a power toggle and knobs (mix %, cutoff Hz log, Q, decay s, size %, feedback %, time select in classic beat divisions). Canonical kind order.
-- Theme and CSS (`index.scss`, `styles/theme.ts`): colours and flat rules follow [CONTEXT: Theme](../CONTEXT.md#theme), implemented as CSS vars (`--drums` ... `--sample`) and the Mantine theme. Global rules: inputs borderless and transparent, selects right-aligned, `.mantine-Input-section` hidden, modals flat.
+- Theme and CSS (`index.scss`, `styles/theme.ts`): colours and flat rules follow [DESIGN: Theme](../DESIGN.md#theme), implemented as CSS vars (`--drums` ... `--sample`) and the Mantine theme. Global rules: inputs borderless and transparent, selects right-aligned, `.mantine-Input-section` hidden, modals flat.
 
 ## Verification
 

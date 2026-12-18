@@ -1,11 +1,11 @@
 # Agent guidance
 
-Working rules for agents working in this codebase. Product and design context: `CONTEXT.md`. Technical detail: `docs/architecture.md` and `docs/standards.md`.
+Working rules for agents working in this codebase. Product and design context: `DESIGN.md`. Technical detail: `docs/architecture.md` and `docs/standards.md`.
 
 ## Read order
 
 1. `README.md`, `USAGE.md`, `docs/data-format.md`, `docs/schema-example.yaml`: user docs and format
-2. `CONTEXT.md`: product intent, domain model, UI principles
+2. `DESIGN.md`: product intent, domain model, UI principles
 3. `docs/architecture.md`, `docs/standards.md`, `docs/decisions.md`: technical
 4. `TODO.md`: open work (To triage at the top)
 
@@ -21,8 +21,8 @@ Working rules for agents working in this codebase. Product and design context: `
 
 ## Design constraints
 
-- UI principles and theme rules are defined in [CONTEXT: UI principles](CONTEXT.md#ui-principles). Follow them; do not restate or reinvent them in code.
-- Schema naming (category, channel, group, scene, effect unit) is defined in [CONTEXT: Vocabulary](CONTEXT.md#vocabulary).
+- UI principles and theme rules are defined in [DESIGN: UI principles](DESIGN.md#ui-principles). Follow them; do not restate or reinvent them in code.
+- Schema naming (category, channel, group, scene, effect unit) is defined in [DESIGN: Vocabulary](DESIGN.md#vocabulary).
 - Filled icons preferred over outlines (parked in TODO).
 - CSS: use cascade and shared tokens; no inline style hardcoding; appropriate units (`rem` for shared cross-font-size measures, `em` for text-relative).
 

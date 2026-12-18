@@ -17,7 +17,7 @@ Open http://localhost:7614.
 - [USAGE.md](./USAGE.md): what you can do on each page
 - [docs/data-format.md](./docs/data-format.md): audio folder, sidecar YAML, filename hints
 - [docs/schema-example.yaml](./docs/schema-example.yaml): annotated sidecar example
-- [CONTEXT.md](./CONTEXT.md): product intent, domain model, design rationale
+- [DESIGN.md](./DESIGN.md): product intent, domain model, design rationale
 
 ## Development
 

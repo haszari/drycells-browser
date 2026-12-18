@@ -1,6 +1,6 @@
 # Decisions
 
-Implementation decision record. Historical, append-only. Superseded entries are marked. Current truth lives in [CONTEXT](../CONTEXT.md), [data-format](./data-format.md) and [architecture](./architecture.md).
+Implementation decision record. Historical, append-only. Superseded entries are marked. Current truth lives in [DESIGN](../DESIGN.md), [data-format](./data-format.md) and [architecture](./architecture.md).
 
 ## D1: Metadata format & layout
 - YAML, one sidecar per drycell, named `<audio-filename>.drycell.yaml`, sat next to the source file.
@@ -94,7 +94,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 ## D16: Ports
 - Dev: UI 7614 / API 7615. Prod: UI 8614 / API 8615. Configurable via env. Different first digit from CrateCaddy (5).
 
-## D17: Theme (beige paper + soft C64, flat); palette revised, see CONTEXT Theme
+## D17: Theme (beige paper + soft C64, flat); palette revised, see DESIGN Theme
 - Light beige paper base, soft/pale Commodore 64 palette for accents + instrument lanes.
 - Very flat: whitespace hierarchy, no boxes/lines/shadows. Spacing separates; no borders, no drop shadows.
 - Fonts + Mantine styling stay CrateCaddy (`system-ui/Avenir`, Mantine 9).

@@ -1,4 +1,4 @@
-# Context
+# Design
 
 Product intent, domain model and design rationale for the app.
 
