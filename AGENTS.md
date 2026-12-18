@@ -1,6 +1,6 @@
 # Agent guidance
 
-Working rules for agents in this repo. Product and design context: `CONTEXT.md`. Technical detail: `docs/architecture.md` and `docs/standards.md`.
+Working rules for agents on Drycells Player. Product and design context: `CONTEXT.md`. Technical detail: `docs/architecture.md` and `docs/standards.md`.
 
 ## Read order
 

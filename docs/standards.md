@@ -1,6 +1,6 @@
 # Standards and practices
 
-How this codebase is built and maintained. Structure: [architecture](./architecture.md). Product and design intent: [CONTEXT](../CONTEXT.md).
+How the Drycells Player codebase is built and maintained. Structure: [architecture](./architecture.md). Product and design intent: [CONTEXT](../CONTEXT.md).
 
 ## Data and schema
 

@@ -11,9 +11,9 @@ A local browser tool for browsing, playing and annotating drycells. A drycell is
 - loops (drum layers, basslines, leads, chords, effects), each an integer number of bars, separated by silence
 - a tail of one-shot hits and samples
 
-Drycells are recorded dry. Effects are not baked in; they are re-applied at playback from metadata. The tool is a loop browser and a re-wetting/performance surface.
+Drycells are recorded dry. Effects are not baked in; they are re-applied at playback from metadata. Drycells Player is a loop browser and a re-wetting/performance surface.
 
-Everything runs on this machine: a local Node server owns a folder of audio files and their sidecar YAML; the UI is a browser app served by Vite. The folder is configured via `DRYCELLS_DIR` (default `~/Music/Ableton/User Library/Samples/drycells`).
+Drycells Player runs locally: a Node server owns the audio folder and its sidecar YAML files; the browser UI is served by Vite. The audio folder path comes from `DRYCELLS_DIR` (set in `.env`; default `~/Music/Ableton/User Library/Samples/drycells`).
 
 ## Vocabulary
 
@@ -92,7 +92,7 @@ Deterministic DSP, no ML. Parts always have silence gaps:
 - RMS energy-gap detection finds candidate boundaries. Silence of 0.9 bar (tempo-relative) is a boundary; segments shorter than 0.3 s are dropped.
 - classify and snap: under 4 beats is a `oneshot` with raw length; otherwise a `loop` snapped to the bar grid. Trailing silence is trimmed.
 
-Detect regions segments from the end of the last region onward (a full pass when empty) and appends results disabled. Nothing is auto-written: the user reviews and edits, then Save writes the sidecar. `.asd` parsing is skipped (Live 12 format changed; mixed vintages).
+Detect regions segments from the end of the last region onward (a full pass when empty) and appends results disabled. Nothing is auto-written: review and edit the regions, then Save writes the sidecar. `.asd` parsing is skipped (Live 12 format changed; mixed vintages).
 
 ## UI principles
 
