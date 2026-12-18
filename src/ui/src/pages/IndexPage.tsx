@@ -80,7 +80,19 @@ export default function IndexPage() {
       return sort.dir === 'asc' ? cmp : -cmp;
     });
 
-  const allTags = [...new Set(data.items.flatMap((d) => d.tags))].sort((a, b) => a.localeCompare(b));
+  const tagCounts = new Map<string, number>();
+  for (const d of data.items) {
+    for (const tag of d.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+  const allTags = [...tagCounts.keys()].sort((a, b) => a.localeCompare(b));
+  const maxTagCount = Math.max(1, ...tagCounts.values());
+  const minTagCount = Math.min(...tagCounts.values(), maxTagCount);
+
+  function tagSize(count: number): number {
+    if (maxTagCount === minTagCount) return 0.9;
+    const t = Math.sqrt((count - minTagCount) / (maxTagCount - minTagCount));
+    return 0.72 + t * 0.68;
+  }
 
   return (
     <>
@@ -137,6 +149,7 @@ export default function IndexPage() {
                 key={tag}
                 type="button"
                 className={`TagCloud-tag${active ? ' TagCloud-tag--active' : ''}`}
+                style={{ fontSize: `${tagSize(tagCounts.get(tag) ?? 1)}em` }}
                 aria-pressed={active}
                 onClick={() => toggleTag(tag)}
               >
