@@ -1,7 +1,11 @@
 // Filename → hints (title / bpm / key). The filename is only a hint:
 // the sidecar YAML is the single source of truth (D14).
 
+// Recognised audio containers (used for filename hints).
 export const AUDIO_EXT = /\.(wav|aif|aiff|mp3)$/i;
+// Containers the browser Web Audio decoder handles; AIFF fails in Chromium, so
+// those files are hidden from the listing until decoded/transcoded elsewhere.
+export const PLAYABLE_AUDIO_EXT = /\.(wav|mp3)$/i;
 
 export interface FilenameHints {
   title: string;
@@ -47,4 +51,18 @@ export function parseHints(filename: string): FilenameHints {
   }
 
   return { title: title || base, bpm, key };
+}
+
+
+// Distinguishing part of a filename for duplicate titles (e.g. "drumhits", "drycell").
+export function filenameVariant(filename: string, title: string): string {
+  let base = filename.replace(AUDIO_EXT, '').trim();
+  base = base.replace(/(\d+(?:\.\d+)?)\s*bpm/gi, ' ');
+  const idx = base.toLowerCase().indexOf(title.toLowerCase());
+  if (idx >= 0) base = `${base.slice(0, idx)} ${base.slice(idx + title.length)}`;
+  return base
+    .split(/\s+/)
+    .filter((tok) => tok && !KEY_RE.test(tok))
+    .join(' ')
+    .trim();
 }

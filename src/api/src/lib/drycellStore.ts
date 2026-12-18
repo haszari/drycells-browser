@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AUDIO_EXT, parseHints, slugify } from './filename';
+import { AUDIO_EXT, PLAYABLE_AUDIO_EXT, filenameVariant, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
 import type { CategoryName, Drycell, DrycellMeta, EffectUnit, Region } from '../types';
 
@@ -21,7 +21,7 @@ export function sidecarPathFor(dir: string, audioFile: string): string {
 export function listAudioFiles(dir: string): string[] {
   return fs
     .readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isFile() && AUDIO_EXT.test(e.name))
+    .filter((e) => e.isFile() && PLAYABLE_AUDIO_EXT.test(e.name))
     .map((e) => e.name)
     .sort();
 }
@@ -89,6 +89,14 @@ export function buildIndex(dir: string): IndexItem[] {
       hasSidecar: sidecar !== null,
       yml: sidecar !== null && Array.isArray(sidecar.regions) && sidecar.regions.length > 0,
     });
+  }
+
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.title, (counts.get(item.title) ?? 0) + 1);
+  for (const item of items) {
+    if ((counts.get(item.title) ?? 0) < 2) continue;
+    const variant = filenameVariant(item.audioFile, item.title);
+    if (variant) item.title = `${item.title} (${variant})`;
   }
 
   return items;

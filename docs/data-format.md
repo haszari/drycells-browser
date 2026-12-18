@@ -5,7 +5,7 @@ A folder of audio files, one YAML sidecar per drycell.
 ## Folder
 
 - Configured as `DRYCELLS_DIR` in `.env` (default `~/Music/Ableton/User Library/Samples/drycells`).
-- Audio: `.wav`, `.aif`, `.aiff`, `.mp3`; anything the browser decodes. One file per drycell with all parts in sequence.
+- Audio listed: `.wav`, `.mp3`; AIFF is ignored in the index because Chromium's Web Audio decoder cannot decode it. One file per drycell with all parts in sequence.
 - Sidecar: `<audio-filename>.drycell.yaml` next to the audio. It is the source of truth.
 - The filename is only a hint (title, bpm, key), used when no sidecar exists yet.
 - No sidecar means the drycell opens empty; saving writes one.
@@ -54,7 +54,7 @@ tags: []   # known style tags; empty to start
 - bpm: anywhere in the name as `<number>bpm` (e.g. `126bpm`, `134.69bpm`, `123 bpm`).
 - key: the last remaining word, matching `^[A-G](#|b)?(maj|m)?$` case-insensitive (e.g. `Dm`, `F#m`, `G#m`, `Fmaj`, `Am`).
 - Descriptors stripped from the title: `drycell` / `drycelll`, `semi drycell`, `drum hits` / `drumhits`, `vocal sample`, `stem`, `samples only`, `beat`.
-- title: what remains after stripping.
+- title: what remains after stripping; duplicate titles get a `(variant)` suffix in the index (e.g. `(drumhits)`, `(drycell)`).
 - Example: `Acoustic Handshake drycell 126bpm Dm.wav` gives title `Acoustic Handshake`, bpm `126`, key `Dm`.
 - The sidecar wins whenever it exists; hints only seed an unsaved drycell.
 

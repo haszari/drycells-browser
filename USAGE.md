@@ -2,7 +2,7 @@
 
 ## Index
 
-- Browse drycells: title, tempo, key, yml complete, rating (5 stars), style tags; click column icons to sort.
+- Browse drycells: title, tempo, key, yml complete, rating (5 stars), style tags; click column icons to sort; undecodable files are hidden and duplicate titles get a filename variant suffix.
 - Tag cloud at the bottom filters by selected tags (all must match).
 - Click a row to open the song page.
 
