@@ -128,7 +128,7 @@ export default function IndexPage() {
               onClick={() => navigate(`/drycells/${d.id}`)}
             >
               <td className="col-title">{d.title}</td>
-              <td className="IndexCol--center">{d.bpm ?? ''}</td>
+              <td className="IndexCol--center">{d.bpm != null ? Math.round(d.bpm) : ''}</td>
               <td className="IndexCol--center">{d.key ?? ''}</td>
               <td className="IndexCol--center">
                 {d.yml && <Check size={14} aria-label="yml" />}
