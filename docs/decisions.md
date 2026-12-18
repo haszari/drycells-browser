@@ -164,4 +164,4 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Old `channel` values, `channels` blocks and channel-targeted effect units are ignored on import and dropped on save.
 - Deck scene controls are flat lit tag radio buttons.
 - Disabled and one-shot regions contribute no scenes; solo region click is edit-mode only.
-- Scene controls render as segmented pills per scope inline with Play: outer-corner 4px rounding only, lit accent / unlit pale-grey; scope label on the left only when more than one scope. Play and Edit share the same on/off colouring.
+- Scene controls render as segmented pills per scope inline with Play: outer-corner 4px rounding only, lit accent / dormant surface; scope label on the left only when more than one scope. Play and Edit share the same on/off colouring.

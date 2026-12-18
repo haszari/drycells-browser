@@ -230,7 +230,7 @@ audio {
 .Deck-scene-tag {
   border: none;
   border-radius: 0;
-  background: var(--pale-grey);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-size: 0.85em;
@@ -244,10 +244,10 @@ audio {
   color: var(--bg);
 }
 
-// on/off state colouring: off = greyish secondary, on = accent fill
+// on/off state colouring: dormancy uses surface (the hover fill), on = accent
 .mantine-Button-root.StateToggle,
 .mantine-Button-root.StateToggle[data-variant] {
-  background: var(--pale-grey);
+  background: var(--surface);
   color: var(--ink);
 }
 
