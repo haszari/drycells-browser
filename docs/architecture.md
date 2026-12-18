@@ -48,7 +48,7 @@ Key API files:
 ## API
 
 - `GET /api/health`: `{ ok, dir }`
-- `GET /api/config`: `{ colors, categories }` read fresh from `drycells.config.yml` with built-in defaults
+- `GET /api/config`: `{ sceneColours, categories }` read fresh from `drycells.config.yml` with built-in defaults
 - `GET /api/drycells`: index items `{ id, title, bpm, key, tags, hasSidecar }`
 - `GET /api/drycells/:id`: canonical drycell object
 - `PUT /api/drycells/:id`: body is a drycell; writes the canonical sidecar
@@ -100,7 +100,7 @@ Key API files:
 - Knob: flat SVG arc and needle rotary. Vertical drag (Shift for fine), wheel, arrow keys, Home/End, double-click resets to default; optional `log` mapping, `unit`, `decimals`, `size`; `role="slider"`.
 - RegionEditor: grid table where header and rows share one `grid-template-columns`; tokens `--re-inset`, `--re-stepper`, `--re-gap` on `.RegionEditor`; headings align with cell content, the length heading offset is derived from stepper, gap and inset. Columns: play, disable, id, type, category, start (arrows step 4 beats), length (stepper doubles/halves), scene (combobox of existing scenes), label, delete. Rows tinted by category; disabled rows pale grey. Actions: Detect regions, Add region, Save (unsaved marker).
 - FxEditor: flat list of effect units, each coloured by its target category; target select (categories); filter, delay and reverb rows with a power toggle and knobs (mix %, cutoff Hz log, Q, decay s, size %, feedback %, time select in classic beat divisions). Canonical kind order.
-- Theme and CSS (`index.scss`, `styles/theme.ts`): colour tokens (`--drums` ... `--sample`, `--unusual`, beige paper, dark-brown accent) as CSS vars and the Mantine theme; deck/editor category colours come from `/api/config` at runtime, unknown categories use the `unusual` colour via `data/categories.ts`. Global rules: inputs borderless and transparent, selects right-aligned, `.mantine-Input-section` hidden, modals flat.
+- Theme and CSS (`index.scss`, `styles/theme.ts`): colour tokens (`--drums` ... `--sample`, `--scene-default`, beige paper, dark-brown accent) as CSS vars and the Mantine theme; deck/editor category colours come from `/api/config` at runtime, unknown categories use the `default` scene colour via `data/categories.ts`. Global rules: inputs borderless and transparent, selects right-aligned, `.mantine-Input-section` hidden, modals flat.
 
 ## Verification
 

@@ -1,12 +1,12 @@
 import type { CategoryConfig } from './types';
 
-export const UNUSUAL_COLOR = '#d6268f';
+export const FALLBACK_COLOR = '#d6268f';
 
-// Known categories use their config colour; unknown categories get the 'unusual' hint colour.
+// Known categories use their scene colour; unknown categories use the 'default' scene colour.
 export function categoryColor(config: CategoryConfig, name?: string): string | undefined {
   if (!name) return undefined;
   const hit = config.categories.find((c) => c.name === name);
-  return hit?.color ?? config.colors.unusual ?? UNUSUAL_COLOR;
+  return hit?.color ?? config.sceneColours.default ?? FALLBACK_COLOR;
 }
 
 export function isKnownCategory(config: CategoryConfig, name?: string): boolean {

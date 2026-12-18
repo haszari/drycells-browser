@@ -69,6 +69,6 @@ export interface DrycellIndexItem {
 }
 
 export interface CategoryConfig {
-  colors: Record<string, string>;
+  sceneColours: Record<string, string>;
   categories: { name: string; color: string }[];
 }
