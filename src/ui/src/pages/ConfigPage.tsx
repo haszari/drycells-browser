@@ -190,7 +190,10 @@ export default function ConfigPage() {
         onDragLeave={() => setOver((o) => (o === '' ? null : o))}
         onDrop={(e) => onDrop(e, '')}
       >
-        {loose.map(({ c, i }) => pill(c, i))}
+        <div className="ConfigLoose-name">unassigned</div>
+        <div className="ConfigTags-pills">
+          {loose.map(({ c, i }) => pill(c, i))}
+        </div>
       </div>
 
       <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={add}>
@@ -224,7 +227,8 @@ export default function ConfigPage() {
             </div>
           ))}
         </div>
-        {unrecognised.length > 0 && (
+        <div className="ConfigLoose ConfigTags-unrecognised">
+          <div className="ConfigLoose-name">unrecognised</div>
           <div className="ConfigTags-pills">
             {unrecognised.map((tag) => (
               <button
@@ -237,7 +241,7 @@ export default function ConfigPage() {
               </button>
             ))}
           </div>
-        )}
+        </div>
         <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={() => setTags((ts) => [...ts, ''])}>
           Add tag
         </Button>
