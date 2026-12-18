@@ -38,6 +38,11 @@ export function readSidecar(dir: string, audioFile: string): any | null {
   }
 }
 
+function normaliseRating(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(5, Math.round(v)));
+}
+
 export function metaFor(dir: string, audioFile: string): DrycellMeta {
   const hints = parseHints(audioFile);
   const sidecar = readSidecar(dir, audioFile);
@@ -48,6 +53,7 @@ export function metaFor(dir: string, audioFile: string): DrycellMeta {
     title,
     bpm: typeof m.bpm === 'number' ? m.bpm : hints.bpm,
     key: typeof m.key === 'string' ? m.key : hints.key,
+    rating: normaliseRating(m.rating),
     tags: Array.isArray(m.tags) ? m.tags.filter((t: unknown) => typeof t === 'string') : [],
     firstBeatSec: typeof m.firstBeatSec === 'number' ? m.firstBeatSec : 0,
   };
@@ -58,6 +64,7 @@ export function metaFor(dir: string, audioFile: string): DrycellMeta {
 export interface IndexItem extends DrycellMeta {
   audioFile: string;
   hasSidecar: boolean;
+  yml: boolean;
 }
 
 export function buildIndex(dir: string): IndexItem[] {
@@ -67,6 +74,7 @@ export function buildIndex(dir: string): IndexItem[] {
 
   for (const audioFile of files) {
     const meta = metaFor(dir, audioFile);
+    const sidecar = readSidecar(dir, audioFile);
 
     // dedupe slugs (two files resolving to the same slug)
     let slug = meta.slug || slugify(meta.title);
@@ -78,7 +86,8 @@ export function buildIndex(dir: string): IndexItem[] {
       ...meta,
       slug,
       audioFile,
-      hasSidecar: readSidecar(dir, audioFile) !== null,
+      hasSidecar: sidecar !== null,
+      yml: sidecar !== null && Array.isArray(sidecar.regions) && sidecar.regions.length > 0,
     });
   }
 
@@ -98,6 +107,7 @@ const EMPTY: Drycell = {
     title: '',
     bpm: null,
     key: null,
+    rating: 0,
     tags: [],
     firstBeatSec: 0,
   },
@@ -165,6 +175,7 @@ export function canonicalize(raw: unknown): Drycell {
       title: metaTitle,
       bpm: typeof meta.bpm === 'number' ? meta.bpm : null,
       key: typeof meta.key === 'string' ? meta.key : null,
+      rating: normaliseRating(meta.rating),
       firstBeatSec: typeof meta.firstBeatSec === 'number' ? meta.firstBeatSec : 0,
       tags: Array.isArray(meta.tags) ? meta.tags.filter((t: unknown) => typeof t === 'string') : [],
     },

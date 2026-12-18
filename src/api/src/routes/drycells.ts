@@ -15,8 +15,10 @@ export function drycellsRouter(): Router {
         title: i.title,
         bpm: i.bpm,
         key: i.key,
+        rating: i.rating,
         tags: i.tags,
         hasSidecar: i.hasSidecar,
+        yml: i.yml,
       })),
     });
   });

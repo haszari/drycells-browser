@@ -61,6 +61,7 @@ export interface DrycellMeta {
   title: string;
   bpm: number | null;
   key: string | null;
+  rating: number;
   tags: string[];
   firstBeatSec: number;
 }

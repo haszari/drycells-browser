@@ -7,6 +7,7 @@ export const CONFIG_FILENAME = 'drycells.config.yml';
 export interface CategoryConfig {
   colours: Record<string, string>;
   categories: { name: string; colour: string; color: string }[];
+  tags: string[];
 }
 
 // UI fallback for unknown categories; not a config/theme entry.
@@ -31,7 +32,7 @@ function userFile(dir: string): string {
   return path.join(dir, CONFIG_FILENAME);
 }
 
-function parseRaw(raw: Record<string, unknown>): { colours: Record<string, string>; categories: { name: string; colour: string }[] } {
+function parseRaw(raw: Record<string, unknown>): { colours: Record<string, string>; categories: { name: string; colour: string }[]; tags: string[] } {
   const colours: Record<string, string> = {};
   const rawColours = asRecord(raw.colours);
   if (rawColours) {
@@ -46,16 +47,23 @@ function parseRaw(raw: Record<string, unknown>): { colours: Record<string, strin
       if (name && typeof colour === 'string') categories.push({ name, colour: colour.trim() });
     }
   }
-  return { colours, categories };
+  const tags: string[] = [];
+  const rawTags = Array.isArray(raw.tags) ? raw.tags : [];
+  for (const t of rawTags) {
+    if (typeof t !== 'string') continue;
+    const tag = t.trim();
+    if (tag && !tags.includes(tag)) tags.push(tag);
+  }
+  return { colours, categories, tags };
 }
 
-function readRaw(dir: string): { colours: Record<string, string>; categories: { name: string; colour: string }[] } {
+function readRaw(dir: string): { colours: Record<string, string>; categories: { name: string; colour: string }[]; tags: string[] } {
   const file = userFile(dir);
   const raw = (fs.existsSync(file) ? readConfigFile(file) : null) ?? readConfigFile(DEFAULTS_FILE) ?? {};
   return parseRaw(raw);
 }
 
-function resolve(raw: { colours: Record<string, string>; categories: { name: string; colour: string }[] }): CategoryConfig {
+function resolve(raw: { colours: Record<string, string>; categories: { name: string; colour: string }[]; tags: string[] }): CategoryConfig {
   return {
     colours: raw.colours,
     categories: raw.categories.map((c) => ({
@@ -63,6 +71,7 @@ function resolve(raw: { colours: Record<string, string>; categories: { name: str
       colour: c.colour,
       color: raw.colours[c.colour] ?? FALLBACK_COLOR,
     })),
+    tags: raw.tags,
   };
 }
 
@@ -114,7 +123,18 @@ export function saveCategoryConfig(dir: string, input: unknown): CategoryConfig 
     categories[c.name] = c.colour;
   }
 
-  const out = { colours, categories };
+  const tags: string[] = [];
+  if (Array.isArray(body.tags)) {
+    for (const t of body.tags) {
+      if (typeof t !== 'string') continue;
+      const tag = t.trim();
+      if (tag && !tags.includes(tag)) tags.push(tag);
+    }
+  } else {
+    tags.push(...current.tags);
+  }
+
+  const out = { colours, categories, tags };
   fs.writeFileSync(userFile(dir), stringifySidecar(out) + '\n', 'utf8');
   return loadCategoryConfig(dir);
 }

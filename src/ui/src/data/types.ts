@@ -51,6 +51,7 @@ export interface Drycell {
     title: string;
     bpm: number | null;
     key: string | null;
+    rating: number;
     tags: string[];
     firstBeatSec: number;
   };
@@ -64,16 +65,20 @@ export interface DrycellIndexItem {
   title: string;
   bpm: number | null;
   key: string | null;
+  rating: number;
   tags: string[];
   hasSidecar: boolean;
+  yml: boolean;
 }
 
 export interface CategoryConfig {
   colours: Record<string, string>;
   categories: { name: string; colour: string; color: string }[];
+  tags: string[];
 }
 
 export interface CategoryConfigInput {
   colours: Record<string, string>;
   categories: { name: string; colour: string }[];
+  tags?: string[];
 }
