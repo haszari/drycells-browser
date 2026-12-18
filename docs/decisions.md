@@ -167,8 +167,8 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Scene controls render as segmented pills per scope inline with Play: outer-corner 4px rounding only, lit accent / dormant surface; scope label on the left only when more than one scope. Play and Edit share the same on/off colouring.
 
 ## D27: Folder category config
-- `drycells.config.yml` in `DRYCELLS_DIR` holds a `scene-colours` table (name → hex) and `categories` (category → scene-colour name).
+- `drycells.config.yml` in `DRYCELLS_DIR` holds a `colours` theme table (name → hex; currently category colours) and `categories` (category → colour name).
 - Read fresh per request via `GET /api/config`, so browser reload picks up edits; missing file falls back to built-in defaults.
 - All configured categories are available in UI selects in config order; default new region/effect category is first configured.
-- Unknown categories found in sidecars stay valid at runtime, appended to options, and use the `default` scene colour as a fix hint.
-- Category referencing an unknown scene-colour name resolves to `default`.
+- Unknown categories found in sidecars stay valid at runtime, appended to options, and use a UI fallback colour as a fix hint (no fallback entry in config).
+- Category referencing an unknown colour name uses the UI fallback.

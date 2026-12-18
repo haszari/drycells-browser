@@ -2,11 +2,11 @@ import type { CategoryConfig } from './types';
 
 export const FALLBACK_COLOR = '#d6268f';
 
-// Known categories use their scene colour; unknown categories use the 'default' scene colour.
+// Known categories use their configured colour; unknown categories get a UI fallback hint colour.
 export function categoryColor(config: CategoryConfig, name?: string): string | undefined {
   if (!name) return undefined;
   const hit = config.categories.find((c) => c.name === name);
-  return hit?.color ?? config.sceneColours.default ?? FALLBACK_COLOR;
+  return hit?.color ?? FALLBACK_COLOR;
 }
 
 export function isKnownCategory(config: CategoryConfig, name?: string): boolean {

@@ -5,7 +5,7 @@ import { parseSidecar } from './yamlSidecar';
 export const CONFIG_FILENAME = 'drycells.config.yml';
 
 export interface CategoryConfig {
-  sceneColours: Record<string, string>;
+  colours: Record<string, string>;
   categories: { name: string; color: string }[];
 }
 
@@ -18,8 +18,10 @@ const DEFAULT_COLORS: Record<string, string> = {
   purple: '#8b3fae',
   cyan: '#2ba0a0',
   yellow: '#c9a72a',
-  default: '#d6268f',
 };
+
+// UI fallback for unknown categories; not a config/theme entry.
+const FALLBACK_COLOR = '#d6268f';
 
 const DEFAULT_CATEGORIES: Record<string, string> = {
   drums: 'orange',
@@ -45,29 +47,27 @@ export function loadCategoryConfig(dir: string): CategoryConfig {
     raw = null;
   }
 
-  const sceneColours: Record<string, string> = { ...DEFAULT_COLORS };
-  const rawColours = raw ? asRecord(raw['scene-colours']) : null;
+  const colours: Record<string, string> = { ...DEFAULT_COLORS };
+  const rawColours = raw ? asRecord(raw.colours) : null;
   if (rawColours) {
     for (const [name, value] of Object.entries(rawColours)) {
-      if (name && typeof value === 'string' && value.trim()) sceneColours[name] = value.trim();
+      if (name && typeof value === 'string' && value.trim()) colours[name] = value.trim();
     }
   }
-
-  const fallback = sceneColours.default ?? DEFAULT_COLORS.default;
   let rawCategories = raw ? asRecord(raw.categories) : null;
   if (!rawCategories || Object.keys(rawCategories).length === 0) rawCategories = DEFAULT_CATEGORIES;
 
   const categories: CategoryConfig['categories'] = [];
   for (const [name, colorName] of Object.entries(rawCategories)) {
     if (!name || typeof colorName !== 'string') continue;
-    // category picks a name from the scene-colour table; unknown name → default
-    categories.push({ name, color: sceneColours[colorName] ?? fallback });
+    // category picks a name from the colours table; unknown name → UI fallback
+    categories.push({ name, color: colours[colorName] ?? FALLBACK_COLOR });
   }
   if (categories.length === 0) {
     for (const [name, colorName] of Object.entries(DEFAULT_CATEGORIES)) {
-      categories.push({ name, color: sceneColours[colorName] ?? fallback });
+      categories.push({ name, color: colours[colorName] ?? FALLBACK_COLOR });
     }
   }
 
-  return { sceneColours, categories };
+  return { colours, categories };
 }

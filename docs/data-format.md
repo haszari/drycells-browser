@@ -13,10 +13,10 @@ A folder of audio files, one YAML sidecar per drycell.
 
 ## Folder config (`drycells.config.yml`)
 
-`scene-colours` maps colour names to hex values; `categories` maps category names to a name in that table. Missing fields fall back to the built-in defaults.
+`colours` is the theme colour table (name → hex); today it holds category colours, and `categories` maps category names to a name in that table. Missing fields fall back to the built-in defaults.
 
 ```yaml
-scene-colours:
+colours:
   orange: '#e07820'
   blue: '#3268cc'
   red: '#d43434'
@@ -24,7 +24,6 @@ scene-colours:
   purple: '#8b3fae'
   cyan: '#2ba0a0'
   yellow: '#c9a72a'
-  default: '#d6268f'
 
 categories:
   drums: orange
@@ -38,8 +37,8 @@ categories:
 
 - Category order in `categories` drives UI order and default new-region/effect category.
 - All configured categories are always available in the UI.
-- Unknown category values found in a sidecar stay valid and are available at runtime, coloured with the `default` scene colour (hint to fix config or sidecar).
-- A category referencing a missing scene-colour name also resolves to `default`.
+- Unknown category values found in a sidecar stay valid and are available at runtime, coloured with a UI fallback colour (not a config entry) as a hint to fix config or sidecar.
+- A category referencing a missing colour name also uses the UI fallback.
 - A missing `drycells.config.yml` uses built-in defaults.
 
 ## Filename convention (hints)
