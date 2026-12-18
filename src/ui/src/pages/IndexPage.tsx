@@ -5,13 +5,11 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Drum,
   FileCheck,
-  Gauge,
-  KeyRound,
+  Piano,
   Star,
-  Tags,
-  Type,
-  X,
+  Tag,
 } from 'lucide-react';
 import { fetchIndex } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
@@ -19,13 +17,13 @@ import type { DrycellIndexItem } from '../data/types';
 
 type SortKey = 'title' | 'bpm' | 'key' | 'yml' | 'rating' | 'tags';
 
-const COLUMNS: { key: SortKey; label: string; icon: typeof Type; className?: string }[] = [
-  { key: 'title', label: 'Title', icon: Type },
-  { key: 'bpm', label: 'Tempo', icon: Gauge, className: 'col-num' },
-  { key: 'key', label: 'Key', icon: KeyRound },
+const COLUMNS: { key: SortKey; label: string; icon?: typeof Drum; className?: string }[] = [
+  { key: 'title', label: 'Title' },
+  { key: 'bpm', label: 'Tempo', icon: Drum, className: 'IndexCol--center' },
+  { key: 'key', label: 'Key', icon: Piano, className: 'IndexCol--center' },
   { key: 'yml', label: 'YML', icon: FileCheck, className: 'IndexCol--center' },
   { key: 'rating', label: 'Rating', icon: Star, className: 'IndexCol--center' },
-  { key: 'tags', label: 'Style tags', icon: Tags },
+  { key: 'tags', label: 'Style tags', icon: Tag, className: 'IndexCol--center' },
 ];
 
 function sortValue(d: DrycellIndexItem, key: SortKey): string | number | boolean | null {
@@ -101,7 +99,7 @@ export default function IndexPage() {
                     aria-label={`Sort by ${col.label.toLowerCase()}`}
                     onClick={() => toggleSort(col.key)}
                   >
-                    <Icon size={14} />
+                    {Icon ? <Icon size={14} /> : col.label.toLowerCase()}
                     {active &&
                       (sort.dir === 'asc' ? <ChevronUp size={10} /> : <ChevronDown size={10} />)}
                   </button>
@@ -118,23 +116,13 @@ export default function IndexPage() {
               onClick={() => navigate(`/drycells/${d.id}`)}
             >
               <td className="col-title">{d.title}</td>
-              <td className="col-num">{d.bpm ?? '—'}</td>
-              <td>{d.key ?? '—'}</td>
+              <td className="IndexCol--center">{d.bpm ?? ''}</td>
+              <td className="IndexCol--center">{d.key ?? ''}</td>
               <td className="IndexCol--center">
-                {d.yml ? <Check size={14} aria-label="yml" /> : <X size={14} aria-label="no yml" />}
+                {d.yml && <Check size={14} aria-label="yml" />}
               </td>
-              <td className="IndexCol--center">
-                <span className="IndexStars" aria-label={`${d.rating} stars`}>
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <Star
-                      key={i}
-                      size={12}
-                      fill={i < d.rating ? 'currentColor' : 'none'}
-                    />
-                  ))}
-                </span>
-              </td>
-              <td>{d.tags.join(' · ')}</td>
+              <td className="IndexCol--center">{d.rating > 0 ? d.rating : ''}</td>
+              <td className="IndexCol--center">{d.tags.join(' · ')}</td>
             </tr>
           ))}
         </tbody>

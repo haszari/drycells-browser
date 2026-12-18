@@ -153,6 +153,11 @@ tbody tr:hover {
   text-align: center;
 }
 
+th.IndexCol--center {
+  padding-left: 0.7em;
+  padding-right: 0.7em;
+}
+
 .IndexSort {
   border: none;
   background: transparent;
@@ -167,13 +172,6 @@ tbody tr:hover {
 
 .IndexSort:hover,
 .IndexSort--active {
-  color: var(--ink);
-}
-
-.IndexStars {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
   color: var(--ink);
 }
 
