@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActionIcon, Button, Modal } from '@mantine/core';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Plus, Save, X } from 'lucide-react';
 import { fetchConfig, fetchIndex, saveConfig } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 
@@ -133,7 +133,7 @@ export default function ConfigPage() {
           }
           aria-label="remove category"
         >
-          <Trash2 size={12} />
+          <X size={12} />
         </ActionIcon>
       </div>
     );
@@ -219,7 +219,7 @@ export default function ConfigPage() {
                 }
                 aria-label="remove tag"
               >
-                <Trash2 size={12} />
+                <X size={12} />
               </ActionIcon>
             </div>
           ))}
