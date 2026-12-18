@@ -8,9 +8,8 @@
 ## Song page
 
 - Waveform coloured per region category.
-- Click a region to play it on its own; click again to stop.
 - Play plays the enabled loops for the selected scenes, in sync. Click again to stop.
-- Scene tags pick a scene per derived scope; scopes combine independently.
+- Scene tag pills switch each derived scope; scopes combine independently; a left label appears when there is more than one scope.
 - Turn perform knobs while playing.
 - Edit switches to the edit page (lit while editing).
 
@@ -19,7 +18,7 @@
 - Regions table: id, type, category, start, length, scene, label.
 - Detect regions: segments the audio from the last region onward, or from the start when empty. Added disabled.
 - Add region: new loop after the last region.
-- Play a region to audition it; click again to stop.
+- Click a waveform region or its play button to audition it; click again to stop.
 - Disable a region: skipped by Play, still auditionable.
 - Start: nudge one bar back or forward, or type a beat value.
 - Length: double/half stepper, or type a beat value.

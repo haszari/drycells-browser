@@ -163,3 +163,5 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Each scope has one selected scene (default first in file order); selections combine independently.
 - Old `channel` values, `channels` blocks and channel-targeted effect units are ignored on import and dropped on save.
 - Deck scene controls are flat lit tag radio buttons.
+- Disabled and one-shot regions contribute no scenes; solo region click is edit-mode only.
+- Scene controls render as rounded pill tags (lit/unlit) inline with Play; scope label shown on the left only when more than one scope.

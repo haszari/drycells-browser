@@ -38,7 +38,7 @@ seconds = firstBeatSec + start * (60 / bpm)
 
 ### Scenes
 
-Scenes are the only authored playback grouping. A region's `scene` is a plain string; a region with no scene always plays.
+Scenes are the only authored playback grouping. A region's `scene` is a plain string; a region with no scene always plays. Disabled and one-shot regions contribute no scenes.
 
 Scope is derived, never authored: categories that share a scene value collapse into one scope, transitively. Categories with disjoint scene values form independent scopes. Each scope has one selected scene (default: first in file/timeline order).
 
@@ -58,7 +58,7 @@ The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect 
 
 ### Transport
 
-Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop): un-scened loops always, scened loops matching their scope's selected scene. Clicking a region plays it solo (looping on `loop` regions); click again to stop. Disabled regions are skipped by Play but remain auditionable. Scene buttons are flat lit tags; selected one lit, others plain.
+Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop): un-scened loops always, scened loops matching their scope's selected scene. Auditioning a region solo (looping on `loop` regions) is edit-mode only. Disabled regions are skipped by Play but remain auditionable in edit. Scene controls sit inline with Play: one cluster per scope, each a rounded pill tag per scene with lit/unlit colour, scope label on the left only when more than one scope.
 
 ## Data and metadata
 
