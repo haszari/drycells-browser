@@ -52,7 +52,7 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 ## Components
 
 - Inputs and selects: borderless, transparent background, ink text; global input padding overridden to the shared inset; no clear (X) on selects; dropdown menus flat (no border/shadow); Select text right-aligned globally.
-- Buttons: Mantine `size="xs"`; `subtle` idle, `filled` active; never `light`. Labels stay constant: Play stays Play and lights up; Edit stays Edit and lights up in edit mode.
+- Buttons: see "Tags, pills and buttons" below.
 - Icon buttons: transparent, inherit ink, no background square; ActionIcon xs for row controls, sm for primary actions.
 - Knob: flat SVG, arc track in pale stroke, arc in accent, needle in ink. Vertical drag (Shift fine), wheel, arrow keys, Home/End, double-click resets default. Label/value 0.72em, optional unit and log taper.
 - Tables: no borders; muted lowercase heading row; row hover `--surface`; clickable rows cursor pointer; numeric columns right-aligned tabular; compact padding.
@@ -60,6 +60,23 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 - Effect units: full-width flat boxes in the target category colour; target picker is one searchable select grouped by category and channel; enable/disable is a power toggle per kind; params are knobs; canonical kind order filter, delay, reverb.
 - Modals: flat `--surface` background, no shadow; actions right-aligned.
 - Focus: `:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }` (photos pattern); do not rely on browser default ring.
+
+## Tags, pills and buttons
+
+Shared shape: small, flat, solid. Radius 4px (Mantine `defaultRadius`), no border, no shadow, no gradient, no opacity, no hover lift or scale. Text is 12px (Mantine `xs`) for controls and 0.7em / 500 for labels; icons 12-14px; inner gap 0.35em. Lowercase for tags and pills; buttons use sentence case and constant labels.
+
+- Static tag, in dense text (index table rows): plain lowercase ink text separated by ` · `. No container.
+- Static tag, as a token (tag lists): solid `--pale-grey` fill, ink text, padding 0.15em 0.45em, radius 3px. Never category-coloured.
+- Interactive tag / filter pill: same geometry as a tag. Idle `--pale-grey` fill and ink text; hover solid ink fill with `--surface` text; selected solid `--accent` fill with `--surface` text.
+- Scene toggle pill (one selected per group): idle is transparent with ink text, hover gets `--surface` fill, selected is solid `--accent` with `--surface` text. Selection is shown by the fill, not by bold or an underline.
+- Secondary / idle button: transparent background, ink text and icon; hover fills `--surface`. This covers Detect regions, Add region, Delete, Cancel.
+- Primary / active button: solid `--accent` background, `--surface` text and icon. This is also the lit state: Play while playing, Edit while editing, Save.
+- Destructive button: ink at rest, hover text/icon `--error`; a confirm action may use solid `--error` with `--surface` text.
+- Disabled button: `--pale-grey` fill with ink text; never dimmed with opacity.
+- Icon-only button: ActionIcon transparent with ink icon; hover `--surface`; active/lit solid `--accent` with `--surface` icon. No background chip at rest.
+- A pill may use a category colour only when it literally labels that category (same fill rule as region rows, ink text). Otherwise category colours stay out of buttons.
+- Focus: `:focus-visible` outline 2px ink offset 3px on every button, pill and tag.
+- Never use Mantine `variant="light"` (pastel tint) or bordered/outline variants.
 
 ## Motion
 
