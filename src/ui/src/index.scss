@@ -78,12 +78,13 @@ a {
 // ---- app shell (flat: whitespace hierarchy, no boxes/lines) ----
 
 .App {
+  position: relative;
   width: 100%;
   padding: 3.5em 1.5em 3em;
 }
 
 .App-nav {
-  position: fixed;
+  position: absolute;
   top: 1em;
   right: 1em;
   display: flex;
