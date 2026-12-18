@@ -160,7 +160,7 @@ export default function DrycellPage() {
           <Pencil size={14} />
         </Button>
         <span className="Drycell-sub">
-          {meta.bpm ?? '—'} bpm · {meta.key ?? '—'}
+          {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
         </span>
         {editMode && (
           <span className="Drycell-actions">
