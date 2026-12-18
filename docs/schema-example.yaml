@@ -77,11 +77,11 @@ perform:                  # song-level macros (knobs 0–1)
 
 ## Rules
 
-- Time is **beats** everywhere; seconds = `firstBeatSec + start * (60/bpm)`.
+- Time is beats everywhere; seconds = `firstBeatSec + start * (60/bpm)`.
 - `id` unique within each list. fx has no id — keyed by kind.
-- **Import = expand**: `effectiveChannel = region.channel ?? region.id`; missing channels = dry.
-- **Export = collapse**: write `channel` iff `channel != region.id`; drop empty channels/units.
-- fx keyed by channel or category (independent effect units).
+- Import = expand: `effectiveChannel = region.channel ?? region.id`; missing channels = dry.
+- Export = collapse: write `channel` iff `channel != region.id`; drop empty channels/units.
+- effects target a category or a channel (independent effect units).
 - `group` optional (default group); scenes are per-group, derived from regions.
 - Un-scened region = universal (plays in every scene).
 - Canonical order: drycell `slug, title, bpm, key, firstBeatSec, tags`; region `id, type, start, length, category, channel, scene, label, disabled` (custom keys last).

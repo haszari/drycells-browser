@@ -19,24 +19,22 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
 - Category guessing during segmentation (optional).
 
-## List / index 
+## List / index
 
 - Sort by title/tempo/key.
-- Metadata: released, yml "complete", rating, genre tags. 
+- Metadata: released, yml "complete", rating, genre tags.
 - Filter/sort by metadata.
 
-## Song / deck 
+## Song / deck
 
 - Category/channel/group scenes - "group" label, e.g. `tops: drone | main | sparse` or `bass: main | lite`
 - Synched playback & triggering - within deck
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
 - Smooth looping — loop tail can overlap the next cycle.
-- Playback + editing coexist — relabel/rename while playing must not stop audio; fx param tweaks update live. Graph-topology changes (add/remove fx, add/remove regions) use an Apply action: pause then regen (no crossfading between graphs).
-- Multi-deck mixing — combine decks (future).
+- Playback + editing coexist — rename/relabel while playing must not stop audio; fx param tweaks update live; topology changes rebuild chains and reconnect (verify no glitches).
 - Simple mix controls - part levels.
 - Shared send effects - send effects on bus, send stab button(s) configurable per drycell. (Or within drycell but common mix bus)
 - MIDI control of performance params.
-
 
 ## Global
 
@@ -46,15 +44,10 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 - Multiple decks - perform with 2+ songs
 
 ## Playback / audio engine / performance
+
 - Ableton Link sync.
 - Multichannel hardware routing - deck parts (layers) pre-fx, fx bus, for live mixing on USB audio devices.
 - MIDI clips.
-
-## Data / format
-
-- Categories — expand the vocab beyond the current 7 (drum types, synth, sub, bass, …).
-- Key & tempo — edit in the UI.
-
 
 ## Engineering / build
 

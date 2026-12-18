@@ -1,154 +1,154 @@
 # Decisions
 
-Implementation decision record — historical, append-only. Superseded entries are marked. Current truth lives in [CONTEXT](../CONTEXT.md), [data-format](./data-format.md) and [architecture](./architecture.md).
+Implementation decision record. Historical, append-only. Superseded entries are marked. Current truth lives in [CONTEXT](../CONTEXT.md), [data-format](./data-format.md) and [architecture](./architecture.md).
 
-## D1 — Metadata format & layout
-- **YAML**, one sidecar per drycell, named `<audio-filename>.drycell.yaml`, sat next to the source file.
-- **Lenient import / canonical export**: load accepts whatever's there; save writes canonical form (version header, quoted strings, stable key order).
+## D1: Metadata format & layout
+- YAML, one sidecar per drycell, named `<audio-filename>.drycell.yaml`, sat next to the source file.
+- Lenient import / canonical export: load accepts whatever's there; save writes canonical form (version header, quoted strings, stable key order).
 - Round-trip safety via `yaml` npm package Document API (preserve comments + key order). Never `parse`→mutate→`stringify`.
 - `version` field in every sidecar.
 
-## D2 — Runtime / file access
-- **Local Node server** (CrateCaddy pattern). Browser-agnostic — no File System Access API, no Chromium lock-in.
+## D2: Runtime / file access
+- Local Node server (CrateCaddy pattern). Browser-agnostic: no File System Access API, no Chromium lock-in.
 - File layer abstracted behind a small interface so the app can grow into a stronger webapp later.
 - Server reads the drycells folder and writes sidecars next to the WAVs.
 
-## D3 — Region model
-- Time in **beats everywhere**, including one-shots.
-- Each region: `start` (beats) + `length` (beats). **No `end`.**
-- `type: loop | oneshot` — loops stay on the grid; oneshots play once.
-- `instrument` closed vocab `drums | bass | lead | chords | fx | hit | sample` (renamed `category`, `fx`→`sfx` — D8, D24).
+## D3: Region model
+- Time in beats everywhere, including one-shots.
+- Each region: `start` (beats) + `length` (beats). No `end`.
+- `type: loop | oneshot`: loops stay on the grid; oneshots play once.
+- `instrument` closed vocab `drums | bass | lead | chords | fx | hit | sample` (renamed `category`, `fx`→`sfx`; D8, D24).
 - `label` free-form, quoted.
 - Drycell-level: `bpm`, `key`, `firstBeatSec` (seconds offset of beat 0.0 in the audio; default `0.0`).
 - Time map: `seconds = firstBeatSec + start * (60/bpm)`; `duration = length * (60/bpm)`.
 
-## D4 — Scene grouping
+## D4: Scene grouping
 - `scene: <slug>` optional field on a region.
-- Loose/optional — a grouping affordance, not a hard compatibility matrix.
+- Loose/optional: a grouping affordance, not a hard compatibility matrix.
 - Absent `scene` → universal, plays with everything.
 - Same `scene` slug → the loops group/co-launch together.
 - Used only when needed to group part loops.
 
-## D5 — Effects chain (per instrument) — superseded by D23
-- Effects are **per instrument**, shared by every region of that instrument.
-- `instruments.<name>.fx` = map keyed by **kind** (one of each kind max — no `id`).
+## D5: Effects chain (per instrument); superseded by D23
+- Effects are per instrument, shared by every region of that instrument.
+- `instruments.<name>.fx` = map keyed by kind (one of each kind max, no `id`).
 - Block order in the map = chain order (linear serial; `yaml` lib preserves key order).
-- Reverb/delay are **inserts** with internal wet/dry (`mix`), not global sends. No modular routing.
+- Reverb/delay are inserts with internal wet/dry (`mix`), not global sends. No modular routing.
 - v1 kinds: `delay | reverb | filter`.
 - Canonical/default order: `filter ⇒ delay ⇒ reverb`. UI emits this order; YAML block order is authoritative (no UI reorder).
 - Later kinds: `chorus | phaser | sat | dist | bitcrush | gater | tremolo` (gater/tremolo = rhythmic or audio-dependent envelope).
 
-## D6 — Regions flat (under review — region hierarchy in TODO triage)
-- `regions` = flat list in **file/timeline order** (segmentation ground truth).
+## D6: Regions flat (under review: region hierarchy in TODO triage)
+- `regions` = flat list in file/timeline order (segmentation ground truth).
 - Each region carries `instrument:` to link to the shared instrument fx.
 - Group-by-instrument is a UI view/filter, not schema nesting.
 
-## D7 — Perform params (song-level macros)
+## D7: Perform params (song-level macros)
 - `perform` = drycell/song-level list of macro knobs (0–1).
 - Each: `id`, `name`, `default` (normalized 0–1), `map[]`.
 - Each map entry: `target`, `segment` (knob slice), `range` (param value range), `curve`.
 - One macro can drive several params across the chain (segmented).
 - Curves v1: `linear | exp | log | invert`.
 - Off-segment: target clamps at its segment end value.
-- **fx are static config only** — not individually performable. Perform macros are the **only exposed controls**.
+- fx are static config only, not individually performable. Perform macros are the only exposed controls.
 - Future perform targets include generic deck controls (per-instrument level/mix, tempo), not just `instrument.fx.<kind>.<param>`.
 
-## D8 — Instrument vocab (later renamed `category` — D24)
+## D8: Instrument vocab (later renamed `category`; D24)
 - Rename `fx` instrument type → `sfx` (reserve `fx` for the chain key).
 - Provisional vocab: `drums | bass | lead | chords | sfx | hit | sample` (finalise later).
 
-## D9 — Initial segmentation (draft markers)
+## D9: Initial segmentation (draft markers)
 - Deterministic DSP, no ML. Parts always have silence gaps between them.
-- **Stage 1: silence/energy-gap detection** → candidate boundaries.
-- **Stage 2: bar-grid snap** using `bpm` + `firstBeatSec` (parts are integer bars).
+- Stage 1: silence/energy-gap detection → candidate boundaries.
+- Stage 2: bar-grid snap using `bpm` + `firstBeatSec` (parts are integer bars).
 - Spectral-flux fallback not needed for v1 (always silence).
 - Draft = regions with `start` + `length` (beats) + `type` smart-guessed from length (< 4 beats → `oneshot`, else `loop`). `instrument`/`label`/`scene` left empty.
 - No instrument guessing, no `.asd` parsing (Live 12 format unsupported, mixed ages).
-- Drafts shown in edit mode; **user confirms → writes sidecar**. Never auto-write to source.
+- Drafts shown in edit mode; user confirms → writes sidecar. Never auto-write to source.
 - Refined: gap threshold 0.9 bar (tempo-relative); detected regions `disabled: true` by default; Detect regions appends from the end of the last region (full pass when empty).
 
-## D10 — API / domain model
-- One collection: the **drycell**. Sidecar metadata *is* the drycell; audio is a representation of it.
+## D10: API / domain model
+- One collection: the drycell. Sidecar metadata *is* the drycell; audio is a representation of it.
 - No raw-file endpoints; the server hides paths/filenames/sidecar files behind the object model.
 - Endpoints (now under `/api`): `GET /drycells` (index), `GET /drycells/:id` (detail), `PUT /drycells/:id` (update → canonical sidecar), `GET /drycells/:id/audio` (Range-supported bytes).
 
-## D11 — Config
+## D11: Config
 - `.env` (gitignored) + `.env.example` (committed). `DRYCELLS_DIR`, `API_PORT`, `UI_PORT`, prod counterparts.
 
-## D12 — Nav & player
+## D12: Nav & player
 - Landing = index table → song page per drycell (nav).
-- Song page = current state + scaffold/edit + a **deck widget**: playback + perform controls.
+- Song page = current state + scaffold/edit + a deck widget: playback + perform controls.
 - Deck is a generic reusable component; later multiple decks combine to mix.
 
-## D13 — id scheme
-- `id` = **song slug** (e.g. `acoustic-handshake`), stored in the sidecar, editable with care.
+## D13: id scheme
+- `id` = song slug (e.g. `acoustic-handshake`), stored in the sidecar, editable with care.
 - No sidecar → provisional slug from filename title.
 
-## D14 — Source of truth
-- YAML sidecar is 100% canonical. Filename is just a filename — hints only, used to seed first scaffold.
+## D14: Source of truth
+- YAML sidecar is 100% canonical. Filename is just a filename, hints only, used to seed first scaffold.
 
-## D15 — Tags
+## D15: Tags
 - `tags: []` on drycell, free-form now; controlled "strong-ish" vocab for genre tags later.
 - Implement field + display now.
 
-## D16 — Ports
+## D16: Ports
 - Dev: UI 7614 / API 7615. Prod: UI 8614 / API 8615. Configurable via env. Different first digit from CrateCaddy (5).
 
-## D17 — Theme (beige paper + soft C64, flat) — palette revised, see CONTEXT Theme
-- **Light** beige paper base, soft/pale Commodore 64 palette for accents + instrument lanes.
-- **Very flat**: whitespace hierarchy, no boxes/lines/shadows. Spacing separates; no borders, no drop shadows.
+## D17: Theme (beige paper + soft C64, flat); palette revised, see CONTEXT Theme
+- Light beige paper base, soft/pale Commodore 64 palette for accents + instrument lanes.
+- Very flat: whitespace hierarchy, no boxes/lines/shadows. Spacing separates; no borders, no drop shadows.
 - Fonts + Mantine styling stay CrateCaddy (`system-ui/Avenir`, Mantine 9).
 - All colours tokenized (CSS vars + Mantine theme) so the set is trivially re-jiggable later.
 - Reference tokens:
   - `--bg #eae3d1` (beige paper), `--surface #f3edde`, `--ink #3b3628`, `--muted #8b8270`, `--accent #6f7fb8`, `--error #c06050`, `--success #7fa06a`.
   - Instrument lanes: drums `#c19a6b`, bass `#7d8cb8`, lead `#c07a6a`, chords `#8fae86`, sfx `#a68bb0`, hit `#b86a5a`, sample `#8fb6b4`.
 
-## D18 — Channel vs instrument (fx keying) — fx keying superseded by D23
+## D18: Channel vs instrument (fx keying); fx keying superseded by D23
 - `region.instrument` = metadata category only (colour + filter clue), not a lane.
 - `region.channel` = optional playback lane; one clip per channel at a time.
-- **fx keyed by channel** (`channels[channel].fx`), not instrument.
+- fx keyed by channel (`channels[channel].fx`), not instrument.
 - Single scope: channel. "Common"/shared fx = a future drycell-level bus (deferred).
 
-## D19 — Effective channel
-- `region.channel ?? region.id` — a loop is its own channel until grouped.
+## D19: Effective channel
+- `region.channel ?? region.id`: a loop is its own channel until grouped.
 - Rename: software migrates the fx key; YAML hand-renames must update both.
 
-## D20 — Import/export transform (expand/collapse)
+## D20: Import/export transform (expand/collapse)
 - Import = expand: fill implicit channel (`r.channel ?? r.id`); materialise channels (missing = empty/dry).
 - Export = collapse: write `channel` iff `channel != region.id`; write a channels entry only if it has fx or group.
 - Deterministic + lossless.
 
-## D21 — Future: keyed buses (deferred)
+## D21: Future: keyed buses (deferred)
 - Buses placed anywhere (channel, instrument, drycell). Similar runtime complexity, more flexible, more complex files.
 
-## D22 — Scene/group model
+## D22: Scene/group model
 - `channel.group` optional; missing → a single shared "default" group.
-- A group's scenes are **derived** (not declared): the distinct `scene` values on regions whose channel is in that group.
+- A group's scenes are derived (not declared): the distinct `scene` values on regions whose channel is in that group.
 - `region.scene` optional; un-scened → universal (the channel's fallback clip).
 - Per channel: scened clip matching the selected scene wins → else the un-scened clip → else silent.
-- Multiple regions with the same (channel, scene) = a **variation set** (one plays now; cycle/random later).
+- Multiple regions with the same (channel, scene) = a variation set (one plays now; cycle/random later).
 - Default selection = first scene per group (first in file/timeline order).
 
-## D23 — Effects as independent targeted units (unit shape amended — D25)
-- Effects are **independent multi-effects boxes**, not derived from regions. Fixes the auto-generated-channel bug (R2/R3).
+## D23: Effects as independent targeted units (unit shape amended; D25)
+- Effects are independent multi-effects boxes, not derived from regions. Fixes the auto-generated-channel bug (R2/R3).
 - Each unit: `{ id, target, fx }`. `target` = `instrument:<name>` or `channel:<name>`.
 - `fx` = the same chain shape (filter/delay/reverb, enable/disable by presence).
 - Region chain = units targeting `instrument:<its instrument>` (list order) → units targeting `channel:<its channel>` (list order).
 - Channel-less region → instrument-targeted units only.
 - `channels` holds lane metadata only (`group`, future level/mute).
 - Perform target = `instrument:<name>.fx.<kind>.<param>` or `channel:<name>.fx.<kind>.<param>`.
-- Future: units become more flexible (visual/graphic routing) — same box shape, more connection options.
+- Future: units become more flexible (visual/graphic routing): same box shape, more connection options.
 
-## D24 — Rename instrument → category; canonical metadata order
+## D24: Rename instrument → category; canonical metadata order
 - `region.instrument` → `region.category` (vocab unchanged: drums/bass/lead/chords/sfx/hit/sample).
 - Effect target keys: `category:<name>` | `channel:<name>`. Legacy `instrument` accepted on import (lenient).
-- Canonical key order on export — required/standard first, optional/custom later:
+- Canonical key order on export: required/standard first, optional/custom later:
   - `drycell`: `slug, title, bpm, key, firstBeatSec, tags`
   - `region`: `id, type, start, length, category, channel, scene, label, disabled` (unknown/custom keys preserved, last)
   - effect unit: target (`category` | `channel`), then `filter, delay, reverb`
 
-## D25 — Later refinements (implementation pass)
-- Effects flattened: no unit `id`, no `fx:` nesting — effect kinds are direct keys beside the target key (`category` | `channel`); empty/untargeted units dropped; legacy `instrument` target accepted on import.
+## D25: Later refinements (implementation pass)
+- Effects flattened: no unit `id`, no `fx:` nesting; effect kinds are direct keys beside the target key (`category` | `channel`); empty/untargeted units dropped; legacy `instrument` target accepted on import.
 - Chain order canonical: `filter ⇒ delay ⇒ reverb` (UI emits it; YAML order preserved).
 - Engine: per-source chain built at play time (category units then channel units); per-region gain −6 dB; 15 ms fade in/out; `masterGain` reaps chains on dispose; tails ring out on stop.
 - Detection: 0.9-bar tempo-relative gap; oneshots < 4 beats else bar-snapped loops; drafts `disabled: true`; ripple from last region.
