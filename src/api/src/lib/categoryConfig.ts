@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseSidecar } from './yamlSidecar';
+import { parseSidecar, stringifySidecar } from './yamlSidecar';
 
 export const CONFIG_FILENAME = 'drycells.config.yml';
 
 export interface CategoryConfig {
   colours: Record<string, string>;
-  categories: { name: string; color: string }[];
+  categories: { name: string; colour: string; color: string }[];
 }
 
 // UI fallback for unknown categories; not a config/theme entry.
@@ -27,13 +27,11 @@ function readConfigFile(file: string): Record<string, unknown> | null {
   }
 }
 
-// Folder-level config, read fresh on each request so a browser reload picks up edits.
-// A drycells.config.yml in the drycells folder replaces the built-in defaults entirely.
-export function loadCategoryConfig(dir: string): CategoryConfig {
-  const userFile = path.join(dir, CONFIG_FILENAME);
-  const raw =
-    (fs.existsSync(userFile) ? readConfigFile(userFile) : null) ?? readConfigFile(DEFAULTS_FILE) ?? {};
+function userFile(dir: string): string {
+  return path.join(dir, CONFIG_FILENAME);
+}
 
+function parseRaw(raw: Record<string, unknown>): { colours: Record<string, string>; categories: { name: string; colour: string }[] } {
   const colours: Record<string, string> = {};
   const rawColours = asRecord(raw.colours);
   if (rawColours) {
@@ -41,16 +39,82 @@ export function loadCategoryConfig(dir: string): CategoryConfig {
       if (name && typeof value === 'string' && value.trim()) colours[name] = value.trim();
     }
   }
-
-  const categories: CategoryConfig['categories'] = [];
+  const categories: { name: string; colour: string }[] = [];
   const rawCategories = asRecord(raw.categories);
   if (rawCategories) {
-    for (const [name, colorName] of Object.entries(rawCategories)) {
-      if (!name || typeof colorName !== 'string') continue;
-      // category picks a name from the colours table; unknown name → UI fallback
-      categories.push({ name, color: colours[colorName] ?? FALLBACK_COLOR });
+    for (const [name, colour] of Object.entries(rawCategories)) {
+      if (name && typeof colour === 'string') categories.push({ name, colour: colour.trim() });
     }
   }
-
   return { colours, categories };
+}
+
+function readRaw(dir: string): { colours: Record<string, string>; categories: { name: string; colour: string }[] } {
+  const file = userFile(dir);
+  const raw = (fs.existsSync(file) ? readConfigFile(file) : null) ?? readConfigFile(DEFAULTS_FILE) ?? {};
+  return parseRaw(raw);
+}
+
+function resolve(raw: { colours: Record<string, string>; categories: { name: string; colour: string }[] }): CategoryConfig {
+  return {
+    colours: raw.colours,
+    categories: raw.categories.map((c) => ({
+      name: c.name,
+      colour: c.colour,
+      color: raw.colours[c.colour] ?? FALLBACK_COLOR,
+    })),
+  };
+}
+
+// Folder-level config, read fresh on each request so a browser reload picks up edits.
+// A drycells.config.yml in the drycells folder replaces the built-in defaults entirely.
+export function loadCategoryConfig(dir: string): CategoryConfig {
+  return resolve(readRaw(dir));
+}
+
+// Persist the user config: colours table + ordered category → colour-name map.
+export function saveCategoryConfig(dir: string, input: unknown): CategoryConfig {
+  const body = asRecord(input) ?? {};
+  const current = readRaw(dir);
+
+  const colours: Record<string, string> = {};
+  const rawColours = asRecord(body.colours);
+  if (rawColours) {
+    for (const [name, value] of Object.entries(rawColours)) {
+      if (name && typeof value === 'string' && value.trim()) colours[name] = value.trim();
+    }
+  } else {
+    Object.assign(colours, current.colours);
+  }
+
+  let inputCats: { name: string; colour: string }[] = [];
+  if (Array.isArray(body.categories)) {
+    for (const item of body.categories) {
+      const rec = asRecord(item);
+      if (!rec) continue;
+      const name = typeof rec.name === 'string' ? rec.name.trim() : '';
+      const colour = typeof rec.colour === 'string' ? rec.colour.trim() : '';
+      if (name) inputCats.push({ name, colour });
+    }
+  } else {
+    const map = asRecord(body.categories);
+    if (map) {
+      for (const [name, colour] of Object.entries(map)) {
+        if (name && typeof colour === 'string' && colour.trim()) inputCats.push({ name, colour: colour.trim() });
+      }
+    }
+  }
+  if (!Array.isArray(body.categories) && !asRecord(body.categories)) inputCats = current.categories;
+
+  const seen = new Set<string>();
+  const categories: Record<string, string> = {};
+  for (const c of inputCats) {
+    if (seen.has(c.name)) continue;
+    seen.add(c.name);
+    categories[c.name] = c.colour;
+  }
+
+  const out = { colours, categories };
+  fs.writeFileSync(userFile(dir), stringifySidecar(out) + '\n', 'utf8');
+  return loadCategoryConfig(dir);
 }
