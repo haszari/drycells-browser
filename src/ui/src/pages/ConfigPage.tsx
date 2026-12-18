@@ -181,20 +181,22 @@ export default function ConfigPage() {
         </div>
       ))}
 
-      <div
-        className={`ConfigLoose${over === '' ? ' ConfigLoose--over' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver('');
-        }}
-        onDragLeave={() => setOver((o) => (o === '' ? null : o))}
-        onDrop={(e) => onDrop(e, '')}
-      >
-        <div className="ConfigLoose-name">unassigned</div>
-        <div className="ConfigTags-pills">
-          {loose.map(({ c, i }) => pill(c, i))}
+      {loose.length > 0 && (
+        <div
+          className={`ConfigLoose${over === '' ? ' ConfigLoose--over' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver('');
+          }}
+          onDragLeave={() => setOver((o) => (o === '' ? null : o))}
+          onDrop={(e) => onDrop(e, '')}
+        >
+          <div className="ConfigLoose-name">unrecognised</div>
+          <div className="ConfigTags-pills">
+            {loose.map(({ c, i }) => pill(c, i))}
+          </div>
         </div>
-      </div>
+      )}
 
       <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={add}>
         Add category
@@ -227,21 +229,23 @@ export default function ConfigPage() {
             </div>
           ))}
         </div>
-        <div className="ConfigLoose ConfigTags-unrecognised">
-          <div className="ConfigLoose-name">unrecognised</div>
-          <div className="ConfigTags-pills">
-            {unrecognised.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className="TagSuggestion"
-                onClick={() => setTags((ts) => [...ts, tag])}
-              >
-                {tag}
-              </button>
-            ))}
+        {unrecognised.length > 0 && (
+          <div className="ConfigLoose ConfigTags-unrecognised">
+            <div className="ConfigLoose-name">unrecognised</div>
+            <div className="ConfigTags-pills">
+              {unrecognised.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className="TagSuggestion"
+                  onClick={() => setTags((ts) => [...ts, tag])}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={() => setTags((ts) => [...ts, ''])}>
           Add tag
         </Button>
