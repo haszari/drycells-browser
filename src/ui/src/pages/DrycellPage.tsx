@@ -181,14 +181,14 @@ export default function DrycellPage() {
             onMouseLeave={() => setHoverRating(null)}
           >
             {[1, 2, 3, 4, 5].map((n) => {
-              const shown = hoverRating ?? rating;
-              const filled = n <= shown;
+              const off = n > rating;
               const preview = hoverRating !== null && n > rating && n <= hoverRating;
+              const cls = preview ? ' RatingStar--preview' : off ? ' RatingStar--off' : '';
               return (
                 <button
                   key={n}
                   type="button"
-                  className={`RatingStar${preview ? ' RatingStar--preview' : ''}`}
+                  className={`RatingStar${cls}`}
                   aria-label={`${n} stars`}
                   aria-pressed={n === rating}
                   title={`${n} stars`}
@@ -198,7 +198,7 @@ export default function DrycellPage() {
                     setDirty(true);
                   }}
                 >
-                  <Star size={14} fill={filled ? 'currentColor' : 'none'} />
+                  <Star size={14} fill="currentColor" />
                 </button>
               );
             })}
