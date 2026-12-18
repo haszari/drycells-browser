@@ -159,6 +159,7 @@ export default function DrycellPage() {
         drycell={liveDrycell}
         deckRef={deckRef}
         playing={playing}
+        soloEnabled={editMode}
         selectedScenes={selectedScenes}
         onPlayRegion={playRegion}
         onTogglePlay={togglePlay}

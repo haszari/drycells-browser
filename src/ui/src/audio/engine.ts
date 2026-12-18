@@ -141,7 +141,7 @@ export function sceneScopes(d: Drycell): SceneScope[] {
   const catsByScene = new Map<string, Set<string>>();
   const scened: Region[] = [];
   for (const r of d.regions) {
-    if (!r.scene) continue;
+    if (!r.scene || r.disabled || r.type === 'oneshot') continue; // ignored regions contribute no scenes
     scened.push(r);
     const cat = categoryKey(r);
     find(cat);

@@ -30,6 +30,7 @@ interface DeckProps {
   drycell: Drycell;
   deckRef: MutableRefObject<DrycellDeck | null>;
   playing: 'all' | string | null;
+  soloEnabled: boolean;
   selectedScenes: Record<string, string>;
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
@@ -41,6 +42,7 @@ export default function Deck({
   drycell,
   deckRef,
   playing,
+  soloEnabled,
   selectedScenes,
   onPlayRegion,
   onTogglePlay,
@@ -194,6 +196,9 @@ export default function Deck({
   if (status === 'loading') return <p>Decoding…</p>;
   if (status === 'error') return <p>Failed to decode audio.</p>;
 
+  const scopes = sceneScopes(drycell);
+  const selection = sceneSelection(drycell, selectedScenes);
+
   return (
     <div className="Deck">
       <div className="Deck-waveform" style={{ position: 'relative', height: 120 }}>
@@ -211,7 +216,8 @@ export default function Deck({
             return (
               <button
                 key={r.id}
-                className="Deck-region"
+                className={`Deck-region${soloEnabled ? '' : ' Deck-region--static'}`}
+                disabled={!soloEnabled}
                 title={`${r.category ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)${r.disabled ? ' · disabled' : ''}`}
                 style={{
                   left: `${left}%`,
@@ -229,7 +235,7 @@ export default function Deck({
           })}
       </div>
 
-      <Group gap="sm" mt="sm">
+      <div className="Deck-transport">
         <Button
           size="xs"
           variant={playing ? 'filled' : 'subtle'}
@@ -238,29 +244,33 @@ export default function Deck({
         >
           Play
         </Button>
-      </Group>
 
-      {sceneScopes(drycell).map((scope) => {
-        const selected = sceneSelection(drycell, selectedScenes)[scope.key];
-        return (
-          <div key={scope.key} className="Deck-scenes">
-            {scope.scenes.map((s) => {
-              const active = selected === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
-                  aria-pressed={active}
-                  onClick={() => onSceneChange(scope.key, s)}
-                >
-                  {s}
-                </button>
-              );
-            })}
-          </div>
-        );
-      })}
+        <div className="Deck-scene-groups">
+          {scopes.map((scope) => {
+            const selected = selection[scope.key];
+            const label = scope.categories.filter((c) => c !== '~').join(', ');
+            return (
+              <div key={scope.key} className="Deck-scene-group">
+                {scopes.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
+                {scope.scenes.map((s) => {
+                  const active = selected === s;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => onSceneChange(scope.key, s)}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {drycell.perform.length > 0 && (
         <div className="Deck-perform">
