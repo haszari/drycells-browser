@@ -207,25 +207,30 @@ audio {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1.75em;
+  gap: 2.5em;
 }
 
 .Deck-scene-group {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.3em;
+}
+
+.Deck-scene-pill {
+  display: inline-flex;
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .Deck-scene-label {
   font-size: 0.8em;
   font-weight: 600;
-  margin-right: 0.25em;
+  margin-right: 0.5em;
 }
 
 .Deck-scene-tag {
   border: none;
-  border-radius: 999px;
-  background: var(--surface);
+  border-radius: 0;
+  background: var(--pale-grey);
   color: var(--ink);
   font: inherit;
   font-size: 0.85em;
@@ -235,6 +240,19 @@ audio {
 }
 
 .Deck-scene-tag--active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+// on/off state colouring: off = greyish secondary, on = accent fill
+.mantine-Button-root.StateToggle,
+.mantine-Button-root.StateToggle[data-variant] {
+  background: var(--pale-grey);
+  color: var(--ink);
+}
+
+.mantine-Button-root.StateToggle[aria-pressed='true'],
+.mantine-Button-root.StateToggle[aria-pressed='true'][data-variant] {
   background: var(--accent);
   color: var(--bg);
 }
@@ -420,6 +438,8 @@ audio {
 }
 
 .FxEditor-row--disabled {
+  background: var(--pale-grey);
+
   .FxEditor-kind,
   .mantine-ActionIcon-root {
     color: var(--ink);

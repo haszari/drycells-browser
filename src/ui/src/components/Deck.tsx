@@ -238,7 +238,9 @@ export default function Deck({
       <div className="Deck-transport">
         <Button
           size="xs"
-          variant={playing ? 'filled' : 'subtle'}
+          variant="subtle"
+          className="StateToggle"
+          aria-pressed={!!playing}
           leftSection={<Play size={14} />}
           onClick={onTogglePlay}
         >
@@ -252,20 +254,22 @@ export default function Deck({
             return (
               <div key={scope.key} className="Deck-scene-group">
                 {scopes.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
-                {scope.scenes.map((s) => {
-                  const active = selected === s;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
-                      aria-pressed={active}
-                      onClick={() => onSceneChange(scope.key, s)}
-                    >
-                      {s}
-                    </button>
-                  );
-                })}
+                <span className="Deck-scene-pill">
+                  {scope.scenes.map((s) => {
+                    const active = selected === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => onSceneChange(scope.key, s)}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </span>
               </div>
             );
           })}

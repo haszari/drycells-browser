@@ -58,7 +58,7 @@ The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect 
 
 ### Transport
 
-Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop): un-scened loops always, scened loops matching their scope's selected scene. Auditioning a region solo (looping on `loop` regions) is edit-mode only. Disabled regions are skipped by Play but remain auditionable in edit. Scene controls sit inline with Play: one cluster per scope, each a rounded pill tag per scene with lit/unlit colour, scope label on the left only when more than one scope.
+Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop): un-scened loops always, scened loops matching their scope's selected scene. Auditioning a region solo (looping on `loop` regions) is edit-mode only. Disabled regions are skipped by Play but remain auditionable in edit. Scene controls sit inline with Play: one segmented pill per scope with 4px outer corner rounding, each scene segment lit (accent) or unlit (pale grey); scope label on the left only when more than one scope. Play and Edit use the same on/off colouring.
 
 ## Data and metadata
 

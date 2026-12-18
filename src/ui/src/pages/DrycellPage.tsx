@@ -145,7 +145,9 @@ export default function DrycellPage() {
         <span style={{ marginLeft: 'auto' }}>
           <Button
             size="xs"
-            variant={editMode ? 'filled' : 'subtle'}
+            variant="subtle"
+            className="StateToggle"
+            aria-pressed={editMode}
             leftSection={<Pencil size={14} />}
             onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
           >
