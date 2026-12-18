@@ -374,10 +374,12 @@ audio {
   background: transparent;
   color: var(--ink);
   font-size: 0.8em;
-  padding: 0.15em 0.3em;
+  padding: 0 0.3em;
   min-width: 3em;
   align-self: center;
   line-height: 1.2;
+  position: relative;
+  top: -2px;
 }
 
 .TagField-pills {
