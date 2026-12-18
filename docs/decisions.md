@@ -1,6 +1,6 @@
 # Decisions
 
-Implementation decision record. Historical, append-only. Superseded entries are marked. Current truth lives in [DESIGN](../DESIGN.md), [data-format](./data-format.md) and [architecture](./architecture.md).
+Implementation decision record. Historical, append-only. Superseded entries are marked. Current truth lives in DESIGN.md, docs/data-format.md and docs/architecture.md.
 
 ## D1: Metadata format & layout
 - YAML, one sidecar per drycell, named `<audio-filename>.drycell.yaml`, sat next to the source file.

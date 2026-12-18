@@ -43,4 +43,4 @@ A folder of audio files, one YAML sidecar per drycell.
 - region: `id, type, start, length, category, channel, scene, label, disabled` (unknown custom keys kept last)
 - effect unit: target (`category` or `channel`), then `filter, delay, reverb`
 
-Annotated example: [schema-example.yaml](./schema-example.yaml) · rationale: [../DESIGN.md](../DESIGN.md)
+Annotated example: [schema-example.yaml](./schema-example.yaml)

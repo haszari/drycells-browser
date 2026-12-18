@@ -2,8 +2,6 @@
 
 Product intent, domain model and design rationale for the app.
 
-[USAGE](./USAGE.md) · [data format](./docs/data-format.md) · [schema example](./docs/schema-example.yaml) · [architecture](./docs/architecture.md) · [decisions](./docs/decisions.md) · [TODO](./TODO.md)
-
 ## What it is
 
 A local browser tool for browsing, playing and annotating drycells. A drycell is one rendered audio file per song with all its parts laid out in sequence:
@@ -74,7 +72,7 @@ Play plays the enabled loops for the selected scenes, in sync (lit while playing
 ## Data and metadata
 
 - The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
-- Lenient import, canonical export. Field list, key order and collapse rules live in [data-format](./docs/data-format.md).
+- Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
 - Categories today: drums, bass, lead, chords, sfx, hit, sample.
 - Regions are flat in file order today. Hierarchy and drag-drop channel grouping are open (TODO triage).
 - Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
@@ -83,14 +81,14 @@ Play plays the enabled loops for the selected scenes, in sync (lit while playing
 
 Deterministic DSP, no ML. Parts always have silence gaps: energy-gap detection finds candidate boundaries and a bar-grid snap aligns loops to the tempo. Detect regions continues from the end of the last region and appends results disabled; nothing is auto-written, so regions are reviewed and edited before Save.
 
-Algorithm detail is in [architecture](./docs/architecture.md); how to run it is in [USAGE](./USAGE.md).
+Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 
 ## UI principles
 
 - Lean, data and content first, icons, minimal copy. No filler prose, empty-state messages or status text.
 - Edit is a mode: the Edit button is lit while editing (`/edit` route), with the same layout as view plus edit affordances.
 - Direct manipulation: waveform regions are clickable; the edit table edits region fields (timeline drag pending).
-- Per-page actions are documented in [USAGE](./USAGE.md).
+- Per-page actions: see USAGE.md.
 
 ### Theme
 

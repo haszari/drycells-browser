@@ -21,8 +21,8 @@ Working rules for agents working in this codebase. Product and design context: `
 
 ## Design constraints
 
-- UI principles and theme rules are defined in [DESIGN: UI principles](DESIGN.md#ui-principles). Follow them; do not restate or reinvent them in code.
-- Schema naming (category, channel, group, scene, effect unit) is defined in [DESIGN: Vocabulary](DESIGN.md#vocabulary).
+- UI principles and theme rules are defined in DESIGN.md (UI principles, Theme). Follow them; do not restate or reinvent them in code.
+- Schema naming (category, channel, group, scene, effect unit) is defined in DESIGN.md (Vocabulary).
 - Filled icons preferred over outlines (parked in TODO).
 - CSS: use cascade and shared tokens; no inline style hardcoding; appropriate units (`rem` for shared cross-font-size measures, `em` for text-relative).
 
