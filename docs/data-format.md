@@ -19,13 +19,16 @@ Built-in defaults live in `src/api/src/config/drycells.config.yml`. A `drycells.
 
 ```yaml
 colours:
-  orange: '#e07820'
-  blue: '#3268cc'
-  red: '#d43434'
-  green: '#3c9e42'
-  purple: '#8b3fae'
-  cyan: '#2ba0a0'
-  yellow: '#c9a72a'
+  red: '#cc3143'
+  orange: '#dc7400'
+  yellow: '#e6c043'
+  lime: '#6f9f00'
+  green: '#008a61'
+  cyan: '#42bfc6'
+  blue: '#068fc8'
+  indigo: '#5165e2'
+  purple: '#a65fdc'
+  pink: '#de75b5'
 
 categories:
   drums: orange
