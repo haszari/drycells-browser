@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
-import { Pencil, Save } from 'lucide-react';
+import { Pencil, Save, Star } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions } from '../audio/segment';
@@ -25,6 +25,7 @@ export default function DrycellPage() {
   const [regions, setRegions] = useState<Region[]>([]);
   const [effects, setEffects] = useState<Drycell['effects']>([]);
   const [tags, setTags] = useState<string[]>([]);
+  const [rating, setRating] = useState(0);
   const [selectedScenes, setSelectedScenes] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -53,6 +54,7 @@ export default function DrycellPage() {
       setRegions(data.regions.map((r) => ({ ...r })));
       setEffects(structuredClone(data.effects));
       setTags(data.drycell.tags ?? []);
+      setRating(data.drycell.rating ?? 0);
       setDirty(false);
       setInitialized(true);
     } else if (!editMode) {
@@ -121,7 +123,7 @@ export default function DrycellPage() {
     try {
       await saveDrycell(id, {
         ...drycell,
-        drycell: { ...drycell.drycell, tags },
+        drycell: { ...drycell.drycell, tags, rating },
         regions,
         effects,
       });
@@ -171,6 +173,26 @@ export default function DrycellPage() {
         <span className="Drycell-sub">
           {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
         </span>
+        {editMode && (
+          <span className="Drycell-rating" aria-label="rating">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="RatingStar"
+                aria-label={`${n} stars`}
+                aria-pressed={n === rating}
+                title={`${n} stars`}
+                onClick={() => {
+                  setRating(n === rating ? 0 : n);
+                  setDirty(true);
+                }}
+              >
+                <Star size={14} fill={n <= rating ? 'currentColor' : 'none'} />
+              </button>
+            ))}
+          </span>
+        )}
         {editMode && (
           <span className="Drycell-actions">
             <Button size="xs" variant="subtle" onClick={done}>

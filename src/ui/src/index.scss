@@ -214,6 +214,33 @@ th.IndexCol--center {
   font-weight: 700;
 }
 
+.Drycell-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  align-self: center;
+}
+
+.RatingStar {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  padding: 0.1em;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.RatingStar:hover {
+  background: var(--surface);
+}
+
+.RatingStar:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .Drycell-actions {
   margin-left: auto;
   display: flex;
