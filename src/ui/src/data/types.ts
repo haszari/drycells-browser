@@ -70,5 +70,10 @@ export interface DrycellIndexItem {
 
 export interface CategoryConfig {
   colours: Record<string, string>;
-  categories: { name: string; color: string }[];
+  categories: { name: string; colour: string; color: string }[];
+}
+
+export interface CategoryConfigInput {
+  colours: Record<string, string>;
+  categories: { name: string; colour: string }[];
 }

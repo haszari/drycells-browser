@@ -24,7 +24,7 @@ Key UI files:
 - `src/ui/src/audio/engine.ts`: `DrycellDeck`, scene helpers, `mapKnob`, `decodeBuffer`, `computePeaks`
 - `src/ui/src/audio/segment.ts`: `detectRegions`, `draftRegions`
 - `src/ui/src/components/`: `Deck`, `Knob`, `RegionEditor`, `FxEditor`
-- `src/ui/src/pages/`: `IndexPage`, `DrycellPage`
+- `src/ui/src/pages/`: `IndexPage`, `DrycellPage`, `ConfigPage`
 - `src/ui/src/data/`: type mirror, fetch client, react-query client
 - `src/ui/src/index.scss` (tokens and global flat theme), `src/ui/src/styles/theme.ts` (Mantine theme)
 
@@ -49,6 +49,7 @@ Key API files:
 
 - `GET /api/health`: `{ ok, dir }`
 - `GET /api/config`: `{ colours, categories }` read fresh from `drycells.config.yml` with built-in defaults
+- `PUT /api/config`: writes the user `drycells.config.yml` (colours table + ordered category → colour name)
 - `GET /api/drycells`: index items `{ id, title, bpm, key, tags, hasSidecar }`
 - `GET /api/drycells/:id`: canonical drycell object
 - `PUT /api/drycells/:id`: body is a drycell; writes the canonical sidecar
@@ -93,7 +94,7 @@ Key API files:
 
 ## UI
 
-- Routes (`ApiApp`): `/` index table; `/drycells/:id` song page; `/drycells/:id/edit` edit mode (`DrycellPage` checks `location.pathname`).
+- Routes (`ApiApp`): `/` index table; `/drycells/:id` song page; `/drycells/:id/edit` edit mode (`DrycellPage` checks `location.pathname`); `/config` category config page (`ConfigPage`).
 - IndexPage: table with title, tempo, key, tags; row click navigates (react-query key `['drycells']`).
 - DrycellPage: react-query key `['drycell', id]`; seeds local `regions` and `effects` state on entering edit; `liveDrycell` overlays edits onto the deck; Save PUTs and invalidates; the Edit button leaves edit mode and prompts to discard when dirty. Play state is `'all' | regionId | null`; clicking the playing region toggles it off.
 - Deck: canvas waveform with gaps muted and peaks coloured per region category (disabled regions pale grey); bar gridlines; region overlay buttons (click plays or toggles, label bottom-left, speaker icon when playing); Play button (lit when playing); segmented scene pill radios per derived scope inline with Play, outer-corner rounding only, labels only when multiple scopes; perform knobs. Waveform region click solos only in edit mode. Decoding happens on load; draws after mount and on resize; edits apply live through an effect on `drycell`.

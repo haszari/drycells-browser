@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchIndex } from '../data/client';
+import { usePageTitle } from '../data/usePageTitle';
 
 export default function IndexPage() {
   const navigate = useNavigate();
@@ -8,6 +9,7 @@ export default function IndexPage() {
     queryKey: ['drycells'],
     queryFn: fetchIndex,
   });
+  usePageTitle('Drycells');
 
   if (isLoading) return <p>Loading…</p>;
   if (isError || !data) return <p>Failed to load drycells.</p>;

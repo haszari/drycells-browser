@@ -1,21 +1,36 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { House, Settings } from 'lucide-react';
 import IndexPage from '../pages/IndexPage';
 import DrycellPage from '../pages/DrycellPage';
+import ConfigPage from '../pages/ConfigPage';
 
 export default function ApiApp() {
   return (
     <BrowserRouter>
       <div className="App">
-        <header className="App-header">
-          <Link className="App-title" to="/">
-            Drycells
-          </Link>
-        </header>
         <Routes>
           <Route path="/" element={<IndexPage />} />
           <Route path="/drycells/:id" element={<DrycellPage />} />
           <Route path="/drycells/:id/edit" element={<DrycellPage />} />
+          <Route path="/config" element={<ConfigPage />} />
         </Routes>
+        <nav className="App-nav">
+          <NavLink
+            to="/"
+            end
+            aria-label="Home"
+            className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
+          >
+            <House size={16} />
+          </NavLink>
+          <NavLink
+            to="/config"
+            aria-label="Config"
+            className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
+          >
+            <Settings size={16} />
+          </NavLink>
+        </nav>
       </div>
     </BrowserRouter>
   );

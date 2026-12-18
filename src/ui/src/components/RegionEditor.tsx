@@ -1,5 +1,5 @@
 import { ActionIcon, Autocomplete, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Power, Save, Sparkles, Square, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Power, Sparkles, Square, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, Region, RegionType } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
 
@@ -7,11 +7,8 @@ interface Props {
   categoryConfig: CategoryConfig;
   regions: Region[];
   onChange: (regions: Region[]) => void;
-  onSave: () => void;
   onGuessRemaining: () => void;
-  saving: boolean;
   drafting: boolean;
-  dirty: boolean;
   playing: 'all' | string | null;
   onPlayRegion: (r: Region) => void;
 }
@@ -20,11 +17,8 @@ export default function RegionEditor({
   categoryConfig,
   regions,
   onChange,
-  onSave,
   onGuessRemaining,
-  saving,
   drafting,
-  dirty,
   playing,
   onPlayRegion,
 }: Props) {
@@ -63,10 +57,6 @@ export default function RegionEditor({
         <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addRegion}>
           Add region
         </Button>
-        <Button size="xs" variant="filled" leftSection={<Save size={14} />} onClick={onSave} loading={saving}>
-          Save
-        </Button>
-        {dirty && <span className="Drycell-sub">unsaved</span>}
       </Group>
 
       {regions.length > 0 && (

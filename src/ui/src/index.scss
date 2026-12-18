@@ -79,18 +79,37 @@ a {
 
 .App {
   width: 100%;
-  padding: 1.5em 1.5em 3em;
+  padding: 3.5em 1.5em 3em;
 }
 
-.App-header {
-  margin-bottom: 2em;
+.App-nav {
+  position: fixed;
+  top: 1em;
+  right: 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
 }
 
-.App-title {
-  font-size: 1.4em;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+.App-nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35em;
+  border-radius: 4px;
+  color: var(--ink);
+
+  &:hover {
+    background: var(--surface);
+  }
 }
+
+.App-nav-link--active,
+.App-nav-link--active:hover {
+  background: var(--accent);
+  color: var(--surface);
+}
+
 
 // ---- table (flat: no borders) ----
 
@@ -142,6 +161,13 @@ tbody tr:hover {
 .Drycell-title {
   font-size: 1.8em;
   font-weight: 700;
+}
+
+.Drycell-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
 }
 
 audio {
@@ -317,7 +343,7 @@ audio {
 // ---- region editor ----
 
 .RegionEditor {
-  margin-top: 0.5em;
+  margin-top: 2.5em;
   // shared tokens (root-relative: heading text is 0.7em, input text is xs — em would resolve differently for each)
   --re-inset: 0.375rem;
   --re-stepper: 1.125rem; // ActionIcon xs
@@ -395,6 +421,92 @@ audio {
   line-height: 0;
 }
 
+
+// ---- config editor ----
+
+.ConfigEditor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+  margin-bottom: 0.75em;
+}
+
+.ColourBox {
+  width: 100%;
+  border-radius: 4px;
+  padding: 0.5em 0.7em 0.7em;
+  margin-bottom: 0.75em;
+  color: var(--ink);
+}
+
+.ColourBox--over {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ColourBox-name {
+  font-size: 0.7em;
+  font-weight: 600;
+  margin-bottom: 0.35em;
+}
+
+.ColourBox-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  min-height: 1.6em;
+}
+
+.ConfigLoose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  min-height: 1.8em;
+  margin-bottom: 0.75em;
+}
+
+.ConfigLoose--over {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.CategoryPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 0.1em 0.2em 0.1em 0.4em;
+  cursor: grab;
+}
+
+.CategoryPill:active {
+  cursor: grabbing;
+}
+
+.CategoryPill-input {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8em;
+  font-weight: 600;
+  padding: 0;
+  field-sizing: content;
+  min-width: 3em;
+  outline: none;
+}
+
+.CategoryPill-input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.Drycell-edit-btn {
+  align-self: center;
+}
 
 // ---- fx editor ----
 

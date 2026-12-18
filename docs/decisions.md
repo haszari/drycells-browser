@@ -171,4 +171,5 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Read fresh per request via `GET /api/config`, so browser reload picks up edits; missing file falls back to built-in defaults.
 - All configured categories are available in UI selects in config order; default new region/effect category is first configured.
 - Unknown categories found in sidecars stay valid at runtime, appended to options, and use a UI fallback colour as a fix hint (no fallback entry in config).
+- `/config` page edits categories and colour assignments and saves the user `drycells.config.yml` via `PUT /api/config`; starts from built-in defaults when no user file exists.
 - Category referencing an unknown colour name uses the UI fallback.

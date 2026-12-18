@@ -11,7 +11,7 @@
 - Play plays the enabled loops for the selected scenes, in sync. Click again to stop.
 - Scene tag pills switch each derived scope; scopes combine independently; a left label appears when there is more than one scope.
 - Turn perform knobs while playing.
-- Edit switches to the edit page (lit while editing).
+- Pencil icon next to the title enters edit mode (lit while editing).
 
 ## Edit page
 
@@ -22,7 +22,12 @@
 - Disable a region: skipped by Play, still auditionable.
 - Start: nudge one bar back or forward, or type a beat value.
 - Length: double/half stepper, or type a beat value.
-- Save: writes the sidecar YAML. Leaving with unsaved changes asks to discard.
+- Save: top right, writes the sidecar YAML; Cancel left of Save abandons edits (confirms when dirty).
 - Effects: add an effect unit, pick its target category, enable filter, delay or reverb, set params with the knobs.
 
 Data format: [docs/data-format.md](./docs/data-format.md)
+
+## Config
+
+- Colour boxes give each colour a drop zone; category pills are dragged between boxes or the loose area below; Add category sits below; Save top right.
+- Save writes `drycells.config.yml` in the drycells folder; starts from built-in defaults when no user file exists.

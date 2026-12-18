@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
-import { Pencil } from 'lucide-react';
+import { Pencil, Save } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
+import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions } from '../audio/segment';
 import { defaultSelection, type DrycellDeck } from '../audio/engine';
 import Deck from '../components/Deck';
@@ -38,6 +39,11 @@ export default function DrycellPage() {
     queryKey: ['config'],
     queryFn: fetchConfig,
   });
+  usePageTitle(
+    data
+      ? `${data.drycell.title}${editMode ? ' · edit' : ''} · Drycells`
+      : 'Drycells'
+  );
 
   // seed edit state when entering edit mode (once), reset when leaving
   useEffect(() => {
@@ -143,21 +149,35 @@ export default function DrycellPage() {
     <div>
       <div className="Drycell-meta">
         <span className="Drycell-title">{meta.title}</span>
+        <Button
+          size="xs"
+          variant="subtle"
+          className="StateToggle Drycell-edit-btn"
+          aria-pressed={editMode}
+          aria-label="Edit"
+          onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
+        >
+          <Pencil size={14} />
+        </Button>
         <span className="Drycell-sub">
           {meta.bpm ?? '—'} bpm · {meta.key ?? '—'}
         </span>
-        <span style={{ marginLeft: 'auto' }}>
-          <Button
-            size="xs"
-            variant="subtle"
-            className="StateToggle"
-            aria-pressed={editMode}
-            leftSection={<Pencil size={14} />}
-            onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
-          >
-            Edit
-          </Button>
-        </span>
+        {editMode && (
+          <span className="Drycell-actions">
+            <Button size="xs" variant="subtle" onClick={done}>
+              Cancel
+            </Button>
+            <Button
+              size="xs"
+              variant="filled"
+              leftSection={<Save size={14} />}
+              onClick={save}
+              loading={saving}
+            >
+              Save
+            </Button>
+          </span>
+        )}
       </div>
 
       <Deck
@@ -182,11 +202,8 @@ export default function DrycellPage() {
               setRegions(rs);
               setDirty(true);
             }}
-            onSave={save}
             onGuessRemaining={guessRemaining}
-            saving={saving}
             drafting={drafting}
-            dirty={dirty}
             playing={playing}
             onPlayRegion={playRegion}
           />
@@ -209,7 +226,7 @@ export default function DrycellPage() {
         centered
         size="sm"
       >
-        <p className="Drycell-sub">You have unsaved region edits.</p>
+        <p className="Drycell-sub">You have unsaved edits.</p>
         <div className="Modal-actions">
           <Button
             size="xs"

@@ -15,7 +15,7 @@ A folder of audio files, one YAML sidecar per drycell.
 
 `colours` is the theme colour table (name → hex); today it holds category colours, and `categories` maps category names to a name in that table.
 
-Built-in defaults live in `src/api/src/config/drycells.config.yml`. A `drycells.config.yml` in `DRYCELLS_DIR` replaces the defaults entirely; without it the built-in file is used.
+Built-in defaults live in `src/api/src/config/drycells.config.yml`. A `drycells.config.yml` in `DRYCELLS_DIR` replaces the defaults entirely; without it the built-in file is used. The `/config` page edits categories and their colour names and writes that user file via `PUT /api/config`.
 
 ```yaml
 colours:

@@ -58,7 +58,7 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 - Tables: no borders; muted lowercase heading row; row hover `--surface`; clickable rows cursor pointer; numeric columns right-aligned tabular; compact padding.
 - Region grid: row background is the category colour; disabled rows pale grey; tokens above; headings aligned to content; `length` stepper on the right of the number.
 - Effect units: full-width flat boxes in the target category colour; target picker is one searchable select grouped by category and channel; enable/disable is a power toggle per kind; params are knobs; canonical kind order filter, delay, reverb.
-- Modals: flat `--surface` background, no shadow; actions right-aligned.
+- Modals: flat `--surface` background, no shadow; actions right-aligned; used to confirm destructive or abandoning actions (delete category, discard edits).
 - Focus: `:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }` (photos pattern); do not rely on browser default ring.
 
 ## Tags, pills and buttons
