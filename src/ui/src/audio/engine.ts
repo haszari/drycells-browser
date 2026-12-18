@@ -351,7 +351,7 @@ export class DrycellDeck {
         current = sum;
         live[kind] = { params: { mix: wet.gain }, convolver, reverbDecay: decay, reverbSize: size };
       } else if (kind === 'delay') {
-        const delay = this.ctx.createDelay(5);
+        const delay = this.ctx.createDelay(20); // covers up to 4 bars (16 beats) at slow tempos
         delay.delayTime.value =
           (typeof p.timeBeats === 'number' ? p.timeBeats : 0.5) * (60 / bpm);
         const fb = this.ctx.createGain();

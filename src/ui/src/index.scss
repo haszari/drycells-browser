@@ -534,6 +534,10 @@ audio {
   opacity: 1;
 }
 
+.Knob--readonly .Knob-caption {
+  cursor: default;
+}
+
 .Knob-input {
   border: none;
   background: transparent;
@@ -847,10 +851,6 @@ audio {
   overflow: hidden;
   min-height: 0;
   min-width: 0;
-}
-
-.FxEditor-select-label {
-  font-size: 0.72em;
 }
 
 // ---- modal (flat) ----

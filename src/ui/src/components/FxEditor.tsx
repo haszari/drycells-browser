@@ -2,23 +2,31 @@ import { ActionIcon, Button, Checkbox, Group, Select } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
-import Knob from './Knob';
+import Knob, { EnumKnob } from './Knob';
 
 // canonical order (D5): filter ⇒ delay ⇒ reverb
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 type FxKind = (typeof FX_KINDS)[number];
 
-const FILTER_MODES = ['lowpass', 'highpass', 'bandpass', 'notch', 'peaking'];
+const FILTER_MODES = [
+  { value: 'lowpass', label: 'lowpass' },
+  { value: 'highpass', label: 'highpass' },
+  { value: 'bandpass', label: 'bandpass' },
+  { value: 'notch', label: 'notch' },
+  { value: 'peaking', label: 'peak' },
+];
 
 const DELAY_TIMES = [
-  { value: '0.25', label: '1/16' },
-  { value: '0.5', label: '1/8' },
-  { value: '0.75', label: '1/8.' },
-  { value: '1', label: '1/4' },
-  { value: '1.5', label: '1/4.' },
-  { value: '2', label: '1/2' },
-  { value: '3', label: '1/2.' },
-  { value: '4', label: '1/1' },
+  { value: 0.25, label: '1/16' },
+  { value: 0.5, label: '1/8' },
+  { value: 0.75, label: '3/16' },
+  { value: 1, label: '1/4' },
+  { value: 1.5, label: '3/8' },
+  { value: 2, label: '1/2' },
+  { value: 3, label: '3/4' },
+  { value: 4, label: '1' },
+  { value: 8, label: '2/1' },
+  { value: 16, label: '4/1' },
 ];
 
 function defaultParams(kind: FxKind): FxEffect {
@@ -136,14 +144,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     if (kind === 'filter') {
       return (
         <>
-          <Select
-            size="xs"
-            data={FILTER_MODES}
-            value={(p.mode as string) ?? 'lowpass'}
-            onChange={(v) => patchFx(idx, kind, { mode: v ?? 'lowpass' })}
-            w={110}
-            aria-label="mode"
-          />
+          <EnumKnob value={(p.mode as string) ?? 'lowpass'} defaultValue="lowpass" options={FILTER_MODES} onChange={(v) => patchFx(idx, kind, { mode: v })} />
           <ParamKnob label="cutoff" unit="Hz" value={num(p.cutoff, 2000)} defaultValue={2000} min={20} max={20000} step={1} log decimals={0} onChange={(v) => patchFx(idx, kind, { cutoff: v })} />
           <ParamKnob label="q" value={num(p.q, 1)} defaultValue={1} min={0.1} max={20} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { q: v })} />
         </>
@@ -161,15 +162,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     return (
       <>
         <ParamKnob label="mix" unit="%" value={num(p.mix, 0.15)} defaultValue={0.15} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
-        <span className="FxEditor-select-label">time</span>
-        <Select
-          size="xs"
-          data={DELAY_TIMES}
-          value={String(num(p.timeBeats, 0.5))}
-          onChange={(v) => patchFx(idx, kind, { timeBeats: parseFloat(v ?? '0.5') })}
-          w={80}
-          aria-label="time"
-        />
+        <EnumKnob value={num(p.timeBeats, 0.5)} defaultValue={0.5} options={DELAY_TIMES} onChange={(v) => patchFx(idx, kind, { timeBeats: v })} />
         <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={0.95} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
       </>
     );

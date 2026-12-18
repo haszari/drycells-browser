@@ -20,6 +20,8 @@ interface KnobProps {
   unit?: string;
   log?: boolean;
   decimals?: number;
+  format?: (v: number) => string;
+  editable?: boolean;
 }
 
 const START_ANGLE = -135;
@@ -65,6 +67,8 @@ export default function Knob({
   unit,
   log = false,
   decimals = 2,
+  format,
+  editable = true,
 }: KnobProps) {
   const dragRef = useRef<{ id: number; startY: number; startNorm: number } | null>(null);
   const flashTimer = useRef<number | null>(null);
@@ -175,10 +179,10 @@ export default function Knob({
   const cy = size / 2;
   const dotR = 3.4;
   const dot = polar(cx, cy, bodyR - 3 - dotR, currentAngle);
-  const shown = value.toFixed(decimals);
+  const shown = format ? format(value) : value.toFixed(decimals);
 
   return (
-    <div className={`Knob${active ? ' Knob--active' : ''}`}>
+    <div className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'}`}>
       <div
         role="slider"
         tabIndex={0}
@@ -186,6 +190,7 @@ export default function Knob({
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={value}
+        aria-valuetext={format ? format(value) : undefined}
         className="Knob-dial"
         style={{ width: size, height: size }}
         onPointerDown={onPointerDown}
@@ -224,7 +229,7 @@ export default function Knob({
             onBlur={cancelEdit}
           />
         ) : (
-          <div className="Knob-caption" onDoubleClick={startEdit}>
+          <div className="Knob-caption" onDoubleClick={editable ? startEdit : undefined}>
             <span className="Knob-caption-label">{label}</span>
             <span className="Knob-caption-value">
               {shown}
@@ -233,5 +238,53 @@ export default function Knob({
           </div>
         ))}
     </div>
+  );
+}
+
+// Discrete knob: same look as Knob, but quantised to a fixed set of options.
+// The caption always shows the current option label (the value), never a param name.
+
+export interface KnobOption<T extends number | string = number | string> {
+  value: T;
+  label: string;
+}
+
+interface EnumKnobProps<T extends number | string> {
+  value: T;
+  onChange: (v: T) => void;
+  options: KnobOption<T>[];
+  size?: number;
+  defaultValue?: T;
+}
+
+export function EnumKnob<T extends number | string>({
+  value,
+  onChange,
+  options,
+  size,
+  defaultValue,
+}: EnumKnobProps<T>) {
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const optionLabel = options[index]?.label ?? '';
+  const defIndex =
+    defaultValue !== undefined ? Math.max(0, options.findIndex((o) => o.value === defaultValue)) : undefined;
+
+  return (
+    <Knob
+      label={optionLabel}
+      value={index}
+      min={0}
+      max={options.length - 1}
+      step={1}
+      defaultValue={defIndex}
+      size={size}
+      decimals={0}
+      editable={false}
+      format={(i) => options[Math.round(i)]?.label ?? ''}
+      onChange={(i) => {
+        const o = options[Math.round(i)];
+        if (o) onChange(o.value);
+      }}
+    />
   );
 }
