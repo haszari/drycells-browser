@@ -216,24 +216,25 @@ th.IndexCol--center {
 
 .Drycell-rating {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 1px;
-  align-self: center;
+  align-self: baseline;
 }
 
 .RatingStar {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   border: none;
   background: transparent;
   color: var(--ink);
-  padding: 0.1em;
-  border-radius: 4px;
+  padding: 0 0.1em;
+  line-height: 1;
   cursor: pointer;
+  transform: translateY(4px);
 }
 
-.RatingStar:hover {
-  background: var(--surface);
+.RatingStar--preview {
+  color: var(--muted);
 }
 
 .RatingStar:focus-visible {
@@ -358,8 +359,9 @@ audio {
   margin-left: auto;
   display: flex;
   align-items: center;
-  min-width: 10em;
-  max-width: 22em;
+  flex: 1 1 18em;
+  min-width: 14em;
+  max-width: 36em;
 }
 
 .TagField {
@@ -367,38 +369,52 @@ audio {
 }
 
 .TagField .TagField-input {
+  order: -1;
+  flex: 1 1 4em;
   border: none;
   background: transparent;
   color: var(--ink);
   font-size: 0.8em;
   padding: 0.15em 0.3em;
   min-width: 3em;
+  align-self: center;
+  line-height: 1.2;
 }
 
 .TagField-pills {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3em;
-  padding: 0.15em 0.35em;
+  gap: 0.35em;
+  padding: 0.35em 0.45em;
   background: var(--surface);
   border-radius: 3px;
-  min-height: 1.8em;
+  min-height: 2em;
 }
 
 .TagField-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
   background: var(--pale-grey);
   color: var(--ink);
   border-radius: 3px;
   font-size: 0.8em;
   font-weight: 600;
-  padding: 0.1em 0.3em 0.1em 0.45em;
+  line-height: 1.2;
+  padding: 0.15em 0.3em 0.15em 0.5em;
 }
 
 .TagField-pill button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: transparent;
   color: var(--ink);
+  padding: 0;
+  margin: 0;
+  line-height: 1;
   cursor: pointer;
 }
 

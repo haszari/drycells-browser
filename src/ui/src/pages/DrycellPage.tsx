@@ -26,6 +26,7 @@ export default function DrycellPage() {
   const [effects, setEffects] = useState<Drycell['effects']>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [selectedScenes, setSelectedScenes] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -174,23 +175,33 @@ export default function DrycellPage() {
           {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
         </span>
         {editMode && (
-          <span className="Drycell-rating" aria-label="rating">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="RatingStar"
-                aria-label={`${n} stars`}
-                aria-pressed={n === rating}
-                title={`${n} stars`}
-                onClick={() => {
-                  setRating(n === rating ? 0 : n);
-                  setDirty(true);
-                }}
-              >
-                <Star size={14} fill={n <= rating ? 'currentColor' : 'none'} />
-              </button>
-            ))}
+          <span
+            className="Drycell-rating"
+            aria-label="rating"
+            onMouseLeave={() => setHoverRating(null)}
+          >
+            {[1, 2, 3, 4, 5].map((n) => {
+              const shown = hoverRating ?? rating;
+              const filled = n <= shown;
+              const preview = hoverRating !== null && n > rating && n <= hoverRating;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  className={`RatingStar${preview ? ' RatingStar--preview' : ''}`}
+                  aria-label={`${n} stars`}
+                  aria-pressed={n === rating}
+                  title={`${n} stars`}
+                  onMouseEnter={() => setHoverRating(n)}
+                  onClick={() => {
+                    setRating(n === rating ? 0 : n);
+                    setDirty(true);
+                  }}
+                >
+                  <Star size={14} fill={filled ? 'currentColor' : 'none'} />
+                </button>
+              );
+            })}
           </span>
         )}
         {editMode && (
