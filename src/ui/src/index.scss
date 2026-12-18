@@ -190,6 +190,29 @@ audio {
   }
 }
 
+.Deck-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-top: 1em;
+}
+
+.Deck-scene-tag {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.15em 0.55em;
+  cursor: pointer;
+}
+
+.Deck-scene-tag--active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
 .Deck-perform {
   display: flex;
   flex-wrap: wrap;
@@ -272,7 +295,7 @@ audio {
 .RegionEditor-row,
 .RegionEditor-head {
   display: grid;
-  grid-template-columns: 28px 28px 70px 72px 80px 70px 84px 76px 70px minmax(80px, 1fr) 28px;
+  grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 70px minmax(80px, 1fr) 28px;
   gap: 0.4em;
   align-items: center;
   padding: 0.2em 0.5em;

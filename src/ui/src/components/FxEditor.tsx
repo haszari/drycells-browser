@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Group, Select } from '@mantine/core';
 import { Plus, Power, Trash2 } from 'lucide-react';
-import type { CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
+import type { CategoryName, EffectUnit, FxEffect } from '../data/types';
 import { CATEGORY_COLORS } from './Deck';
 import Knob from './Knob';
 
@@ -77,12 +77,11 @@ function ParamKnob({
 }
 
 interface Props {
-  regions: Region[];
   effects: EffectUnit[];
   onChange: (effects: EffectUnit[]) => void;
 }
 
-export default function FxEditor({ regions, effects, onChange }: Props) {
+export default function FxEditor({ effects, onChange }: Props) {
   function addUnit() {
     onChange([...effects, { category: 'drums' }]);
   }
@@ -112,30 +111,19 @@ export default function FxEditor({ regions, effects, onChange }: Props) {
   }
 
   function colorFor(u: EffectUnit): string {
-    if (u.category) return CATEGORY_COLORS[u.category];
-    const r = regions.find((rr) => rr.channel === u.channel);
-    return r?.category ? CATEGORY_COLORS[r.category] : 'var(--muted)';
+    return u.category ? CATEGORY_COLORS[u.category] : 'var(--muted)';
   }
 
-  const channelNames = [...new Set(regions.map((r) => r.channel).filter((c): c is string => !!c))];
-  const targetData = [
-    { group: 'category', items: CATEGORIES.map((i) => ({ value: `category:${i}`, label: i })) },
-    { group: 'channel', items: channelNames.map((c) => ({ value: `channel:${c}`, label: c })) },
-  ];
+  const targetData = CATEGORIES.map((i) => ({ value: `category:${i}`, label: i }));
 
   function targetValue(u: EffectUnit): string | null {
-    if (u.category) return `category:${u.category}`;
-    if (u.channel) return `channel:${u.channel}`;
-    return null;
+    return u.category ? `category:${u.category}` : null;
   }
 
   function changeTarget(idx: number, v: string | null) {
     if (!v) return;
-    const ci = v.indexOf(':');
-    const scope = v.slice(0, ci);
-    const name = v.slice(ci + 1);
-    if (scope === 'category') patchUnit(idx, { category: name as CategoryName, channel: undefined });
-    else patchUnit(idx, { channel: name, category: undefined });
+    const name = v.slice(v.indexOf(':') + 1);
+    patchUnit(idx, { category: name as CategoryName });
   }
 
   function effectFields(idx: number, kind: FxKind, p: FxEffect) {

@@ -47,7 +47,7 @@ export default function DrycellPage() {
     }
   }, [editMode, data, initialized]);
 
-  // default scene selection: first scene per group; keep user's picks for existing groups
+  // default scene selection: first scene per scope; keep user's picks for existing scopes
   useEffect(() => {
     if (data) {
       setSelectedScenes((prev) => ({ ...defaultSelection(data), ...prev }));
@@ -89,8 +89,8 @@ export default function DrycellPage() {
     }
   }
 
-  function onSceneChange(group: string, scene: string) {
-    const next = { ...selectedScenes, [group]: scene };
+  function onSceneChange(scopeKey: string, scene: string) {
+    const next = { ...selectedScenes, [scopeKey]: scene };
     setSelectedScenes(next);
     const deck = deckRef.current;
     if (deck && playing) {
@@ -182,7 +182,6 @@ export default function DrycellPage() {
             onPlayRegion={playRegion}
           />
           <FxEditor
-            regions={regions}
             effects={effects}
             onChange={(es) => {
               setEffects(es);

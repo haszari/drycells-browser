@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIO_EXT, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
-import type { CategoryName, Channel, Drycell, DrycellMeta, EffectUnit, Region } from '../types';
+import type { CategoryName, Drycell, DrycellMeta, EffectUnit, Region } from '../types';
 
 export const SIDECAR_SUFFIX = '.drycell.yaml';
 
@@ -101,7 +101,6 @@ const EMPTY: Drycell = {
     tags: [],
     firstBeatSec: 0,
   },
-  channels: {},
   effects: [],
   regions: [],
   perform: [],
@@ -112,33 +111,23 @@ function asRecord(v: unknown): Record<string, any> {
 }
 
 // Rebuild in canonical key order with defaults. Lenient on input.
-// Export/collapse: omit region.channel iff == id; drop empty channels/units.
+// Removed/legacy keys (`channel`, `channels`) are ignored on import and dropped on export.
 export function canonicalize(raw: unknown): Drycell {
   const r = asRecord(raw);
   const meta = asRecord(r.drycell);
   const metaTitle = typeof meta.title === 'string' ? meta.title : '';
 
-  // lane metadata (group only)
-  const channels: Drycell['channels'] = {};
-  const rawChannels = asRecord(r.channels);
-  for (const [name, ch] of Object.entries(rawChannels)) {
-    const chRec = asRecord(ch);
-    if (typeof chRec.group !== 'string') continue; // drop group-less
-    channels[name] = { group: chRec.group };
-  }
-
-  // independent effect units (flattened: effect kinds are direct keys)
+  // independent effect units (flattened: effect kinds are direct keys; target is category)
   const effects: EffectUnit[] = [];
   const rawEffects = Array.isArray(r.effects) ? r.effects : [];
   const KIND_KEYS = ['filter', 'delay', 'reverb'];
   for (const e of rawEffects) {
     const eRec = asRecord(e);
     const unit: EffectUnit = {};
-    // exactly one target; category wins if both present (lenient); accept legacy 'instrument'
+    // target must be a category; accept legacy 'instrument'; channel targets dropped
     const cat = typeof eRec.category === 'string' ? eRec.category : typeof eRec.instrument === 'string' ? eRec.instrument : null;
-    if (cat) unit.category = cat as CategoryName;
-    else if (typeof eRec.channel === 'string') unit.channel = eRec.channel;
-    else continue; // no target — drop
+    if (!cat) continue;
+    unit.category = cat as CategoryName;
     for (const kind of KIND_KEYS) {
       const p = asRecord(eRec[kind]);
       if (Object.keys(p).length > 0) (unit as Record<string, unknown>)[kind] = p;
@@ -149,22 +138,20 @@ export function canonicalize(raw: unknown): Drycell {
 
   // canonical region key order: required/standard first, optional/custom later.
   // Unknown (custom) keys are preserved, after the known ones.
-  const REGION_ORDER = ['id', 'type', 'start', 'length', 'category', 'channel', 'scene', 'label', 'disabled'];
+  const REGION_ORDER = ['id', 'type', 'start', 'length', 'category', 'scene', 'label', 'disabled'];
   const rawRegions = Array.isArray(r.regions) ? r.regions : [];
   const regions: Region[] = rawRegions.map((rr) => {
     const rec = asRecord(rr);
-    // legacy `instrument` → `category`
+    // legacy `instrument` → `category`; removed `channel` ignored
     if (rec.category === undefined && typeof rec.instrument === 'string') rec.category = rec.instrument;
     delete rec.instrument;
+    delete rec.channel;
     const out: Record<string, unknown> = {};
     for (const k of REGION_ORDER) {
       if (rec[k] !== undefined) out[k] = rec[k];
     }
     for (const [k, v] of Object.entries(rec)) {
       if (!REGION_ORDER.includes(k)) out[k] = v; // custom fields last
-    }
-    if (typeof out.channel === 'string' && out.channel === out.id) {
-      delete out.channel; // collapse: loop is its own channel
     }
     return out as unknown as Region;
   });
@@ -181,7 +168,6 @@ export function canonicalize(raw: unknown): Drycell {
       firstBeatSec: typeof meta.firstBeatSec === 'number' ? meta.firstBeatSec : 0,
       tags: Array.isArray(meta.tags) ? meta.tags.filter((t: unknown) => typeof t === 'string') : [],
     },
-    channels,
     effects,
     regions,
     perform,

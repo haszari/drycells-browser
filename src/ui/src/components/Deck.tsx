@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
-import { Button, Group, Text } from '@mantine/core';
+import { Button, Group } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
-import { DrycellDeck, sceneGroups } from '../audio/engine';
+import { DrycellDeck, sceneScopes, sceneSelection } from '../audio/engine';
 import { audioUrl } from '../data/client';
 import type { CategoryName, Drycell, Region } from '../data/types';
 import Knob from './Knob';
@@ -33,7 +33,7 @@ interface DeckProps {
   selectedScenes: Record<string, string>;
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
-  onSceneChange: (group: string, scene: string) => void;
+  onSceneChange: (scopeKey: string, scene: string) => void;
 }
 
 export default function Deck({
@@ -240,25 +240,27 @@ export default function Deck({
         </Button>
       </Group>
 
-      {sceneGroups(drycell).map((g) => (
-        <Group key={g.group} gap="xs" mt="sm">
-          {g.group !== 'default' && (
-            <Text size="xs">
-              {g.group}
-            </Text>
-          )}
-          {g.scenes.map((s) => (
-            <Button
-              key={s}
-              size="xs"
-              variant={selectedScenes[g.group] === s ? 'filled' : 'subtle'}
-              onClick={() => onSceneChange(g.group, s)}
-            >
-              {s}
-            </Button>
-          ))}
-        </Group>
-      ))}
+      {sceneScopes(drycell).map((scope) => {
+        const selected = sceneSelection(drycell, selectedScenes)[scope.key];
+        return (
+          <div key={scope.key} className="Deck-scenes">
+            {scope.scenes.map((s) => {
+              const active = selected === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => onSceneChange(scope.key, s)}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
 
       {drycell.perform.length > 0 && (
         <div className="Deck-perform">

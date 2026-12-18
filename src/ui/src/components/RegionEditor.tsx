@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
+import { ActionIcon, Autocomplete, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Power, Save, Sparkles, Square, Trash2 } from 'lucide-react';
 import type { CategoryName, Region, RegionType } from '../data/types';
 import { CATEGORY_COLORS } from './Deck';
@@ -44,6 +44,8 @@ export default function RegionEditor({
     onChange(regions.filter((_, j) => j !== i));
   }
 
+  const sceneSuggestions = [...new Set(regions.map((r) => r.scene).filter((s): s is string => !!s))];
+
   return (
     <div className="RegionEditor">
       <Group gap="xs" mb="sm">
@@ -66,7 +68,6 @@ export default function RegionEditor({
           <span className="RegionEditor-th">id</span>
           <span className="RegionEditor-th RegionEditor-th--right">type</span>
           <span className="RegionEditor-th RegionEditor-th--right">category</span>
-          <span className="RegionEditor-th">channel</span>
           <span className="RegionEditor-th RegionEditor-th--center">start</span>
           <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
           <span className="RegionEditor-th">scene</span>
@@ -105,7 +106,6 @@ export default function RegionEditor({
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
           />
           <Select size="xs" aria-label="category" data={CATEGORIES} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} />
-          <TextInput size="xs" aria-label="channel" value={r.channel ?? ''} onChange={(e) => patch(i, { channel: e.target.value || undefined })} />
 
           <div className="RegionEditor-group RegionEditor-group--start">
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">
@@ -143,7 +143,7 @@ export default function RegionEditor({
             </div>
           </div>
 
-          <TextInput size="xs" aria-label="scene" value={r.scene ?? ''} onChange={(e) => patch(i, { scene: e.target.value || undefined })} />
+          <Autocomplete size="xs" aria-label="scene" data={sceneSuggestions} value={r.scene ?? ''} onChange={(v) => patch(i, { scene: v || undefined })} />
           <TextInput size="xs" aria-label="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} />
           <ActionIcon size="sm" variant="transparent" onClick={() => removeRegion(i)}>
             <Trash2 size={14} />
