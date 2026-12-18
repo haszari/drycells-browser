@@ -10,10 +10,8 @@ type FxKind = (typeof FX_KINDS)[number];
 
 const FILTER_MODES = [
   { value: 'lowpass', label: 'lowpass' },
-  { value: 'highpass', label: 'highpass' },
   { value: 'bandpass', label: 'bandpass' },
-  { value: 'notch', label: 'notch' },
-  { value: 'peaking', label: 'peak' },
+  { value: 'highpass', label: 'highpass' },
 ];
 
 const DELAY_TIMES = [
