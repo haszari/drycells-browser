@@ -5,13 +5,13 @@ import { Button, Modal } from '@mantine/core';
 import { Pencil, Save, Star } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
-import { draftRegions } from '../audio/segment';
+import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
 import { defaultSelection, type DrycellDeck } from '../audio/engine';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
 import TagField from '../components/TagField';
-import type { Drycell, Region } from '../data/types';
+import type { CategoryName, Drycell, Region } from '../data/types';
 
 export default function DrycellPage() {
   const { id = '' } = useParams();
@@ -31,6 +31,7 @@ export default function DrycellPage() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [drafting, setDrafting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [playing, setPlaying] = useState<'all' | string | null>(null);
   const deckRef = useRef<DrycellDeck | null>(null);
@@ -157,6 +158,32 @@ export default function DrycellPage() {
     }
   }
 
+  async function addRegion() {
+    setAdding(true);
+    try {
+      const last = regions[regions.length - 1];
+      const lastEnd = regions.reduce((m, r) => Math.max(m, r.start + r.length), 0);
+      const fromSec = firstBeatSec + lastEnd * (60 / bpm);
+      const onset = await nextOnsetBeat(audioUrl(id), bpm, firstBeatSec, fromSec);
+      const start = snapToBar(onset ?? lastEnd);
+      setRegions([
+        ...regions,
+        {
+          id: `r${regions.length + 1}`,
+          type: 'loop',
+          category: last?.category ?? (categoryConfig?.categories[0]?.name as CategoryName | undefined),
+          start,
+          length: last?.length ?? 16,
+        },
+      ]);
+      setDirty(true);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setAdding(false);
+    }
+  }
+
   return (
     <div>
       <div className="Drycell-meta">
@@ -258,6 +285,8 @@ export default function DrycellPage() {
             }}
             onGuessRemaining={guessRemaining}
             drafting={drafting}
+            onAddRegion={addRegion}
+            adding={adding}
             playing={playing}
             onPlayRegion={playRegion}
           />

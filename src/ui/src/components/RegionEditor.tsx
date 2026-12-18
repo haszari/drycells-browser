@@ -9,6 +9,8 @@ interface Props {
   onChange: (regions: Region[]) => void;
   onGuessRemaining: () => void;
   drafting: boolean;
+  onAddRegion: () => void;
+  adding: boolean;
   playing: 'all' | string | null;
   onPlayRegion: (r: Region) => void;
 }
@@ -19,26 +21,13 @@ export default function RegionEditor({
   onChange,
   onGuessRemaining,
   drafting,
+  onAddRegion,
+  adding,
   playing,
   onPlayRegion,
 }: Props) {
   function patch(i: number, p: Partial<Region>) {
     onChange(regions.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  }
-
-  function addRegion() {
-    const lastEnd = regions.reduce((m, r) => Math.max(m, r.start + r.length), 0);
-    const defaultCategory = categoryConfig.categories[0]?.name;
-    onChange([
-      ...regions,
-      {
-        id: `r${regions.length + 1}`,
-        type: 'loop',
-        category: defaultCategory as CategoryName | undefined,
-        start: lastEnd,
-        length: 16,
-      },
-    ]);
   }
 
   function removeRegion(i: number) {
@@ -54,7 +43,7 @@ export default function RegionEditor({
         <Button size="xs" variant="subtle" leftSection={<Sparkles size={14} />} onClick={onGuessRemaining} loading={drafting}>
           Detect regions
         </Button>
-        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addRegion}>
+        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>
           Add region
         </Button>
       </Group>
