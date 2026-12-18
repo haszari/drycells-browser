@@ -786,9 +786,14 @@ audio {
 .FxEditor-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5em;
   margin-bottom: 0.5em;
   color: var(--ink);
+
+  .mantine-Select-input {
+    text-align: left;
+  }
 }
 
 // filter | delay | reverb boxes side by side; wrap when there is no room
@@ -818,7 +823,6 @@ audio {
 
 .FxEditor-kind {
   font-size: 0.8em;
-  font-weight: 600;
 }
 
 // collapse/expand the knobs row (fast height transition; width hugs the name when off)
