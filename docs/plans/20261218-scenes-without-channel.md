@@ -29,8 +29,11 @@ Simplify the playback model: scenes are the only authored grouping, scopes are d
 
 ## UI
 
-- Deck: one box per scope containing radio buttons for that scope's scenes; no scope label.
-- Scene buttons are radio buttons rendered as flat lit tags: selected one lit, others plain.
+- Deck: one segmented pill per scope, inline with Play; scene segments are radio buttons, dormant `--surface` and selected `--accent` (outer-corner rounding only).
+- Scope label on the left only when there is more than one scope.
+- Play and Edit use the same on/off colouring; `--pale-grey` is for disabled only.
+- Disabled and one-shot regions contribute no scenes.
+- Solo audition of a region is edit-mode only.
 - Edit: region `scene` is a combobox of existing scene strings plus free entry; scope is not shown or editable.
 - No channel or group controls anywhere.
 
@@ -45,13 +48,18 @@ Simplify the playback model: scenes are the only authored grouping, scopes are d
 - Types (`src/api/src/types.ts`, `src/ui/src/data/types.ts`): drop `Channel`, `channels`, `Region.channel`.
 - `drycellStore.ts`: stop importing `channels`; drop `channel` on canonicalize (so save removes it); region `REGION_ORDER` without `channel`.
 - `engine.ts`: remove channel/group helpers and fallback logic; derive scopes from categories sharing scene values (transitive); `playLoops` gates on scene membership and scope selection.
-- `Deck.tsx`: replace per-group scene rows with per-scope boxes, no labels; flat lit tag radio styling in CSS.
+- `Deck.tsx`: segmented scene pills per scope inline with Play, labels only when multiple scopes; state colouring; waveform solo only when editing.
 - `RegionEditor.tsx`: remove channel column; scene combobox.
 - `FxEditor.tsx`: remove channel targets; effects target category only.
 - Update `docs/data-format.md`, `docs/schema-example.yaml`, `DESIGN.md`, `docs/architecture.md`, `docs/decisions.md`, `USAGE.md`.
-- Verify: typecheck and build in `src/api` and `src/ui`; headless check of scope derivation and scene gating on the example shapes above; manual browser check of playback and tag UI.
+- Verify: typecheck and build in `src/api` and `src/ui`; headless check of scope derivation (incl. disabled/one-shot ignored) and scene gating on the example shapes above; manual browser check of playback and tag UI (pending).
 
-## TODO cleanup (at end)
+## TODO cleanup (done)
 
-- Remove from TODO.md once implemented: "No UI for group? ..." and "Category/channel/group scenes - 'group' label ...".
-- Region hierarchy todo already reworded to drop channel; keep visual hierarchy item.
+- Removed from TODO.md: "No UI for group? ..." and "Category/channel/group scenes - 'group' label ...".
+- Region hierarchy todo reworded to drop channel; visual hierarchy item kept.
+
+## Status
+
+- Code and docs implemented; automated checks pass.
+- Pending: manual browser validation of playback, scene pill UI and edit-only solo.
