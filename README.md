@@ -22,6 +22,7 @@ Open http://localhost:7614.
 ## Development
 
 - [docs/architecture.md](./docs/architecture.md): technical architecture
+- [docs/style-guide.md](./docs/style-guide.md): tokens, typography, layout, component rules, reference UIs
 - [docs/standards.md](./docs/standards.md): code standards and practices
 - [docs/decisions.md](./docs/decisions.md): decision record
 - [TODO.md](./TODO.md): backlog

@@ -1,12 +1,11 @@
 // Web Audio deck engine — decode a drycell, loop regions through
 // per-target effect units, apply song-level perform macros, and gate
-// playback by per-group scene selection.
+// playback by derived scene scopes.
 // Framework-agnostic; wrapped by Deck.
 //
-// Effect units are independent multi-effects boxes targeted at a category
-// or a channel. Each region builds its chain fresh at play time from the
-// units targeting its category then its channel. Param edits update the
-// playing chains live.
+// Effect units are independent multi-effects boxes targeted at a category.
+// Each region builds its chain fresh at play time from the units targeting
+// its category. Param edits update the playing chains live.
 
 import type { Drycell, EffectUnit, FxChain, FxEffect, PerformParam, Region } from '../data/types';
 
@@ -107,41 +106,96 @@ interface SourceInfo {
   liveByUnitId: Record<string, Record<string, FxLive>>;
 }
 
-// group of a region's channel (missing → default group)
-export function channelGroup(d: Drycell, channel: string): string {
-  return d.channels[channel]?.group ?? 'default';
-}
-
-export interface SceneGroup {
-  group: string;
+// scene scope: a derived set of categories that share scene values.
+// Never authored or serialized; categories sharing any scene collapse into
+// one scope, transitively. Independent scopes mean independent selectors.
+export interface SceneScope {
+  key: string;
+  categories: string[];
   scenes: string[]; // distinct scenes, in file/timeline order
 }
 
-// groups + their scenes, derived from regions (D22)
-export function sceneGroups(d: Drycell): SceneGroup[] {
-  const groups = new Map<string, string[]>();
-  for (const r of d.regions) {
-    if (!r.scene) continue;
-    const group = channelGroup(d, r.channel ?? '');
-    const scenes = groups.get(group) ?? [];
-    if (!scenes.includes(r.scene)) scenes.push(r.scene);
-    groups.set(group, scenes);
-  }
-  return [...groups.entries()].map(([group, scenes]) => ({ group, scenes }));
+function categoryKey(r: Region): string {
+  return r.category ?? '~';
 }
 
-// default selection: first scene per group (file/timeline order)
-export function defaultSelection(d: Drycell): Record<string, string> {
+export function sceneScopes(d: Drycell): SceneScope[] {
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    const p = parent.get(x);
+    if (p === undefined) {
+      parent.set(x, x);
+      return x;
+    }
+    if (p === x) return x;
+    const root = find(p);
+    parent.set(x, root);
+    return root;
+  };
+  const union = (a: string, b: string) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  };
+
+  const catsByScene = new Map<string, Set<string>>();
+  const scened: Region[] = [];
+  for (const r of d.regions) {
+    if (!r.scene || r.disabled || r.type === 'oneshot') continue; // ignored regions contribute no scenes
+    scened.push(r);
+    const cat = categoryKey(r);
+    find(cat);
+    const cats = catsByScene.get(r.scene) ?? new Set<string>();
+    cats.add(cat);
+    catsByScene.set(r.scene, cats);
+  }
+  for (const cats of catsByScene.values()) {
+    const arr = [...cats];
+    for (let i = 1; i < arr.length; i++) union(arr[0], arr[i]);
+  }
+
+  const members = new Map<string, Set<string>>();
+  for (const cat of parent.keys()) {
+    const root = find(cat);
+    const set = members.get(root) ?? new Set<string>();
+    set.add(cat);
+    members.set(root, set);
+  }
+
+  const scenesByRoot = new Map<string, string[]>();
+  for (const r of scened) {
+    const root = find(categoryKey(r));
+    const scenes = scenesByRoot.get(root) ?? [];
+    if (!scenes.includes(r.scene as string)) scenes.push(r.scene as string);
+    scenesByRoot.set(root, scenes);
+  }
+
+  return [...scenesByRoot.entries()].map(([root, scenes]) => {
+    const categories = [...(members.get(root) ?? [])].sort();
+    return { key: categories.join('|'), categories, scenes };
+  });
+}
+
+// selected scene per scope; falls back to the first scene if unset or stale
+export function sceneSelection(d: Drycell, selectedScenes: Record<string, string>): Record<string, string> {
   const sel: Record<string, string> = {};
-  for (const g of sceneGroups(d)) sel[g.group] = g.scenes[0];
+  for (const s of sceneScopes(d)) {
+    const chosen = selectedScenes[s.key];
+    sel[s.key] = chosen && s.scenes.includes(chosen) ? chosen : s.scenes[0];
+  }
   return sel;
+}
+
+// default selection: first scene per scope (file/timeline order)
+export function defaultSelection(d: Drycell): Record<string, string> {
+  return sceneSelection(d, {});
 }
 
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 
-// unit identity = target ("category:<name>" | "channel:<name>")
+// unit identity = target ("category:<name>")
 export function unitTarget(u: EffectUnit): string {
-  return u.category ? `category:${u.category}` : `channel:${u.channel}`;
+  return `category:${u.category}`;
 }
 
 // the unit's effect kinds as a chain map (direct keys, no fx nesting)
@@ -159,6 +213,27 @@ function effectsSig(d: Drycell): string {
   return d.effects
     .map((e) => `${unitTarget(e)}:${Object.keys(unitFx(e)).sort().join(',')}`)
     .join('|');
+}
+
+// Loops to play: un-scened always play; scened regions play when their
+// scope's selected scene matches. Disabled and one-shots are skipped.
+export function scenesToPlay(d: Drycell, selectedScenes: Record<string, string>): Region[] {
+  const loops = d.regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
+  const selection = sceneSelection(d, selectedScenes);
+  const scopeByCat = new Map<string, string>();
+  for (const s of sceneScopes(d)) {
+    for (const c of s.categories) scopeByCat.set(c, s.key);
+  }
+  const toPlay: Region[] = [];
+  for (const r of loops) {
+    if (!r.scene) {
+      toPlay.push(r);
+      continue;
+    }
+    const key = scopeByCat.get(categoryKey(r));
+    if (key !== undefined && selection[key] === r.scene) toPlay.push(r);
+  }
+  return toPlay;
 }
 
 export class DrycellDeck {
@@ -241,9 +316,7 @@ export class DrycellDeck {
   }
 
   private resolveUnits(r: Region): EffectUnit[] {
-    const categoryUnits = this.effects.filter((e) => e.category && e.category === r.category);
-    const channelUnits = this.effects.filter((e) => e.channel && e.channel === r.channel);
-    return [...categoryUnits, ...channelUnits]; // category first, then channel (list order)
+    return this.effects.filter((e) => e.category && e.category === r.category);
   }
 
   private buildUnitChain(
@@ -407,32 +480,10 @@ export class DrycellDeck {
     this.startRegion(r, bpm, firstBeatSec, 0);
   }
 
-  // Play the loops selected by per-group scenes, looped and in phase.
+  // Play loops gated by derived scene scopes, looped and in phase.
   playLoops(d: Drycell, selectedScenes: Record<string, string>, bpm: number, firstBeatSec: number): void {
     this.stop();
-    const loops = d.regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
-    const groupOf = (r: Region): string => channelGroup(d, r.channel ?? '');
-
-    const toPlay: Region[] = [];
-    const assigned = new Set<string>();
-
-    for (const r of loops) {
-      if (!r.scene) continue;
-      const channel = r.channel ?? r.id;
-      if (assigned.has(channel)) continue;
-      if (selectedScenes[groupOf(r)] === r.scene) {
-        toPlay.push(r);
-        assigned.add(channel);
-      }
-    }
-    for (const r of loops) {
-      if (r.scene) continue;
-      const channel = r.channel ?? r.id;
-      if (assigned.has(channel)) continue;
-      toPlay.push(r);
-      assigned.add(channel);
-    }
-
+    const toPlay = scenesToPlay(d, selectedScenes);
     const when = this.ctx.currentTime + 0.05;
     for (const r of toPlay) this.startRegion(r, bpm, firstBeatSec, when);
   }

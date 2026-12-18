@@ -2,28 +2,35 @@
 
 ## Index
 
-- Browse drycells: title, tempo, key, tags.
+- Browse drycells: title, tempo, key, yml complete, rating (5 stars), style tags; click column icons to sort; undecodable files are hidden (AIFF is skipped in Chromium; use WAV for maximum compatibility) and duplicate titles get a filename variant suffix.
+- Tag cloud at the bottom filters by selected tags (all must match).
 - Click a row to open the song page.
 
 ## Song page
 
 - Waveform coloured per region category.
-- Click a region to play it on its own; click again to stop.
 - Play plays the enabled loops for the selected scenes, in sync. Click again to stop.
-- Pick a scene per group; groups combine independently.
+- Scene tag pills switch each derived scope; scopes combine independently; a left label appears when there is more than one scope.
 - Turn perform knobs while playing.
-- Edit switches to the edit page (lit while editing).
+- Edit mode: click stars next to bpm/key to rate (0–5); style tag field on the play row (right-aligned) with suggestions, pills and remove X.
+- Pencil icon next to the title enters edit mode (lit while editing).
 
 ## Edit page
 
-- Regions table: id, type, category, channel, start, length, scene, label.
+- Regions table: id, type, category, start, length, scene, label.
 - Detect regions: segments the audio from the last region onward, or from the start when empty. Added disabled.
 - Add region: new loop after the last region.
-- Play a region to audition it; click again to stop.
+- Click a waveform region or its play button to audition it; click again to stop.
 - Disable a region: skipped by Play, still auditionable.
 - Start: nudge one bar back or forward, or type a beat value.
 - Length: double/half stepper, or type a beat value.
-- Save: writes the sidecar YAML. Leaving with unsaved changes asks to discard.
-- Effects: add an effect unit, pick its target (category or channel), enable filter, delay or reverb, set params with the knobs.
+- Save: top right, writes the sidecar YAML; Cancel left of Save abandons edits (confirms when dirty).
+- Effects: add an effect unit, pick its target category, enable filter, delay or reverb, set params with the knobs.
 
 Data format: [docs/data-format.md](./docs/data-format.md)
+
+## Config
+
+- Colour boxes give each colour a drop zone; category pills are dragged between boxes or the loose area below; Add category sits below; Save top right.
+- Style tags: edit known tags as pills; unrecognised sidecar tags appear below and can be added.
+- Save writes `drycells.config.yml` in the drycells folder; starts from built-in defaults when no user file exists.

@@ -5,42 +5,84 @@ A folder of audio files, one YAML sidecar per drycell.
 ## Folder
 
 - Configured as `DRYCELLS_DIR` in `.env` (default `~/Music/Ableton/User Library/Samples/drycells`).
-- Audio: `.wav`, `.aif`, `.aiff`, `.mp3`; anything the browser decodes. One file per drycell with all parts in sequence.
+- Audio listed: `.wav`, `.mp3`; one file per drycell with all parts in sequence.
+- Recommended format is WAV (PCM): maximum browser compatibility, including Chromium Web Audio.
+- AIFF (`.aif`/`.aiff`) is skipped in the index: Chromium cannot decode AIFF via Web Audio (Safari can); convert to WAV if you need it in this app.
 - Sidecar: `<audio-filename>.drycell.yaml` next to the audio. It is the source of truth.
 - The filename is only a hint (title, bpm, key), used when no sidecar exists yet.
 - No sidecar means the drycell opens empty; saving writes one.
+- Optional folder config `drycells.config.yml` defines colours and categories, read fresh on each request (browser reload picks up edits).
+
+## Folder config (`drycells.config.yml`)
+
+`colours` is the theme colour table (name → hex); today it holds category colours, and `categories` maps category names to a name in that table.
+
+Built-in defaults live in `src/api/src/config/drycells.config.yml`. A `drycells.config.yml` in `DRYCELLS_DIR` replaces the defaults entirely; without it the built-in file is used. The `/config` page edits categories and their colour names and writes that user file via `PUT /api/config`.
+
+```yaml
+colours:
+  red: '#cc3143'
+  orange: '#dc7400'
+  yellow: '#e6c043'
+  lime: '#6f9f00'
+  green: '#008a61'
+  cyan: '#42bfc6'
+  blue: '#068fc8'
+  indigo: '#5165e2'
+  purple: '#a65fdc'
+  pink: '#de75b5'
+
+categories:
+  drums: orange
+  bass: blue
+  lead: red
+  chords: green
+  sfx: purple
+  hit: cyan
+  sample: yellow
+
+tags: []   # known style tags; empty to start
+```
+
+- Category order in `categories` drives UI order and default new-region/effect category.
+- All configured categories are always available in the UI.
+- Unknown category values found in a sidecar stay valid and are available at runtime, coloured with a UI fallback colour (not a config entry) as a hint to fix config or sidecar.
+- A category referencing a missing colour name also uses the UI fallback.
+- A missing `drycells.config.yml` uses the built-in defaults file.
+- `tags` lists known style tags (empty by default); tags on drycells not in the list stay valid at runtime as unrecognised suggestions.
 
 ## Filename convention (hints)
 
 - bpm: anywhere in the name as `<number>bpm` (e.g. `126bpm`, `134.69bpm`, `123 bpm`).
 - key: the last remaining word, matching `^[A-G](#|b)?(maj|m)?$` case-insensitive (e.g. `Dm`, `F#m`, `G#m`, `Fmaj`, `Am`).
 - Descriptors stripped from the title: `drycell` / `drycelll`, `semi drycell`, `drum hits` / `drumhits`, `vocal sample`, `stem`, `samples only`, `beat`.
-- title: what remains after stripping.
+- title: what remains after stripping; duplicate titles get a space-separated filename variant suffix in the index (e.g. `Foundation Slab drumhits`); plain `drycell` files keep the bare title and sort first.
 - Example: `Acoustic Handshake drycell 126bpm Dm.wav` gives title `Acoustic Handshake`, bpm `126`, key `Dm`.
 - The sidecar wins whenever it exists; hints only seed an unsaved drycell.
 
 ## Sidecar YAML
 
 - `version`: 3.
-- `drycell`: slug, title, bpm, key, firstBeatSec, tags.
-- `channels`: optional lane metadata (`group`). One clip sounds per channel.
-- `effects`: independent effect units. Each targets a `category: <name>` or `channel: <name>` and holds any of `filter`, `delay`, `reverb`.
-- `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `category`, `channel`, `scene`, `label`, `disabled`.
+- `drycell`: slug, title, bpm, key, rating (0–5), firstBeatSec, tags (style tags).
+- `effects`: independent effect units. Each targets a `category: <name>` and holds any of `filter`, `delay`, `reverb`.
+- `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `category`, `scene`, `label`, `disabled`.
 - `perform`: song-level macro knobs mapping to effect params.
 
 ## Rules
 
 - Time is in beats everywhere: `seconds = firstBeatSec + start * 60 / bpm`.
-- Scenes are per group; an un-scened region plays in every scene.
-- Effects target a category (all regions of that category), then a channel (all regions on that channel), in file order.
+- Scenes are plain strings; un-scened regions always play.
+- Scene scope is derived at play time, never written: categories sharing a scene value collapse into one scope, transitively.
+- Categories with disjoint scene values form independent scopes, each with one selected scene (default first in file order).
+- Effects target a category (all regions of that category), in list order.
 - `disabled: true` regions are skipped by Play but can still be auditioned.
-- `channel` is omitted when it equals the region id.
+- Old `channel` region values and the `channels` block are ignored on import and dropped on save.
 - Lenient on import, canonical on export (quoting only when required).
 
 ## Canonical key order (export)
 
-- drycell: `slug, title, bpm, key, firstBeatSec, tags`
-- region: `id, type, start, length, category, channel, scene, label, disabled` (unknown custom keys kept last)
-- effect unit: target (`category` or `channel`), then `filter, delay, reverb`
+- drycell: `slug, title, bpm, key, rating, firstBeatSec, tags`
+- region: `id, type, start, length, category, scene, label, disabled` (unknown custom keys kept last)
+- effect unit: `category`, then `filter, delay, reverb`
 
 Annotated example: [schema-example.yaml](./schema-example.yaml)

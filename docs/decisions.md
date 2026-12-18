@@ -155,3 +155,28 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - UI: Edit is a route (`/drycells/:id/edit`); Edit button lit while editing (no "Done"); Play stays Play (lit); clicking the playing region stops it; minimal copy (no count, empty-state lines, status text, section caps); no grey text (muted only for table headings, lowercase); flat solid (no opacity/pastel/borders); dark-brown UI accent; category colours saturated + hue-distributed; filled icon preference parked in TODO.
 - Region editor: grid table with shared column template and `--re-inset` / `--re-stepper` / `--re-gap` tokens; headings aligned to cell content.
 - Filename hint convention documented in `docs/data-format.md`.
+
+## D26: Remove channel; derive scene scopes
+- Regions no longer carry `channel`; the `channels` map is removed; effects target category only.
+- `scene` is an optional plain string with no syntax. Un-scened regions always play.
+- Scope is derived at play time: categories sharing a scene value collapse into one scope, transitively; disjoint scene values give independent scopes. Never authored, serialized or labelled.
+- Each scope has one selected scene (default first in file order); selections combine independently.
+- Old `channel` values, `channels` blocks and channel-targeted effect units are ignored on import and dropped on save.
+- Deck scene controls are flat lit tag radio buttons.
+- Disabled and one-shot regions contribute no scenes; solo region click is edit-mode only.
+- Scene controls render as segmented pills per scope inline with Play: outer-corner 4px rounding only, lit accent / dormant surface; scope label on the left only when more than one scope. Play and Edit share the same on/off colouring.
+
+## D27: Folder category config
+- Defaults live in source at `src/api/src/config/drycells.config.yml`; a `drycells.config.yml` in `DRYCELLS_DIR` replaces them entirely (no merge).
+- Read fresh per request via `GET /api/config`, so browser reload picks up edits; missing file falls back to built-in defaults.
+- All configured categories are available in UI selects in config order; default new region/effect category is first configured.
+- Unknown categories found in sidecars stay valid at runtime, appended to options, and use a UI fallback colour as a fix hint (no fallback entry in config).
+- `/config` page edits categories and colour assignments and saves the user `drycells.config.yml` via `PUT /api/config`; starts from built-in defaults when no user file exists.
+- Category referencing an unknown colour name uses the UI fallback.
+
+## D28: Home metadata, sorting, style tags
+- `drycell.rating` (0–5) added to metadata; canonical drycell key order `slug, title, bpm, key, rating, firstBeatSec, tags`.
+- Index items add `rating` and `yml` (sidecar exists and has 1+ region).
+- Config adds `tags` (known style tags, empty by default); unrecognised sidecar tags stay valid and are offered as suggestions; config page edits known tags and suggests unrecognised ones.
+- Edit screen tag field sits right of the deck play row: type-to-select suggestions, pills with X.
+- Home list columns are icon headers, sortable by any column; style tag cloud below filters by all selected tags.

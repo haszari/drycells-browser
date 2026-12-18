@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
-import { Pencil } from 'lucide-react';
-import { audioUrl, fetchDrycell, saveDrycell } from '../data/client';
+import { Pencil, Save, Star } from 'lucide-react';
+import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
+import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions } from '../audio/segment';
 import { defaultSelection, type DrycellDeck } from '../audio/engine';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
+import TagField from '../components/TagField';
 import type { Drycell, Region } from '../data/types';
 
 export default function DrycellPage() {
@@ -22,6 +24,9 @@ export default function DrycellPage() {
   const [initialized, setInitialized] = useState(false);
   const [regions, setRegions] = useState<Region[]>([]);
   const [effects, setEffects] = useState<Drycell['effects']>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [selectedScenes, setSelectedScenes] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -34,12 +39,23 @@ export default function DrycellPage() {
     queryKey: ['drycell', id],
     queryFn: () => fetchDrycell(id),
   });
+  const { data: categoryConfig, isLoading: configLoading, isError: configError } = useQuery({
+    queryKey: ['config'],
+    queryFn: fetchConfig,
+  });
+  usePageTitle(
+    data
+      ? `${data.drycell.title}${editMode ? ' · edit' : ''} · Drycells`
+      : 'Drycells'
+  );
 
   // seed edit state when entering edit mode (once), reset when leaving
   useEffect(() => {
     if (editMode && data && !initialized) {
       setRegions(data.regions.map((r) => ({ ...r })));
       setEffects(structuredClone(data.effects));
+      setTags(data.drycell.tags ?? []);
+      setRating(data.drycell.rating ?? 0);
       setDirty(false);
       setInitialized(true);
     } else if (!editMode) {
@@ -47,15 +63,15 @@ export default function DrycellPage() {
     }
   }, [editMode, data, initialized]);
 
-  // default scene selection: first scene per group; keep user's picks for existing groups
+  // default scene selection: first scene per scope; keep user's picks for existing scopes
   useEffect(() => {
     if (data) {
       setSelectedScenes((prev) => ({ ...defaultSelection(data), ...prev }));
     }
   }, [data]);
 
-  if (isLoading) return <p>Loading…</p>;
-  if (isError || !data) return <p>Failed to load drycell.</p>;
+  if (isLoading || configLoading) return <p>Loading…</p>;
+  if (isError || configError || !data || !categoryConfig) return <p>Failed to load drycell.</p>;
 
   const drycell = data;
   const meta = drycell.drycell;
@@ -89,8 +105,8 @@ export default function DrycellPage() {
     }
   }
 
-  function onSceneChange(group: string, scene: string) {
-    const next = { ...selectedScenes, [group]: scene };
+  function onSceneChange(scopeKey: string, scene: string) {
+    const next = { ...selectedScenes, [scopeKey]: scene };
     setSelectedScenes(next);
     const deck = deckRef.current;
     if (deck && playing) {
@@ -106,9 +122,15 @@ export default function DrycellPage() {
   async function save() {
     setSaving(true);
     try {
-      await saveDrycell(id, { ...drycell, regions, effects });
+      await saveDrycell(id, {
+        ...drycell,
+        drycell: { ...drycell.drycell, tags, rating },
+        regions,
+        effects,
+      });
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ['drycell', id] });
+      queryClient.invalidateQueries({ queryKey: ['drycells'] });
     } catch (e) {
       console.error(e);
     } finally {
@@ -139,27 +161,87 @@ export default function DrycellPage() {
     <div>
       <div className="Drycell-meta">
         <span className="Drycell-title">{meta.title}</span>
+        <Button
+          size="xs"
+          variant="subtle"
+          className="StateToggle Drycell-edit-btn"
+          aria-pressed={editMode}
+          aria-label="Edit"
+          onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
+        >
+          <Pencil size={14} />
+        </Button>
         <span className="Drycell-sub">
-          {meta.bpm ?? '—'} bpm · {meta.key ?? '—'}
+          {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
         </span>
-        <span style={{ marginLeft: 'auto' }}>
-          <Button
-            size="xs"
-            variant={editMode ? 'filled' : 'subtle'}
-            leftSection={<Pencil size={14} />}
-            onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
+        {editMode && (
+          <span
+            className="Drycell-rating"
+            aria-label="rating"
+            onMouseLeave={() => setHoverRating(null)}
           >
-            Edit
-          </Button>
-        </span>
+            {[1, 2, 3, 4, 5].map((n) => {
+              const off = n > rating;
+              const preview = hoverRating !== null && n > rating && n <= hoverRating;
+              const cls = preview ? ' RatingStar--preview' : off ? ' RatingStar--off' : '';
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  className={`RatingStar${cls}`}
+                  aria-label={`${n} stars`}
+                  aria-pressed={n === rating}
+                  title={`${n} stars`}
+                  onMouseEnter={() => setHoverRating(n)}
+                  onClick={() => {
+                    setRating(n === rating ? 0 : n);
+                    setDirty(true);
+                  }}
+                >
+                  <Star size={14} fill="currentColor" />
+                </button>
+              );
+            })}
+          </span>
+        )}
+        {editMode && (
+          <span className="Drycell-actions">
+            <Button size="xs" variant="subtle" onClick={done}>
+              Cancel
+            </Button>
+            <Button
+              size="xs"
+              variant="filled"
+              leftSection={<Save size={14} />}
+              onClick={save}
+              loading={saving}
+            >
+              Save
+            </Button>
+          </span>
+        )}
       </div>
 
       <Deck
         id={id}
         drycell={liveDrycell}
+        categoryConfig={categoryConfig}
         deckRef={deckRef}
         playing={playing}
+        soloEnabled={editMode}
         selectedScenes={selectedScenes}
+        transportEnd={
+          editMode ? (
+            <TagField
+              value={tags}
+              suggestions={categoryConfig.tags}
+              onChange={(next) => {
+                setTags(next);
+                setDirty(true);
+              }}
+            />
+          ) : undefined
+        }
         onPlayRegion={playRegion}
         onTogglePlay={togglePlay}
         onSceneChange={onSceneChange}
@@ -168,20 +250,19 @@ export default function DrycellPage() {
       {editMode && (
         <>
           <RegionEditor
+            categoryConfig={categoryConfig}
             regions={regions}
             onChange={(rs) => {
               setRegions(rs);
               setDirty(true);
             }}
-            onSave={save}
             onGuessRemaining={guessRemaining}
-            saving={saving}
             drafting={drafting}
-            dirty={dirty}
             playing={playing}
             onPlayRegion={playRegion}
           />
           <FxEditor
+            categoryConfig={categoryConfig}
             regions={regions}
             effects={effects}
             onChange={(es) => {
@@ -199,7 +280,7 @@ export default function DrycellPage() {
         centered
         size="sm"
       >
-        <p className="Drycell-sub">You have unsaved region edits.</p>
+        <p className="Drycell-sub">You have unsaved edits.</p>
         <div className="Modal-actions">
           <Button
             size="xs"

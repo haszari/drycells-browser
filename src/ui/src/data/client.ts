@@ -1,4 +1,4 @@
-import type { Drycell, DrycellIndexItem } from './types';
+import type { CategoryConfig, CategoryConfigInput, Drycell, DrycellIndexItem } from './types';
 
 async function j<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -19,6 +19,20 @@ export async function saveDrycell(id: string, drycell: Drycell): Promise<Drycell
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(drycell),
+    })
+  );
+}
+
+export async function fetchConfig(): Promise<CategoryConfig> {
+  return j(await fetch('/api/config'));
+}
+
+export async function saveConfig(config: CategoryConfigInput): Promise<CategoryConfig> {
+  return j(
+    await fetch('/api/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
     })
   );
 }

@@ -5,29 +5,19 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 ## To triage
 
 - Padded landscape groups (auto/default by category) → generative playback mode.
-- Region hierarchy — region list in file order is proving wrong; hierarchy + drag & drop to assign regions to channel/group (revisit schema/UI).
+- Region hierarchy — region list in file order is proving wrong; visual hierarchy + drag & drop still useful for e.g. effects.
 - Edit autosave??
 
 ## Edit screen
 
-- No UI for group? need a way to specify group to control scenes scope (e.g. Like So bass + lead scenes); or scenes should be per-category to start, grouping is optional add-on
-- All/more categories
 - Key & tempo — editable in UI, so not 100% reliant on convention
 - Smart default pos when add new region - silence detect or next to previous
 - Smart default category when add region - same as last, canonical part order (drums bass chords lead pad texture)
-- Tags - styles e.g. ambient | techno, fixed list.
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
 - Category guessing during segmentation (optional).
 
-## List / index
-
-- Sort by title/tempo/key.
-- Metadata: released, yml "complete", rating, genre tags.
-- Filter/sort by metadata.
-
 ## Song / deck
 
-- Category/channel/group scenes - "group" label, e.g. `tops: drone | main | sparse` or `bass: main | lite`
 - Synched playback & triggering - within deck
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
 - Smooth looping — loop tail can overlap the next cycle.

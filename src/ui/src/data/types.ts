@@ -6,16 +6,10 @@ export type CategoryName =
 export type FxEffect = Record<string, number | string>;
 export type FxChain = Record<string, FxEffect>;
 
-// Lane metadata (group, future level/mute). Not the fx container.
-export interface Channel {
-  group?: string;
-}
-
-// Independent effect unit (multi-effects box), targeted at a category or channel
-// via a top-level key (exactly one). Effect kinds are direct keys (no id, no fx nesting).
+// Independent effect unit (multi-effects box), targeted at a category.
+// Effect kinds are direct keys (no id, no fx nesting).
 export interface EffectUnit {
   category?: CategoryName;
-  channel?: string;
   filter?: FxEffect;
   delay?: FxEffect;
   reverb?: FxEffect;
@@ -26,8 +20,7 @@ export type RegionType = 'loop' | 'oneshot';
 export interface Region {
   id: string;
   type?: RegionType;
-  category?: CategoryName; // metadata category (colour/filter), not a lane
-  channel?: string; // optional lane
+  category?: CategoryName; // metadata category (colour/filter)
   scene?: string;
   label?: string;
   disabled?: boolean;
@@ -58,10 +51,10 @@ export interface Drycell {
     title: string;
     bpm: number | null;
     key: string | null;
+    rating: number;
     tags: string[];
     firstBeatSec: number;
   };
-  channels: Record<string, Channel>;
   effects: EffectUnit[];
   regions: Region[];
   perform: PerformParam[];
@@ -72,6 +65,20 @@ export interface DrycellIndexItem {
   title: string;
   bpm: number | null;
   key: string | null;
+  rating: number;
   tags: string[];
   hasSidecar: boolean;
+  yml: boolean;
+}
+
+export interface CategoryConfig {
+  colours: Record<string, string>;
+  categories: { name: string; colour: string; color: string }[];
+  tags: string[];
+}
+
+export interface CategoryConfigInput {
+  colours: Record<string, string>;
+  categories: { name: string; colour: string }[];
+  tags?: string[];
 }

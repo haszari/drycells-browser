@@ -18,13 +18,12 @@ The app runs locally: a Node server owns the audio folder and its sidecar YAML f
 - drycell: one song: its audio file, sidecar and metadata. The domain object.
 - sidecar: `<audio-filename>.drycell.yaml` next to the audio. Holds all metadata; source of truth.
 - region: a time slice of the drycell: one loop or one-shot. `start` and `length` in beats.
-- category: metadata category: drums, bass, lead, chords, sfx, hit, sample. Colour and filter clue, not a lane.
-- channel: optional playback lane. One clip per channel at a time; when unset the region is its own channel.
-- group: optional grouping on a channel; channels in a group share a scene timeline. Missing means the default group.
-- scene: optional slug on a region, per group. Un-scened means universal fallback.
-- effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category or a channel.
+- category: metadata category, configured in the drycells folder `drycells.config.yml` with colours; defaults drums, bass, lead, chords, sfx, hit, sample. Colour and effects target; unknown values kept at runtime with a UI fallback colour.
+- scene: optional string on a region; picks that region when its scope selects the same scene. Un-scened regions always play.
+- scene scope: derived at play time, never authored or serialized. Categories sharing a scene value collapse into one scope, transitively; disjoint scene values form independent scopes.
+- effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category.
 - perform param: song-level macro knob (0-1) driving effect params via segment, range and curve.
-- deck: player widget for a drycell: waveform, transport, scene selectors, perform knobs.
+- deck: player widget for a drycell: waveform, transport, scene tags, perform knobs.
 - slug: the drycell id (`acoustic-handshake`).
 
 ## Playback model
@@ -37,27 +36,19 @@ Everything is in beats, including one-shots. A region has `start` and `length` (
 seconds = firstBeatSec + start * (60 / bpm)
 ```
 
-### Channels
+### Scenes
 
-A channel is a playback lane. Effective channel is `region.channel ?? region.id`, so a loop is its own channel until grouped. Within a channel at most one clip plays.
+Scenes are the only authored playback grouping. A region's `scene` is a plain string; a region with no scene always plays. Disabled and one-shot regions contribute no scenes.
 
-### Scenes and groups
+Scope is derived, never authored: categories that share a scene value collapse into one scope, transitively. Categories with disjoint scene values form independent scopes. Each scope has one selected scene (default: first in file/timeline order).
 
-`channel.group` is optional; missing means one shared default group. A group's scenes are derived from the regions whose channel is in it: distinct `scene` values in file/timeline order.
-
-Per channel:
-
-- the scened clip matching the selected scene plays
-- else the un-scened clip (universal fallback) plays
-- else the channel is silent
-
-Scenes selected per group combine independently. Default selection is the first scene per group. Two regions with the same (channel, scene) form a variation set: one plays now, cycling/random later.
+When a scene is selected for a scope, regions in that scope with that scene play; other scened regions in that scope do not. Scopes combine independently. Regions with the same scene in a scope play together.
 
 ### Effects
 
-Effects are independent effect units, not derived from regions. Each unit has one target key, `category: <name>` or `channel: <name>`, and any combination of `filter`, `delay`, `reverb` (presence means enabled).
+Effects are independent effect units, not derived from regions. Each unit has one target key, `category: <name>`, and any combination of `filter`, `delay`, `reverb` (presence means enabled).
 
-A region's chain is units targeting its category (list order) then units targeting its channel (list order). Channel-less regions get category units only. The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
+A region's chain is the units targeting its category (list order). The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
 
 Effects are static config, not individually performable. While playing, parameter edits update playing chains live; add/remove/retarget rebuilds chains and reconnects the playing sources.
 
@@ -67,14 +58,15 @@ The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect 
 
 ### Transport
 
-Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop). Clicking a region plays it solo (looping on `loop` regions); click again to stop. Disabled regions are skipped by Play but remain auditionable.
+Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop): un-scened loops always, scened loops matching their scope's selected scene. Auditioning a region solo (looping on `loop` regions) is edit-mode only. Disabled regions are skipped by Play but remain auditionable in edit. Scene controls sit inline with Play: one segmented pill per scope with 4px outer corner rounding, each scene segment lit (accent) or dormant (surface); scope label on the left only when more than one scope. Play and Edit use the same on/off colouring.
 
 ## Data and metadata
 
 - The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
 - Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
-- Categories today: drums, bass, lead, chords, sfx, hit, sample.
-- Regions are flat in file order today. Hierarchy and drag-drop channel grouping are open (TODO triage).
+- Categories come from `drycells.config.yml` in the drycells folder (colour table + category → colour name); built-in defaults match the original seven.
+- Style tags (`drycell.tags`) come from the config `tags` list; unknown tags remain valid as unrecognised suggestions. Rating is 0–5.
+- Regions are flat in file order today. Visual hierarchy and drag-drop are open (TODO triage).
 - Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
 
 ## Segmentation
@@ -88,13 +80,14 @@ Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 - Lean, data and content first, icons, minimal copy. No filler prose, empty-state messages or status text.
 - Edit is a mode: the Edit button is lit while editing (`/edit` route), with the same layout as view plus edit affordances.
 - Direct manipulation: waveform regions are clickable; the edit table edits region fields (timeline drag pending).
+- Confirm destructive or abandoning actions (delete category, discard unsaved edits) with a confirmation modal; no separate unsaved-warning chrome.
 - Per-page actions: see USAGE.md.
 
 ### Theme
 
-- Beige paper base (`#eae3d1`), surface `#f3edde`, ink `#3b3628`.
-- C64 primaries for category colours, saturated and hue-distributed: drums orange, bass blue, lead red, chords green, sfx purple, hit cyan, sample yellow.
-- UI accent is a very dark warm brown, separate from category colours. Error is C64 red, success C64 green.
+- Beige paper base, dark warm ink; UI accent is a very dark warm brown, separate from category colours. Error is C64 red, success C64 green.
+- Category scene colours are saturated C64 primaries, hue-distributed; defaults live in `src/api/src/config/drycells.config.yml`. Unknown categories use a UI fallback magenta.
 - Very flat: whitespace hierarchy; no boxes, borders, dividers or shadows; no opacity or translucency; no pastel tints; no grey text. Ink everywhere, muted only for table headings (which are lowercase).
-- Fonts: `system-ui, Avenir, Helvetica, Arial, sans-serif` (Mantine 9). Colours are tokens in CSS vars and the Mantine theme.
+- Fonts: `system-ui, Avenir, Helvetica, Arial, sans-serif` (Mantine 9).
+- Token values, typography, layout and component specifics: docs/style-guide.md.
 - Filled icons preferred over outline (parked in TODO).

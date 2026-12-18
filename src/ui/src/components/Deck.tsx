@@ -1,47 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MutableRefObject } from 'react';
-import { Button, Group, Text } from '@mantine/core';
+import type { MutableRefObject, ReactNode } from 'react';
+import { Button, Group } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
-import { DrycellDeck, sceneGroups } from '../audio/engine';
+import { DrycellDeck, sceneScopes, sceneSelection } from '../audio/engine';
 import { audioUrl } from '../data/client';
-import type { CategoryName, Drycell, Region } from '../data/types';
+import type { CategoryConfig, Drycell, Region } from '../data/types';
+import { categoryColor } from '../data/categories';
 import Knob from './Knob';
-
-export const CATEGORY_COLORS: Record<CategoryName, string> = {
-  drums: 'var(--drums)',
-  bass: 'var(--bass)',
-  lead: 'var(--lead)',
-  chords: 'var(--chords)',
-  sfx: 'var(--sfx)',
-  hit: 'var(--hit)',
-  sample: 'var(--sample)',
-};
-
-// resolve a CSS var (e.g. 'var(--bass)') to its hex for canvas use
-function resolveVarColor(cssVar: string): string {
-  const m = cssVar.match(/var\(\s*(--[\w-]+)\s*\)/);
-  if (!m) return cssVar;
-  const v = getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
-  return v || '#8b8270';
-}
 
 interface DeckProps {
   id: string;
   drycell: Drycell;
+  categoryConfig: CategoryConfig;
   deckRef: MutableRefObject<DrycellDeck | null>;
   playing: 'all' | string | null;
+  soloEnabled: boolean;
   selectedScenes: Record<string, string>;
+  transportEnd?: ReactNode;
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
-  onSceneChange: (group: string, scene: string) => void;
+  onSceneChange: (scopeKey: string, scene: string) => void;
 }
 
 export default function Deck({
   id,
   drycell,
+  categoryConfig,
   deckRef,
   playing,
+  soloEnabled,
   selectedScenes,
+  transportEnd,
   onPlayRegion,
   onTogglePlay,
   onSceneChange,
@@ -160,7 +149,7 @@ export default function Deck({
         const color = r.disabled
           ? '#b0aca2'
           : r.category
-            ? resolveVarColor(CATEGORY_COLORS[r.category])
+            ? (categoryColor(categoryConfig, r.category) ?? '#8b8270')
             : '#8b8270';
         drawCols(c0, c1, color);
       }
@@ -194,6 +183,9 @@ export default function Deck({
   if (status === 'loading') return <p>Decoding…</p>;
   if (status === 'error') return <p>Failed to decode audio.</p>;
 
+  const scopes = sceneScopes(drycell);
+  const selection = sceneSelection(drycell, selectedScenes);
+
   return (
     <div className="Deck">
       <div className="Deck-waveform" style={{ position: 'relative', height: 120 }}>
@@ -206,12 +198,13 @@ export default function Deck({
             const color = r.disabled
               ? 'var(--ink)'
               : r.category
-                ? CATEGORY_COLORS[r.category]
+                ? (categoryColor(categoryConfig, r.category) ?? 'var(--muted)')
                 : 'var(--muted)';
             return (
               <button
                 key={r.id}
-                className="Deck-region"
+                className={`Deck-region${soloEnabled ? '' : ' Deck-region--static'}`}
+                disabled={!soloEnabled}
                 title={`${r.category ?? '?'}${r.label ? ' · ' + r.label : ''} (${r.start}–${r.start + r.length}b)${r.disabled ? ' · disabled' : ''}`}
                 style={{
                   left: `${left}%`,
@@ -229,36 +222,48 @@ export default function Deck({
           })}
       </div>
 
-      <Group gap="sm" mt="sm">
+      <div className="Deck-transport">
         <Button
           size="xs"
-          variant={playing ? 'filled' : 'subtle'}
+          variant="subtle"
+          className="StateToggle"
+          aria-pressed={!!playing}
           leftSection={<Play size={14} />}
           onClick={onTogglePlay}
         >
           Play
         </Button>
-      </Group>
 
-      {sceneGroups(drycell).map((g) => (
-        <Group key={g.group} gap="xs" mt="sm">
-          {g.group !== 'default' && (
-            <Text size="xs">
-              {g.group}
-            </Text>
-          )}
-          {g.scenes.map((s) => (
-            <Button
-              key={s}
-              size="xs"
-              variant={selectedScenes[g.group] === s ? 'filled' : 'subtle'}
-              onClick={() => onSceneChange(g.group, s)}
-            >
-              {s}
-            </Button>
-          ))}
-        </Group>
-      ))}
+        <div className="Deck-scene-groups">
+          {scopes.map((scope) => {
+            const selected = selection[scope.key];
+            const label = scope.categories.filter((c) => c !== '~').join(', ');
+            return (
+              <div key={scope.key} className="Deck-scene-group">
+                {scopes.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
+                <span className="Deck-scene-pill">
+                  {scope.scenes.map((s) => {
+                    const active = selected === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => onSceneChange(scope.key, s)}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {transportEnd && <div className="Deck-transport-end">{transportEnd}</div>}
+      </div>
 
       {drycell.perform.length > 0 && (
         <div className="Deck-perform">
