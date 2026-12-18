@@ -368,66 +368,90 @@ audio {
 }
 
 .TagField {
+  position: relative;
   width: 100%;
 }
 
-.TagField .TagField-input {
-  order: -1;
+.TagField-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.3em 0.45em;
+  background: var(--surface);
+  border-radius: 3px;
+  min-height: 2em;
+}
+
+.TagField-input {
   flex: 1 1 4em;
+  min-width: 3em;
   border: none;
   background: transparent;
   color: var(--ink);
+  font: inherit;
   font-size: 0.8em;
-  height: auto;
-  min-height: 0;
-  margin: 0;
-  padding: 0.1em 0.3em;
-  min-width: 3em;
-  align-self: center;
   line-height: 1.2;
+  padding: 0;
+  margin: 0;
+  height: auto;
+  outline: none;
 }
 
 .TagField-pills {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35em;
-  padding: 0.35em 0.45em;
-  background: var(--surface);
-  border-radius: 3px;
-  min-height: 2em;
+  gap: 0.3em;
 }
 
 .TagField-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.25em;
+  justify-content: center;
+  gap: 0.2em;
+  border: none;
   background: var(--pale-grey);
   color: var(--ink);
   border-radius: 3px;
+  font: inherit;
   font-size: 0.8em;
   font-weight: 600;
   line-height: 1.2;
-  padding: 0.15em 0.3em 0.15em 0.5em;
-}
-
-.TagField-pill button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  padding: 0;
-  margin: 0;
-  line-height: 1;
+  padding: 0.15em 0.35em;
   cursor: pointer;
 }
 
-.mantine-Combobox-dropdown {
-  border: none;
-  box-shadow: none;
+.TagField-pill svg {
+  flex-shrink: 0;
+}
+
+.TagField-dropdown {
+  position: absolute;
+  top: calc(100% + 0.2em);
+  left: 0;
+  right: 0;
+  z-index: 10;
   background: var(--surface);
+  max-height: 12em;
+  overflow-y: auto;
+}
+
+.TagField-option {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8em;
+  text-align: left;
+  padding: 0.3em 0.5em;
+  cursor: pointer;
+}
+
+.TagField-option:hover {
+  background: var(--pale-grey);
 }
 
 .Deck-perform {
