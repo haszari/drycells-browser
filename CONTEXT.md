@@ -1,6 +1,6 @@
-# Context: Drycells Player
+# Context
 
-Product intent, domain model and design rationale.
+Product intent, domain model and design rationale for the app.
 
 [USAGE](./USAGE.md) · [data format](./docs/data-format.md) · [schema example](./docs/schema-example.yaml) · [architecture](./docs/architecture.md) · [decisions](./docs/decisions.md) · [TODO](./TODO.md)
 
@@ -11,9 +11,9 @@ A local browser tool for browsing, playing and annotating drycells. A drycell is
 - loops (drum layers, basslines, leads, chords, effects), each an integer number of bars, separated by silence
 - a tail of one-shot hits and samples
 
-Drycells are recorded dry. Effects are not baked in; they are re-applied at playback from metadata. Drycells Player is a loop browser and a re-wetting/performance surface.
+Drycells are recorded dry. Effects are not baked in; they are re-applied at playback from metadata. The app is a loop browser and a re-wetting/performance surface.
 
-Drycells Player runs locally: a Node server owns the audio folder and its sidecar YAML files; the browser UI is served by Vite. The audio folder path comes from `DRYCELLS_DIR` (set in `.env`; default `~/Music/Ableton/User Library/Samples/drycells`).
+The app runs locally: a Node server owns the audio folder and its sidecar YAML files; the browser UI is served by Vite. The audio folder path comes from `DRYCELLS_DIR` (set in `.env`; default `~/Music/Ableton/User Library/Samples/drycells`).
 
 ## Vocabulary
 
@@ -73,33 +73,24 @@ Play plays the enabled loops for the selected scenes, in sync (lit while playing
 
 ## Data and metadata
 
-- Sidecar YAML is the source of truth. Filenames are hints only (title, bpm, key; convention in [data-format](./docs/data-format.md)). No sidecar means provisional slug and empty state.
-- Lenient import, canonical export: load accepts legacy keys; save writes the canonical form with version header, canonical key order, and quoting only when required.
-- Canonical key order, required/standard first, optional/custom last:
-  - drycell: `slug, title, bpm, key, firstBeatSec, tags`
-  - region: `id, type, start, length, category, channel, scene, label, disabled` (unknown custom keys preserved last)
-  - effect unit: target (`category` or `channel`), then `filter, delay, reverb`
-- `channel` is written only when it differs from `region.id`; channels entries exist only when they carry `group`.
-- Categories today: drums, bass, lead, chords, sfx, hit, sample. Expand later.
+- The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
+- Lenient import, canonical export. Field list, key order and collapse rules live in [data-format](./docs/data-format.md).
+- Categories today: drums, bass, lead, chords, sfx, hit, sample.
 - Regions are flat in file order today. Hierarchy and drag-drop channel grouping are open (TODO triage).
-- `disabled` on a region: skipped by Play, still auditionable, rendered as a pale grey strip.
-- YAML text sidecars sit next to the audio; there is no database.
+- Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
 
 ## Segmentation
 
-Deterministic DSP, no ML. Parts always have silence gaps:
+Deterministic DSP, no ML. Parts always have silence gaps: energy-gap detection finds candidate boundaries and a bar-grid snap aligns loops to the tempo. Detect regions continues from the end of the last region and appends results disabled; nothing is auto-written, so regions are reviewed and edited before Save.
 
-- RMS energy-gap detection finds candidate boundaries. Silence of 0.9 bar (tempo-relative) is a boundary; segments shorter than 0.3 s are dropped.
-- classify and snap: under 4 beats is a `oneshot` with raw length; otherwise a `loop` snapped to the bar grid. Trailing silence is trimmed.
-
-Detect regions segments from the end of the last region onward (a full pass when empty) and appends results disabled. Nothing is auto-written: review and edit the regions, then Save writes the sidecar. `.asd` parsing is skipped (Live 12 format changed; mixed vintages).
+Algorithm detail is in [architecture](./docs/architecture.md); how to run it is in [USAGE](./USAGE.md).
 
 ## UI principles
 
-- Lean, data and content first, icons, minimal copy. No filler prose, empty-state messages or status text. Edit UI is a mode: the Edit button is lit while editing (`/edit` route), same layout as view with edit affordances added.
+- Lean, data and content first, icons, minimal copy. No filler prose, empty-state messages or status text.
+- Edit is a mode: the Edit button is lit while editing (`/edit` route), with the same layout as view plus edit affordances.
 - Direct manipulation: waveform regions are clickable; the edit table edits region fields (timeline drag pending).
-- Song page: waveform coloured per category (region labels bottom-left, speaker icon on the playing region), Play, per-group scene selectors, perform knobs.
-- Edit page: same deck (live preview), region grid (id, type, category, channel, start, length, scene, label; play, disable, delete; Detect regions, Add region, Save), effects editor (target select, filter/delay/reverb rows with knobs).
+- Per-page actions are documented in [USAGE](./USAGE.md).
 
 ### Theme
 

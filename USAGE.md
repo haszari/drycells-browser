@@ -1,4 +1,4 @@
-# Drycells Player: usage
+# Usage
 
 ## Index
 

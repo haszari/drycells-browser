@@ -35,6 +35,12 @@ A folder of audio files, one YAML sidecar per drycell.
 - Effects target a category (all regions of that category), then a channel (all regions on that channel), in file order.
 - `disabled: true` regions are skipped by Play but can still be auditioned.
 - `channel` is omitted when it equals the region id.
-- Lenient on import, canonical on export (key order, quoting only when required).
+- Lenient on import, canonical on export (quoting only when required).
+
+## Canonical key order (export)
+
+- drycell: `slug, title, bpm, key, firstBeatSec, tags`
+- region: `id, type, start, length, category, channel, scene, label, disabled` (unknown custom keys kept last)
+- effect unit: target (`category` or `channel`), then `filter, delay, reverb`
 
 Annotated example: [schema-example.yaml](./schema-example.yaml) · rationale: [../CONTEXT.md](../CONTEXT.md)

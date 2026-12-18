@@ -1,6 +1,6 @@
 # Agent guidance
 
-Working rules for agents on Drycells Player. Product and design context: `CONTEXT.md`. Technical detail: `docs/architecture.md` and `docs/standards.md`.
+Working rules for agents working in this codebase. Product and design context: `CONTEXT.md`. Technical detail: `docs/architecture.md` and `docs/standards.md`.
 
 ## Read order
 
@@ -21,11 +21,10 @@ Working rules for agents on Drycells Player. Product and design context: `CONTEX
 
 ## Design constraints
 
-- Flat UI: no borders, boxes, shadows, opacity, translucency or pastel tints; no grey text (muted only for table headings); dark-brown UI accent, never purple or a category colour; beige paper base with saturated C64 primary category colours; lowercase table headings.
-- Minimal copy: no filler prose, empty-state messages or status text; icons over text; edit behind a mode (Edit button lit, `/edit` route).
+- UI principles and theme rules are defined in [CONTEXT: UI principles](CONTEXT.md#ui-principles). Follow them; do not restate or reinvent them in code.
+- Schema naming (category, channel, group, scene, effect unit) is defined in [CONTEXT: Vocabulary](CONTEXT.md#vocabulary).
 - Filled icons preferred over outlines (parked in TODO).
 - CSS: use cascade and shared tokens; no inline style hardcoding; appropriate units (`rem` for shared cross-font-size measures, `em` for text-relative).
-- Schema naming: category (metadata), channel (lane), group, scene, effect unit.
 
 ## Repo quick reference
 

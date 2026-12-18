@@ -1,6 +1,6 @@
-# Drycells Player
+# Drycells Browser
 
-Local tool for browsing, playing and annotating drycells: audio files holding a song's loops and one-shots, with a YAML sidecar for metadata. Effects are applied at playback.
+Working title. Local tool for browsing, playing and annotating drycells: audio files holding a song's loops and one-shots, with a YAML sidecar for metadata. Effects are applied at playback.
 
 ## Run
 
