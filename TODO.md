@@ -16,12 +16,8 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
 - Category guessing during segmentation (optional).
 
-## List / index
-
-
 ## Song / deck
 
-- Playback of individual regions is not needed, it's only for editing. Deck should play back whole drycell, with control of scenes.
 - Synched playback & triggering - within deck
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
 - Smooth looping — loop tail can overlap the next cycle.
