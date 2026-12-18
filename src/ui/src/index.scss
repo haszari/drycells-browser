@@ -551,6 +551,7 @@ audio {
 
 .RegionEditor-head {
   color: var(--muted);
+  margin-bottom: 0.25em;
 }
 
 .RegionEditor-th {
@@ -727,6 +728,10 @@ audio {
 }
 
 // ---- fx editor ----
+
+.FxEditor {
+  margin-top: 2.5em;
+}
 
 .FxEditor-unit {
   margin-bottom: 1em;
