@@ -163,7 +163,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
       <>
         <ParamKnob label="mix" unit="%" value={num(p.mix, 0.15)} defaultValue={0.15} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
         <EnumKnob value={num(p.timeBeats, 0.5)} defaultValue={0.5} options={DELAY_TIMES} onChange={(v) => patchFx(idx, kind, { timeBeats: v })} />
-        <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={0.95} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
+        <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
       </>
     );
   }
