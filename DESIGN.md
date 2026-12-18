@@ -83,9 +83,9 @@ Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 
 ### Theme
 
-- Beige paper base (`#eae3d1`), surface `#f3edde`, ink `#3b3628`.
-- C64 primaries for category colours, saturated and hue-distributed: drums orange, bass blue, lead red, chords green, sfx purple, hit cyan, sample yellow.
-- UI accent is a very dark warm brown, separate from category colours. Error is C64 red, success C64 green.
+- Beige paper base, dark warm ink; UI accent is a very dark warm brown, separate from category colours. Error is C64 red, success C64 green.
+- Category colours are saturated C64 primaries, hue-distributed: drums orange, bass blue, lead red, chords green, sfx purple, hit cyan, sample yellow.
 - Very flat: whitespace hierarchy; no boxes, borders, dividers or shadows; no opacity or translucency; no pastel tints; no grey text. Ink everywhere, muted only for table headings (which are lowercase).
-- Fonts: `system-ui, Avenir, Helvetica, Arial, sans-serif` (Mantine 9). Colours are tokens in CSS vars and the Mantine theme.
+- Fonts: `system-ui, Avenir, Helvetica, Arial, sans-serif` (Mantine 9).
+- Token values, typography, layout and component specifics: docs/style-guide.md.
 - Filled icons preferred over outline (parked in TODO).

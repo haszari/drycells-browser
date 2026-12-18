@@ -14,7 +14,7 @@ How the codebase is built and maintained.
 - No hardcoded styles in markup. Style through CSS classes, cascade and tokens. Data-driven values such as category colour may be inline.
 - Units: `rem` for values shared across elements with different font sizes (insets, stepper widths, gaps); `em` for text-relative sizing. No magic pixel values: derive from shared custom properties (`--re-inset`, `--re-stepper`, `--re-gap`).
 - Layout: header and rows share one `grid-template-columns`; fix alignment left to right because a first-column error cascades.
-- UI principles and theme rules are defined in DESIGN.md. Apply them through shared tokens and CSS; do not circumvent them per component.
+- UI principles and theme rules are defined in DESIGN.md; token values and component specifics are in docs/style-guide.md. Apply them through shared tokens and CSS; do not circumvent them per component.
 - Audio: do not re-decode buffers; do not regenerate reverb IRs unless decay or size change; rebuild effect chains only on topology change and reconnect playing sources; never stop playback for parameter edits.
 - Icons: filled preferred over outline (parked in TODO).
 
