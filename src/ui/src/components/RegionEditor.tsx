@@ -1,5 +1,5 @@
-import { ActionIcon, Autocomplete, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Power, Sparkles, Square, Trash2 } from 'lucide-react';
+import { ActionIcon, Autocomplete, Button, Checkbox, Group, NumberInput, Select, TextInput } from '@mantine/core';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, Region, RegionType } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
 
@@ -87,9 +87,12 @@ export default function RegionEditor({
           <ActionIcon size="sm" variant="transparent" onClick={() => onPlayRegion(r)} title="play region">
             {playing === r.id ? <Square size={14} /> : <Play size={14} />}
           </ActionIcon>
-          <ActionIcon size="sm" variant="transparent" onClick={() => patch(i, { disabled: !r.disabled })} title={r.disabled ? 'disabled (off)' : 'enabled (on)'}>
-            <Power size={14} />
-          </ActionIcon>
+          <Checkbox
+            size="xs"
+            aria-label="enabled"
+            checked={!r.disabled}
+            onChange={(e) => patch(i, { disabled: !e.currentTarget.checked })}
+          />
           <TextInput size="xs" aria-label="id" value={r.id} onChange={(e) => patch(i, { id: e.target.value })} />
           <Select
             size="xs"

@@ -1,5 +1,5 @@
-import { ActionIcon, Button, Group, Select } from '@mantine/core';
-import { Plus, Power, Trash2 } from 'lucide-react';
+import { ActionIcon, Button, Checkbox, Group, Select } from '@mantine/core';
+import { Plus, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
 import Knob from './Knob';
@@ -101,7 +101,8 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     const next = { ...u };
     if (next[kind]) delete next[kind];
     else next[kind] = defaultParams(kind);
-    patchUnit(idx, next);
+    // replace the whole unit — patchUnit's shallow merge can't delete a kind
+    onChange(effects.map((e, j) => (j === idx ? next : e)));
   }
 
   function patchFx(idx: number, kind: FxKind, p: FxEffect) {
@@ -135,7 +136,14 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     if (kind === 'filter') {
       return (
         <>
-          <Select size="xs" data={FILTER_MODES} value={(p.mode as string) ?? 'lowpass'} onChange={(v) => patchFx(idx, kind, { mode: v ?? 'lowpass' })} w={120} />
+          <Select
+            size="xs"
+            data={FILTER_MODES}
+            value={(p.mode as string) ?? 'lowpass'}
+            onChange={(v) => patchFx(idx, kind, { mode: v ?? 'lowpass' })}
+            w={110}
+            aria-label="mode"
+          />
           <ParamKnob label="cutoff" unit="Hz" value={num(p.cutoff, 2000)} defaultValue={2000} min={20} max={20000} step={1} log decimals={0} onChange={(v) => patchFx(idx, kind, { cutoff: v })} />
           <ParamKnob label="q" value={num(p.q, 1)} defaultValue={1} min={0.1} max={20} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { q: v })} />
         </>
@@ -153,11 +161,15 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     return (
       <>
         <ParamKnob label="mix" unit="%" value={num(p.mix, 0.15)} defaultValue={0.15} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
-        <div className="FxEditor-time">
-          <span className="Knob-label">time</span>
-          <Select size="xs" data={DELAY_TIMES} value={String(num(p.timeBeats, 0.5))} onChange={(v) => patchFx(idx, kind, { timeBeats: parseFloat(v ?? '0.5') })} w={90} />
-          <span className="Knob-unit">beats</span>
-        </div>
+        <span className="FxEditor-select-label">time</span>
+        <Select
+          size="xs"
+          data={DELAY_TIMES}
+          value={String(num(p.timeBeats, 0.5))}
+          onChange={(v) => patchFx(idx, kind, { timeBeats: parseFloat(v ?? '0.5') })}
+          w={80}
+          aria-label="time"
+        />
         <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={0.95} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
       </>
     );
@@ -175,22 +187,28 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
         <div className="FxEditor-unit" key={i} style={{ background: colorFor(u) }}>
           <div className="FxEditor-head">
             <Select size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} />
-            <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(i)}>
+            <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(i)} aria-label="remove effect">
               <Trash2 size={14} />
             </ActionIcon>
           </div>
-          {FX_KINDS.map((kind) => {
-            const enabled = !!u[kind];
-            return (
-              <div className={`FxEditor-row${enabled ? '' : ' FxEditor-row--disabled'}`} key={kind}>
-                <span className="FxEditor-kind">{kind}</span>
-                <ActionIcon size="sm" variant="transparent" onClick={() => toggle(i, kind)} title={enabled ? `disable ${kind}` : `enable ${kind}`}>
-                  <Power size={14} />
-                </ActionIcon>
-                {enabled && effectFields(i, kind, u[kind] as FxEffect)}
-              </div>
-            );
-          })}
+          <div className="FxEditor-effects">
+            {FX_KINDS.map((kind) => {
+              const enabled = !!u[kind];
+              return (
+                <div className={`FxEditor-effect${enabled ? ' FxEditor-effect--on' : ''}`} key={kind}>
+                  <div className="FxEditor-effect-head">
+                    <Checkbox size="xs" checked={enabled} onChange={() => toggle(i, kind)} aria-label={`enable ${kind}`} />
+                    <span className="FxEditor-kind">{kind}</span>
+                  </div>
+                  <div className="FxEditor-knobs-wrap">
+                    <div className="FxEditor-knobs" inert={!enabled}>
+                      {effectFields(i, kind, u[kind] ?? defaultParams(kind))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       ))}
     </div>

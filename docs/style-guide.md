@@ -54,10 +54,10 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 - Inputs and selects: borderless, transparent background, ink text; global input padding overridden to the shared inset; no clear (X) on selects; dropdown menus flat (no border/shadow); Select text right-aligned globally.
 - Buttons: see "Tags, pills and buttons" below.
 - Icon buttons: transparent, inherit ink, no background square; ActionIcon xs for row controls, sm for primary actions.
-- Knob: flat SVG, arc track in pale stroke, arc in accent, needle in ink. Vertical drag (Shift fine), wheel, arrow keys, Home/End, double-click resets default. Label/value 0.72em, optional unit and log taper.
+- Knob: flat SVG — grey disc (`--knob-fill`) with a thin 2px mid-grey border, a surface hub and a small ink dot (4-5px, 2px in from the rim) marking position; no % ring or needle. Vertical drag (Shift fine), wheel, arrow keys, Home/End; double-click the dial resets default. Caption (label) sits below, snug and centred; the value crossfades in only while adjusting; double-click the caption to type a value (Enter commits, Escape/blur cancels). Label/value 0.72em, optional unit and log taper.
 - Tables: no borders; muted lowercase heading row (icon headers where compact); row hover `--surface`; clickable rows cursor pointer; numeric columns right-aligned tabular; compact padding.
 - Region grid: row background is the category colour; disabled rows pale grey; tokens above; headings aligned to content; `length` stepper on the right of the number.
-- Effect units: full-width flat boxes in the target category colour; target picker is one searchable select grouped by category and channel; enable/disable is a power toggle per kind; params are knobs; canonical kind order filter, delay, reverb.
+- Effect units: full-width flat boxes in the target category colour; target picker is one searchable select grouped by category and channel; each effect (filter, delay, reverb) is its own `--surface` rounded box stacked horizontally (wraps when there is no room) with an enable checkbox left of the name and params in a single row beneath; canonical kind order filter, delay, reverb. Enable/disable uses a checkbox (checked = on) everywhere, including region rows.
 - Modals: flat `--surface` background, no shadow; actions right-aligned; used to confirm destructive or abandoning actions (delete category, discard edits).
 - Focus: `:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }` (photos pattern); do not rely on browser default ring.
 

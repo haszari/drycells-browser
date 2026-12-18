@@ -75,6 +75,12 @@ a {
   color: var(--muted);
 }
 
+// flat checkbox: unchecked = off (surface fill, muted border), checked = accent fill
+.mantine-Checkbox-input {
+  border-color: var(--muted);
+  cursor: pointer;
+}
+
 // ---- app shell (flat: whitespace hierarchy, no boxes/lines) ----
 
 .App {
@@ -480,44 +486,78 @@ audio {
   border-radius: 50%;
   outline: none;
 
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
+  // focus ring is the circle itself, darkened
+  &:focus-visible .Knob-body {
+    stroke: var(--accent);
   }
 }
 
+// one white circle with a thin mid-grey border; ink position dot
 .Knob-body {
   fill: var(--surface);
-}
-
-.Knob-track {
-  fill: none;
-  stroke: #d6d0c0;
-  stroke-width: 4;
-}
-
-.Knob-arc {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-
-.Knob-needle {
-  stroke: var(--ink);
+  stroke: var(--muted);
   stroke-width: 2;
-  stroke-linecap: round;
 }
 
-.Knob-label {
+.Knob-dot {
+  fill: var(--ink);
+}
+
+// label below, snug + centred; value crossfades in while adjusting
+.Knob-caption {
+  display: grid;
+  align-items: center;
+  justify-items: center;
   font-size: 0.72em;
+  line-height: 1.2;
+  min-width: 3.5em;
+  cursor: text;
+}
+
+.Knob-caption-label,
+.Knob-caption-value {
+  grid-area: 1 / 1;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 120ms ease;
 }
 
-.Knob-value {
-  font-size: 0.72em;
+.Knob-caption-value {
+  opacity: 0;
+}
+
+.Knob--active .Knob-caption-label {
+  opacity: 0;
+}
+
+.Knob--active .Knob-caption-value {
+  opacity: 1;
+}
+
+.Knob-input {
+  border: none;
+  background: transparent;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font: inherit;
+  font-size: 0.72em;
+  line-height: 1.2;
+  text-align: center;
+  padding: 0;
+  min-width: 3.5em;
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Knob-caption-label,
+  .Knob-caption-value,
+  .FxEditor-knobs-wrap {
+    transition: none;
+  }
 }
 
 // ---- region editor ----
@@ -546,6 +586,10 @@ audio {
 
   .mantine-ActionIcon-root {
     color: var(--ink);
+  }
+
+  .mantine-Checkbox-root {
+    justify-self: center;
   }
 }
 
@@ -734,6 +778,8 @@ audio {
 }
 
 .FxEditor-unit {
+  border-radius: 4px;
+  padding: 0.5em 0.6em 0.6em;
   margin-bottom: 1em;
 }
 
@@ -741,54 +787,66 @@ audio {
   display: flex;
   align-items: center;
   gap: 0.5em;
-  padding: 0.35em 0.6em;
+  margin-bottom: 0.5em;
   color: var(--ink);
 }
 
-.FxEditor-name {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.8em;
+// filter | delay | reverb boxes side by side; wrap when there is no room
+.FxEditor-effects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6em;
 }
 
-.FxEditor-row {
+.FxEditor-effect {
+  flex: 0 1 auto;
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 0.5em;
+}
+
+.FxEditor-effect-head {
   display: flex;
   align-items: center;
-  gap: 1em;
-  min-height: 88px;
-  padding: 0.3em 0.6em;
-  color: var(--ink);
-
-  .mantine-ActionIcon-root {
-    color: var(--ink);
-  }
+  gap: 0.4em;
 }
 
-.FxEditor-row--disabled {
-  background: var(--pale-grey);
-
-  .FxEditor-kind,
-  .mantine-ActionIcon-root {
-    color: var(--ink);
-  }
+.FxEditor-effect--on .FxEditor-effect-head {
+  margin-bottom: 0.6em;
 }
 
 .FxEditor-kind {
   font-size: 0.8em;
   font-weight: 600;
-  min-width: 4em;
 }
 
-.FxEditor-time {
+// collapse/expand the knobs row (fast height transition; width hugs the name when off)
+.FxEditor-knobs-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 0;
+  overflow: hidden;
+  transition: grid-template-rows 120ms ease;
+}
+
+.FxEditor-effect--on .FxEditor-knobs-wrap {
+  grid-template-rows: 1fr;
+  width: auto;
+}
+
+.FxEditor-knobs {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.15em;
+  gap: 0.75em;
+  flex-wrap: wrap;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
 }
 
-.Knob-unit {
-  font-size: 0.85em;
+.FxEditor-select-label {
+  font-size: 0.72em;
 }
 
 // ---- modal (flat) ----
