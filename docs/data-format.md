@@ -23,24 +23,25 @@ A folder of audio files, one YAML sidecar per drycell.
 
 - `version`: 3.
 - `drycell`: slug, title, bpm, key, firstBeatSec, tags.
-- `channels`: optional lane metadata (`group`). One clip sounds per channel.
-- `effects`: independent effect units. Each targets a `category: <name>` or `channel: <name>` and holds any of `filter`, `delay`, `reverb`.
-- `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `category`, `channel`, `scene`, `label`, `disabled`.
+- `effects`: independent effect units. Each targets a `category: <name>` and holds any of `filter`, `delay`, `reverb`.
+- `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `category`, `scene`, `label`, `disabled`.
 - `perform`: song-level macro knobs mapping to effect params.
 
 ## Rules
 
 - Time is in beats everywhere: `seconds = firstBeatSec + start * 60 / bpm`.
-- Scenes are per group; an un-scened region plays in every scene.
-- Effects target a category (all regions of that category), then a channel (all regions on that channel), in file order.
+- Scenes are plain strings; un-scened regions always play.
+- Scene scope is derived at play time, never written: categories sharing a scene value collapse into one scope, transitively.
+- Categories with disjoint scene values form independent scopes, each with one selected scene (default first in file order).
+- Effects target a category (all regions of that category), in list order.
 - `disabled: true` regions are skipped by Play but can still be auditioned.
-- `channel` is omitted when it equals the region id.
+- Old `channel` region values and the `channels` block are ignored on import and dropped on save.
 - Lenient on import, canonical on export (quoting only when required).
 
 ## Canonical key order (export)
 
 - drycell: `slug, title, bpm, key, firstBeatSec, tags`
-- region: `id, type, start, length, category, channel, scene, label, disabled` (unknown custom keys kept last)
-- effect unit: target (`category` or `channel`), then `filter, delay, reverb`
+- region: `id, type, start, length, category, scene, label, disabled` (unknown custom keys kept last)
+- effect unit: `category`, then `filter, delay, reverb`
 
 Annotated example: [schema-example.yaml](./schema-example.yaml)

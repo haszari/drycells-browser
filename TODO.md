@@ -10,7 +10,6 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 
 ## Edit screen
 
-- No UI for group? need a way to specify group to control scenes scope (e.g. Like So bass + lead scenes); or scenes should be per-category to start, grouping is optional add-on
 - All/more categories
 - Key & tempo — editable in UI, so not 100% reliant on convention
 - Smart default pos when add new region - silence detect or next to previous
@@ -27,7 +26,6 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 
 ## Song / deck
 
-- Category/channel/group scenes - "group" label, e.g. `tops: drone | main | sparse` or `bass: main | lite`
 - Playback of individual regions is not needed, it's only for editing. Deck should play back whole drycell, with control of scenes.
 - Synched playback & triggering - within deck
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).

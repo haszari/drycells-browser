@@ -18,13 +18,12 @@ The app runs locally: a Node server owns the audio folder and its sidecar YAML f
 - drycell: one song: its audio file, sidecar and metadata. The domain object.
 - sidecar: `<audio-filename>.drycell.yaml` next to the audio. Holds all metadata; source of truth.
 - region: a time slice of the drycell: one loop or one-shot. `start` and `length` in beats.
-- category: metadata category: drums, bass, lead, chords, sfx, hit, sample. Colour and filter clue, not a lane.
-- channel: optional playback lane. One clip per channel at a time; when unset the region is its own channel.
-- group: optional grouping on a channel; channels in a group share a scene timeline. Missing means the default group.
-- scene: optional slug on a region, per group. Un-scened means universal fallback.
-- effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category or a channel.
+- category: metadata category: drums, bass, lead, chords, sfx, hit, sample. Colour and effects target.
+- scene: optional string on a region; picks that region when its scope selects the same scene. Un-scened regions always play.
+- scene scope: derived at play time, never authored or serialized. Categories sharing a scene value collapse into one scope, transitively; disjoint scene values form independent scopes.
+- effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category.
 - perform param: song-level macro knob (0-1) driving effect params via segment, range and curve.
-- deck: player widget for a drycell: waveform, transport, scene selectors, perform knobs.
+- deck: player widget for a drycell: waveform, transport, scene tags, perform knobs.
 - slug: the drycell id (`acoustic-handshake`).
 
 ## Playback model
@@ -37,27 +36,19 @@ Everything is in beats, including one-shots. A region has `start` and `length` (
 seconds = firstBeatSec + start * (60 / bpm)
 ```
 
-### Channels
+### Scenes
 
-A channel is a playback lane. Effective channel is `region.channel ?? region.id`, so a loop is its own channel until grouped. Within a channel at most one clip plays.
+Scenes are the only authored playback grouping. A region's `scene` is a plain string; a region with no scene always plays.
 
-### Scenes and groups
+Scope is derived, never authored: categories that share a scene value collapse into one scope, transitively. Categories with disjoint scene values form independent scopes. Each scope has one selected scene (default: first in file/timeline order).
 
-`channel.group` is optional; missing means one shared default group. A group's scenes are derived from the regions whose channel is in it: distinct `scene` values in file/timeline order.
-
-Per channel:
-
-- the scened clip matching the selected scene plays
-- else the un-scened clip (universal fallback) plays
-- else the channel is silent
-
-Scenes selected per group combine independently. Default selection is the first scene per group. Two regions with the same (channel, scene) form a variation set: one plays now, cycling/random later.
+When a scene is selected for a scope, regions in that scope with that scene play; other scened regions in that scope do not. Scopes combine independently. Regions with the same scene in a scope play together.
 
 ### Effects
 
-Effects are independent effect units, not derived from regions. Each unit has one target key, `category: <name>` or `channel: <name>`, and any combination of `filter`, `delay`, `reverb` (presence means enabled).
+Effects are independent effect units, not derived from regions. Each unit has one target key, `category: <name>`, and any combination of `filter`, `delay`, `reverb` (presence means enabled).
 
-A region's chain is units targeting its category (list order) then units targeting its channel (list order). Channel-less regions get category units only. The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
+A region's chain is the units targeting its category (list order). The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
 
 Effects are static config, not individually performable. While playing, parameter edits update playing chains live; add/remove/retarget rebuilds chains and reconnects the playing sources.
 
@@ -67,14 +58,14 @@ The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect 
 
 ### Transport
 
-Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop). Clicking a region plays it solo (looping on `loop` regions); click again to stop. Disabled regions are skipped by Play but remain auditionable.
+Play plays the enabled loops for the selected scenes, in sync (lit while playing; click again to stop): un-scened loops always, scened loops matching their scope's selected scene. Clicking a region plays it solo (looping on `loop` regions); click again to stop. Disabled regions are skipped by Play but remain auditionable. Scene buttons are flat lit tags; selected one lit, others plain.
 
 ## Data and metadata
 
 - The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
 - Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
 - Categories today: drums, bass, lead, chords, sfx, hit, sample.
-- Regions are flat in file order today. Hierarchy and drag-drop channel grouping are open (TODO triage).
+- Regions are flat in file order today. Visual hierarchy and drag-drop are open (TODO triage).
 - Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
 
 ## Segmentation

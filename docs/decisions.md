@@ -155,3 +155,11 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - UI: Edit is a route (`/drycells/:id/edit`); Edit button lit while editing (no "Done"); Play stays Play (lit); clicking the playing region stops it; minimal copy (no count, empty-state lines, status text, section caps); no grey text (muted only for table headings, lowercase); flat solid (no opacity/pastel/borders); dark-brown UI accent; category colours saturated + hue-distributed; filled icon preference parked in TODO.
 - Region editor: grid table with shared column template and `--re-inset` / `--re-stepper` / `--re-gap` tokens; headings aligned to cell content.
 - Filename hint convention documented in `docs/data-format.md`.
+
+## D26: Remove channel; derive scene scopes
+- Regions no longer carry `channel`; the `channels` map is removed; effects target category only.
+- `scene` is an optional plain string with no syntax. Un-scened regions always play.
+- Scope is derived at play time: categories sharing a scene value collapse into one scope, transitively; disjoint scene values give independent scopes. Never authored, serialized or labelled.
+- Each scope has one selected scene (default first in file order); selections combine independently.
+- Old `channel` values, `channels` blocks and channel-targeted effect units are ignored on import and dropped on save.
+- Deck scene controls are flat lit tag radio buttons.
