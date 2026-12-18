@@ -230,7 +230,6 @@ th.IndexCol--center {
   padding: 0 0.1em;
   line-height: 1;
   cursor: pointer;
-  transform: translateY(4px);
 }
 
 .RatingStar--preview {
@@ -359,9 +358,9 @@ audio {
   margin-left: auto;
   display: flex;
   align-items: center;
-  flex: 1 1 18em;
-  min-width: 14em;
-  max-width: 36em;
+  flex: 1 1 11em;
+  min-width: 9em;
+  max-width: 22em;
 }
 
 .TagField {
