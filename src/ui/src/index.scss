@@ -486,6 +486,35 @@ audio {
   cursor: grabbing;
 }
 
+.TagPill,
+.TagPill:active {
+  cursor: default;
+}
+
+.ConfigTags {
+  margin-bottom: 1em;
+}
+
+.ConfigTags-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  min-height: 1.6em;
+  margin-bottom: 0.5em;
+}
+
+.TagSuggestion {
+  border: none;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 0.15em 0.45em;
+  font: inherit;
+  font-size: 0.8em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .CategoryPill-input {
   border: none;
   background: transparent;

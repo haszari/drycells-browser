@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActionIcon, Button, Modal } from '@mantine/core';
 import { Plus, Save, Trash2 } from 'lucide-react';
-import { fetchConfig, saveConfig } from '../data/client';
+import { fetchConfig, fetchIndex, saveConfig } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 
 interface CategoryRow {
@@ -11,20 +11,31 @@ interface CategoryRow {
   colour: string;
 }
 
+interface PendingDelete {
+  title: string;
+  name: string;
+  run: () => void;
+}
+
 export default function ConfigPage() {
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['config'],
     queryFn: fetchConfig,
   });
+  const { data: indexData } = useQuery({
+    queryKey: ['drycells'],
+    queryFn: fetchIndex,
+  });
   usePageTitle('Config · Drycells');
   const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
   const [colours, setColours] = useState<Record<string, string>>({});
   const [initialized, setInitialized] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dragKey, setDragKey] = useState<number | null>(null);
   const [over, setOver] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<CategoryRow | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const nextKey = useRef(1);
 
   useEffect(() => {
@@ -33,6 +44,7 @@ export default function ConfigPage() {
       setCategories(
         data.categories.map((c) => ({ key: nextKey.current++, name: c.name, colour: c.colour }))
       );
+      setTags(data.tags ?? []);
       setInitialized(true);
     }
   }, [data, initialized]);
@@ -72,11 +84,13 @@ export default function ConfigPage() {
       const saved = await saveConfig({
         colours,
         categories: categories.map((c) => ({ name: c.name, colour: c.colour })),
+        tags,
       });
       setColours(saved.colours);
       setCategories(
         saved.categories.map((c) => ({ key: nextKey.current++, name: c.name, colour: c.colour }))
       );
+      setTags(saved.tags ?? []);
       queryClient.setQueryData(['config'], saved);
     } catch (e) {
       console.error(e);
@@ -107,7 +121,18 @@ export default function ConfigPage() {
           value={c.name}
           onChange={(e) => patch(i, { name: e.target.value })}
         />
-        <ActionIcon size="xs" variant="transparent" onClick={() => setPendingDelete(c)} aria-label="remove category">
+        <ActionIcon
+          size="xs"
+          variant="transparent"
+          onClick={() =>
+            setPendingDelete({
+              title: 'Delete category?',
+              name: c.name || 'Category',
+              run: () => remove(c.key),
+            })
+          }
+          aria-label="remove category"
+        >
           <Trash2 size={12} />
         </ActionIcon>
       </div>
@@ -115,6 +140,16 @@ export default function ConfigPage() {
   }
 
   const loose = categories.map((c, i) => ({ c, i })).filter(({ c }) => !colourNames.includes(c.colour));
+  const allTags = [...new Set((indexData?.items ?? []).flatMap((item) => item.tags))];
+  const unrecognised = allTags.filter((t) => !tags.includes(t));
+
+  function patchTag(i: number, value: string) {
+    setTags((ts) => ts.map((t, j) => (j === i ? value : t)));
+  }
+
+  function removeTag(i: number) {
+    setTags((ts) => ts.filter((_, j) => j !== i));
+  }
 
   return (
     <div className="ConfigEditor">
@@ -162,20 +197,66 @@ export default function ConfigPage() {
         Add category
       </Button>
 
+      <div className="ConfigTags">
+        <div className="ConfigTags-pills">
+          {tags.map((tag, i) => (
+            <div className="CategoryPill TagPill" key={i}>
+              <input
+                className="CategoryPill-input"
+                aria-label="style tag"
+                value={tag}
+                onChange={(e) => patchTag(i, e.target.value)}
+              />
+              <ActionIcon
+                size="xs"
+                variant="transparent"
+                onClick={() =>
+                  setPendingDelete({
+                    title: 'Delete tag?',
+                    name: tag || 'Tag',
+                    run: () => removeTag(i),
+                  })
+                }
+                aria-label="remove tag"
+              >
+                <Trash2 size={12} />
+              </ActionIcon>
+            </div>
+          ))}
+        </div>
+        {unrecognised.length > 0 && (
+          <div className="ConfigTags-pills">
+            {unrecognised.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className="TagSuggestion"
+                onClick={() => setTags((ts) => [...ts, tag])}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        )}
+        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={() => setTags((ts) => [...ts, ''])}>
+          Add tag
+        </Button>
+      </div>
+
       <Modal
         opened={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
-        title="Delete category?"
+        title={pendingDelete?.title}
         centered
         size="sm"
       >
-        <p className="Drycell-sub">{pendingDelete?.name || 'Category'}</p>
+        <p className="Drycell-sub">{pendingDelete?.name}</p>
         <div className="Modal-actions">
           <Button
             size="xs"
             variant="filled"
             onClick={() => {
-              if (pendingDelete) remove(pendingDelete.key);
+              pendingDelete?.run();
               setPendingDelete(null);
             }}
           >
