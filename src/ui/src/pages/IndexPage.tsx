@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -17,13 +17,13 @@ import type { DrycellIndexItem } from '../data/types';
 
 type SortKey = 'title' | 'bpm' | 'key' | 'yml' | 'rating' | 'tags';
 
-const COLUMNS: { key: SortKey; label: string; icon?: typeof Drum; className?: string }[] = [
+const COLUMNS: { key: SortKey; label: string; icon?: typeof Drum; className?: string; defaultDir?: 'asc' | 'desc' }[] = [
   { key: 'title', label: 'Title' },
   { key: 'bpm', label: 'Tempo', icon: Drum, className: 'IndexCol--center' },
   { key: 'key', label: 'Key', icon: Piano, className: 'IndexCol--center' },
-  { key: 'yml', label: 'YML', icon: FileCheck, className: 'IndexCol--center' },
-  { key: 'rating', label: 'Rating', icon: Star, className: 'IndexCol--center' },
-  { key: 'tags', label: 'Style tags', icon: Tag, className: 'IndexCol--center' },
+  { key: 'yml', label: 'YML', icon: FileCheck, className: 'IndexCol--center', defaultDir: 'desc' },
+  { key: 'rating', label: 'Rating', icon: Star, className: 'IndexCol--center', defaultDir: 'desc' },
+  { key: 'tags', label: 'Style tags', icon: Tag, className: 'IndexCol--center', defaultDir: 'desc' },
 ];
 
 function sortValue(d: DrycellIndexItem, key: SortKey): string | number | boolean | null {
@@ -35,12 +35,44 @@ function sortValue(d: DrycellIndexItem, key: SortKey): string | number | boolean
     case 'key':
       return d.key ? d.key.toLowerCase() : null;
     case 'yml':
-      return d.yml;
+      return d.yml ? true : null;
     case 'rating':
-      return d.rating;
+      return d.rating > 0 ? d.rating : null;
     case 'tags':
-      return d.tags.join(' · ').toLowerCase();
+      return d.tags.length ? d.tags.join(' · ').toLowerCase() : null;
   }
+}
+
+// persist filter/sort across visits (lightweight, browser localStorage)
+const SORT_KEY = 'drycells.index.sort';
+const TAGS_KEY = 'drycells.index.tags';
+
+function loadSort(): { key: SortKey; dir: 'asc' | 'desc' } {
+  try {
+    const raw = localStorage.getItem(SORT_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as { key?: unknown; dir?: unknown };
+      if (COLUMNS.some((c) => c.key === p.key) && (p.dir === 'asc' || p.dir === 'desc')) {
+        return { key: p.key as SortKey, dir: p.dir };
+      }
+    }
+  } catch {
+    // ignore corrupt storage
+  }
+  return { key: 'title', dir: 'asc' };
+}
+
+function loadTags(): string[] {
+  try {
+    const raw = localStorage.getItem(TAGS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (Array.isArray(p) && p.every((t) => typeof t === 'string')) return p;
+    }
+  } catch {
+    // ignore corrupt storage
+  }
+  return [];
 }
 
 export default function IndexPage() {
@@ -50,14 +82,26 @@ export default function IndexPage() {
     queryFn: fetchIndex,
   });
   usePageTitle('Drycells');
-  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'title', dir: 'asc' });
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>(loadSort);
+  const [selectedTags, setSelectedTags] = useState<string[]>(loadTags);
+
+  useEffect(() => {
+    localStorage.setItem(SORT_KEY, JSON.stringify(sort));
+  }, [sort]);
+
+  useEffect(() => {
+    localStorage.setItem(TAGS_KEY, JSON.stringify(selectedTags));
+  }, [selectedTags]);
 
   if (isLoading) return <p>Loading…</p>;
   if (isError || !data) return <p>Failed to load drycells.</p>;
 
   function toggleSort(key: SortKey) {
-    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
+    setSort((s) => {
+      if (s.key === key) return { key, dir: s.dir === 'asc' ? 'desc' : 'asc' };
+      const defaultDir = COLUMNS.find((c) => c.key === key)?.defaultDir ?? 'asc';
+      return { key, dir: defaultDir };
+    });
   }
 
   function toggleTag(tag: string) {
@@ -70,12 +114,14 @@ export default function IndexPage() {
     .sort((a, b) => {
       const av = sortValue(a, sort.key);
       const bv = sortValue(b, sort.key);
+      // empty always sorts last, regardless of direction
+      if (av === null && bv === null) return a.title.localeCompare(b.title);
+      if (av === null) return 1;
+      if (bv === null) return -1;
       let cmp = 0;
-      if (av === null && bv !== null) cmp = 1;
-      else if (av !== null && bv === null) cmp = -1;
-      else if (typeof av === 'number' && typeof bv === 'number') cmp = av - bv;
+      if (typeof av === 'number' && typeof bv === 'number') cmp = av - bv;
       else if (typeof av === 'boolean' && typeof bv === 'boolean') cmp = Number(av) - Number(bv);
-      else cmp = String(av ?? '').localeCompare(String(bv ?? ''));
+      else cmp = String(av).localeCompare(String(bv));
       if (cmp === 0) cmp = a.title.localeCompare(b.title);
       return sort.dir === 'asc' ? cmp : -cmp;
     });
