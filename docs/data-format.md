@@ -38,6 +38,8 @@ categories:
   sfx: purple
   hit: cyan
   sample: yellow
+
+tags: []   # known style tags; empty to start
 ```
 
 - Category order in `categories` drives UI order and default new-region/effect category.
@@ -45,6 +47,7 @@ categories:
 - Unknown category values found in a sidecar stay valid and are available at runtime, coloured with a UI fallback colour (not a config entry) as a hint to fix config or sidecar.
 - A category referencing a missing colour name also uses the UI fallback.
 - A missing `drycells.config.yml` uses the built-in defaults file.
+- `tags` lists known style tags (empty by default); tags on drycells not in the list stay valid at runtime as unrecognised suggestions.
 
 ## Filename convention (hints)
 
@@ -58,7 +61,7 @@ categories:
 ## Sidecar YAML
 
 - `version`: 3.
-- `drycell`: slug, title, bpm, key, firstBeatSec, tags.
+- `drycell`: slug, title, bpm, key, rating (0–5), firstBeatSec, tags (style tags).
 - `effects`: independent effect units. Each targets a `category: <name>` and holds any of `filter`, `delay`, `reverb`.
 - `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `category`, `scene`, `label`, `disabled`.
 - `perform`: song-level macro knobs mapping to effect params.
@@ -76,7 +79,7 @@ categories:
 
 ## Canonical key order (export)
 
-- drycell: `slug, title, bpm, key, firstBeatSec, tags`
+- drycell: `slug, title, bpm, key, rating, firstBeatSec, tags`
 - region: `id, type, start, length, category, scene, label, disabled` (unknown custom keys kept last)
 - effect unit: `category`, then `filter, delay, reverb`
 

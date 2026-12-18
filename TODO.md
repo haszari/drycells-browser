@@ -13,15 +13,11 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 - Key & tempo — editable in UI, so not 100% reliant on convention
 - Smart default pos when add new region - silence detect or next to previous
 - Smart default category when add region - same as last, canonical part order (drums bass chords lead pad texture)
-- Tags - styles e.g. ambient | techno, fixed list.
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
 - Category guessing during segmentation (optional).
 
 ## List / index
 
-- Sort by title/tempo/key.
-- Metadata: released, yml "complete", rating, genre tags.
-- Filter/sort by metadata.
 
 ## Song / deck
 

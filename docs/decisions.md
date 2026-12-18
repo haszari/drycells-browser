@@ -173,3 +173,10 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Unknown categories found in sidecars stay valid at runtime, appended to options, and use a UI fallback colour as a fix hint (no fallback entry in config).
 - `/config` page edits categories and colour assignments and saves the user `drycells.config.yml` via `PUT /api/config`; starts from built-in defaults when no user file exists.
 - Category referencing an unknown colour name uses the UI fallback.
+
+## D28: Home metadata, sorting, style tags
+- `drycell.rating` (0–5) added to metadata; canonical drycell key order `slug, title, bpm, key, rating, firstBeatSec, tags`.
+- Index items add `rating` and `yml` (sidecar exists and has 1+ region).
+- Config adds `tags` (known style tags, empty by default); unrecognised sidecar tags stay valid and are offered as suggestions; config page edits known tags and suggests unrecognised ones.
+- Edit screen tag field sits right of the deck play row: type-to-select suggestions, pills with X.
+- Home list columns are icon headers, sortable by any column; style tag cloud below filters by all selected tags.

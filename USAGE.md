@@ -2,7 +2,8 @@
 
 ## Index
 
-- Browse drycells: title, tempo, key, tags.
+- Browse drycells: title, tempo, key, yml complete, rating (5 stars), style tags; click column icons to sort.
+- Tag cloud at the bottom filters by selected tags (all must match).
 - Click a row to open the song page.
 
 ## Song page
@@ -11,6 +12,7 @@
 - Play plays the enabled loops for the selected scenes, in sync. Click again to stop.
 - Scene tag pills switch each derived scope; scopes combine independently; a left label appears when there is more than one scope.
 - Turn perform knobs while playing.
+- Edit mode: style tag field on the play row (right-aligned) with suggestions, pills and remove X.
 - Pencil icon next to the title enters edit mode (lit while editing).
 
 ## Edit page
@@ -30,4 +32,5 @@ Data format: [docs/data-format.md](./docs/data-format.md)
 ## Config
 
 - Colour boxes give each colour a drop zone; category pills are dragged between boxes or the loose area below; Add category sits below; Save top right.
+- Style tags: edit known tags as pills; unrecognised sidecar tags appear below and can be added.
 - Save writes `drycells.config.yml` in the drycells folder; starts from built-in defaults when no user file exists.

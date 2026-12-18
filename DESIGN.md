@@ -65,6 +65,7 @@ Play plays the enabled loops for the selected scenes, in sync (lit while playing
 - The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
 - Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
 - Categories come from `drycells.config.yml` in the drycells folder (colour table + category → colour name); built-in defaults match the original seven.
+- Style tags (`drycell.tags`) come from the config `tags` list; unknown tags remain valid as unrecognised suggestions. Rating is 0–5.
 - Regions are flat in file order today. Visual hierarchy and drag-drop are open (TODO triage).
 - Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
 

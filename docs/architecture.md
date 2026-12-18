@@ -23,7 +23,7 @@ Key UI files:
 
 - `src/ui/src/audio/engine.ts`: `DrycellDeck`, scene helpers, `mapKnob`, `decodeBuffer`, `computePeaks`
 - `src/ui/src/audio/segment.ts`: `detectRegions`, `draftRegions`
-- `src/ui/src/components/`: `Deck`, `Knob`, `RegionEditor`, `FxEditor`
+- `src/ui/src/components/`: `Deck`, `Knob`, `RegionEditor`, `FxEditor`, `TagField`
 - `src/ui/src/pages/`: `IndexPage`, `DrycellPage`, `ConfigPage`
 - `src/ui/src/data/`: type mirror, fetch client, react-query client
 - `src/ui/src/index.scss` (tokens and global flat theme), `src/ui/src/styles/theme.ts` (Mantine theme)
@@ -48,9 +48,9 @@ Key API files:
 ## API
 
 - `GET /api/health`: `{ ok, dir }`
-- `GET /api/config`: `{ colours, categories }` read fresh from `drycells.config.yml` with built-in defaults
+- `GET /api/config`: `{ colours, categories, tags }` read fresh from `drycells.config.yml` with built-in defaults
 - `PUT /api/config`: writes the user `drycells.config.yml` (colours table + ordered category → colour name)
-- `GET /api/drycells`: index items `{ id, title, bpm, key, tags, hasSidecar }`
+- `GET /api/drycells`: index items `{ id, title, bpm, key, rating, tags, hasSidecar, yml }`; `yml` = sidecar exists with 1+ region
 - `GET /api/drycells/:id`: canonical drycell object
 - `PUT /api/drycells/:id`: body is a drycell; writes the canonical sidecar
 - `GET /api/drycells/:id/audio`: audio bytes, Range-supported (`sendFile`)
@@ -95,8 +95,8 @@ Key API files:
 ## UI
 
 - Routes (`ApiApp`): `/` index table; `/drycells/:id` song page; `/drycells/:id/edit` edit mode (`DrycellPage` checks `location.pathname`); `/config` category config page (`ConfigPage`).
-- IndexPage: table with title, tempo, key, tags; row click navigates (react-query key `['drycells']`).
-- DrycellPage: react-query key `['drycell', id]`; seeds local `regions` and `effects` state on entering edit; `liveDrycell` overlays edits onto the deck; Save PUTs and invalidates; the Edit button leaves edit mode and prompts to discard when dirty. Play state is `'all' | regionId | null`; clicking the playing region toggles it off.
+- IndexPage: icon column headers (title, tempo, key, yml, rating, style tags), click-to-sort, 5-star cells, yml check/cross, tag cloud filter at bottom; row click navigates (react-query key `['drycells']`).
+- DrycellPage: react-query key `['drycell', id]`; seeds local `regions`, `effects` and `tags` state on entering edit; edit-mode `TagField` on the deck play row right; `liveDrycell` overlays edits onto the deck; Save PUTs and invalidates; the Edit button leaves edit mode and prompts to discard when dirty. Play state is `'all' | regionId | null`; clicking the playing region toggles it off.
 - Deck: canvas waveform with gaps muted and peaks coloured per region category (disabled regions pale grey); bar gridlines; region overlay buttons (click plays or toggles, label bottom-left, speaker icon when playing); Play button (lit when playing); segmented scene pill radios per derived scope inline with Play, outer-corner rounding only, labels only when multiple scopes; perform knobs. Waveform region click solos only in edit mode. Decoding happens on load; draws after mount and on resize; edits apply live through an effect on `drycell`.
 - Knob: flat SVG arc and needle rotary. Vertical drag (Shift for fine), wheel, arrow keys, Home/End, double-click resets to default; optional `log` mapping, `unit`, `decimals`, `size`; `role="slider"`.
 - RegionEditor: grid table where header and rows share one `grid-template-columns`; tokens `--re-inset`, `--re-stepper`, `--re-gap` on `.RegionEditor`; headings align with cell content, the length heading offset is derived from stepper, gap and inset. Columns: play, disable, id, type, category, start (arrows step 4 beats), length (stepper doubles/halves), scene (combobox of existing scenes), label, delete. Rows tinted by category; disabled rows pale grey. Actions: Detect regions, Add region, Save (unsaved marker).

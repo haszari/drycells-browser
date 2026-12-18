@@ -10,8 +10,9 @@ drycell:                  # canonical order: required/standard first, free-form 
   title: Acoustic Handshake
   bpm: 126
   key: Dm
+  rating: 0               # 0–5 stars
   firstBeatSec: 0.0       # seconds offset of beat 0.0 in the audio
-  tags: []                # free-form
+  tags: []                # style tags
 
 effects:                  # independent multi-effects units, targeted at a category
   - category: bass
@@ -77,5 +78,5 @@ perform:                  # song-level macros (knobs 0–1)
 - effects target a category (independent effect units).
 - Scene scope is derived at play time: categories sharing a scene value collapse into one scope, transitively.
 - Un-scened region = always plays.
-- Canonical order: drycell `slug, title, bpm, key, firstBeatSec, tags`; region `id, type, start, length, category, scene, label, disabled` (custom keys last).
+- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, category, scene, label, disabled` (custom keys last).
 - Strings quoted only when required; booleans literal; numbers for time/params.
