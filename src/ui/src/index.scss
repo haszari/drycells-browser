@@ -10,15 +10,7 @@
   --success: #55a049; // C64 green
   --pale-grey: #e7e6e2; // disabled regions
 
-  // category lanes (saturated, hue-distributed, perceptually distinct)
-  --drums: #e07820; // orange
-  --bass: #3268cc; // blue
-  --lead: #d43434; // red
-  --chords: #3c9e42; // green
-  --sfx: #8b3fae; // purple
-  --hit: #2ba0a0; // cyan
-  --sample: #c9a72a; // yellow
-  --category-fallback: #d6268f; // unknown category fallback (UI only)
+  // category colours come from drycells.config.yml via /api/config at runtime
 }
 
 * {

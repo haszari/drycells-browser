@@ -1,0 +1,17 @@
+colours:
+  orange: '#e07820'
+  blue: '#3268cc'
+  red: '#d43434'
+  green: '#3c9e42'
+  purple: '#8b3fae'
+  cyan: '#2ba0a0'
+  yellow: '#c9a72a'
+
+categories:
+  drums: orange
+  bass: blue
+  lead: red
+  chords: green
+  sfx: purple
+  hit: cyan
+  sample: yellow
