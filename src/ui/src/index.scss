@@ -148,6 +148,58 @@ tbody tr:hover {
   font-variant-numeric: tabular-nums;
 }
 
+.IndexCol--center {
+  text-align: center;
+}
+
+.IndexSort {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  cursor: pointer;
+}
+
+.IndexSort:hover,
+.IndexSort--active {
+  color: var(--ink);
+}
+
+.IndexStars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--ink);
+}
+
+.TagCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-top: 1.5em;
+}
+
+.TagCloud-tag {
+  border: none;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8em;
+  font-weight: 600;
+  padding: 0.15em 0.45em;
+  cursor: pointer;
+}
+
+.TagCloud-tag--active {
+  background: var(--accent);
+  color: var(--surface);
+}
+
 // ---- song page ----
 
 .Drycell-meta {
