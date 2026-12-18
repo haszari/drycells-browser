@@ -5,7 +5,7 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 ## To triage
 
 - Padded landscape groups (auto/default by category) → generative playback mode.
-- Region hierarchy — region list in file order is proving wrong; hierarchy + drag & drop to assign regions to channel/group (revisit schema/UI).
+- Region hierarchy — region list in file order is proving wrong; visual hierarchy + drag & drop still useful for e.g. effects.
 - Edit autosave??
 
 ## Edit screen
@@ -28,6 +28,7 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 ## Song / deck
 
 - Category/channel/group scenes - "group" label, e.g. `tops: drone | main | sparse` or `bass: main | lite`
+- Playback of individual regions is not needed, it's only for editing. Deck should play back whole drycell, with control of scenes.
 - Synched playback & triggering - within deck
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
 - Smooth looping — loop tail can overlap the next cycle.
