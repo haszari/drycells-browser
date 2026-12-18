@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
 import { Pencil } from 'lucide-react';
-import { audioUrl, fetchDrycell, saveDrycell } from '../data/client';
+import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { draftRegions } from '../audio/segment';
 import { defaultSelection, type DrycellDeck } from '../audio/engine';
 import Deck from '../components/Deck';
@@ -34,6 +34,10 @@ export default function DrycellPage() {
     queryKey: ['drycell', id],
     queryFn: () => fetchDrycell(id),
   });
+  const { data: categoryConfig, isLoading: configLoading, isError: configError } = useQuery({
+    queryKey: ['config'],
+    queryFn: fetchConfig,
+  });
 
   // seed edit state when entering edit mode (once), reset when leaving
   useEffect(() => {
@@ -54,8 +58,8 @@ export default function DrycellPage() {
     }
   }, [data]);
 
-  if (isLoading) return <p>Loading…</p>;
-  if (isError || !data) return <p>Failed to load drycell.</p>;
+  if (isLoading || configLoading) return <p>Loading…</p>;
+  if (isError || configError || !data || !categoryConfig) return <p>Failed to load drycell.</p>;
 
   const drycell = data;
   const meta = drycell.drycell;
@@ -159,6 +163,7 @@ export default function DrycellPage() {
       <Deck
         id={id}
         drycell={liveDrycell}
+        categoryConfig={categoryConfig}
         deckRef={deckRef}
         playing={playing}
         soloEnabled={editMode}
@@ -171,6 +176,7 @@ export default function DrycellPage() {
       {editMode && (
         <>
           <RegionEditor
+            categoryConfig={categoryConfig}
             regions={regions}
             onChange={(rs) => {
               setRegions(rs);
@@ -185,6 +191,8 @@ export default function DrycellPage() {
             onPlayRegion={playRegion}
           />
           <FxEditor
+            categoryConfig={categoryConfig}
+            regions={regions}
             effects={effects}
             onChange={(es) => {
               setEffects(es);

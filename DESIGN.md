@@ -18,7 +18,7 @@ The app runs locally: a Node server owns the audio folder and its sidecar YAML f
 - drycell: one song: its audio file, sidecar and metadata. The domain object.
 - sidecar: `<audio-filename>.drycell.yaml` next to the audio. Holds all metadata; source of truth.
 - region: a time slice of the drycell: one loop or one-shot. `start` and `length` in beats.
-- category: metadata category: drums, bass, lead, chords, sfx, hit, sample. Colour and effects target.
+- category: metadata category, configured in the drycells folder `drycells.config.yml` with colours; defaults drums, bass, lead, chords, sfx, hit, sample. Colour and effects target; unknown values kept at runtime with the unusual colour.
 - scene: optional string on a region; picks that region when its scope selects the same scene. Un-scened regions always play.
 - scene scope: derived at play time, never authored or serialized. Categories sharing a scene value collapse into one scope, transitively; disjoint scene values form independent scopes.
 - effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category.
@@ -64,7 +64,7 @@ Play plays the enabled loops for the selected scenes, in sync (lit while playing
 
 - The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
 - Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
-- Categories today: drums, bass, lead, chords, sfx, hit, sample.
+- Categories come from `drycells.config.yml` in the drycells folder (colour table + category → colour name); built-in defaults match the original seven.
 - Regions are flat in file order today. Visual hierarchy and drag-drop are open (TODO triage).
 - Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
 

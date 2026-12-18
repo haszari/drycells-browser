@@ -1,11 +1,10 @@
 import { ActionIcon, Autocomplete, Button, Group, NumberInput, Select, TextInput } from '@mantine/core';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Power, Save, Sparkles, Square, Trash2 } from 'lucide-react';
-import type { CategoryName, Region, RegionType } from '../data/types';
-import { CATEGORY_COLORS } from './Deck';
-
-const CATEGORIES: CategoryName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
+import type { CategoryConfig, CategoryName, Region, RegionType } from '../data/types';
+import { categoryColor, categoryOptions } from '../data/categories';
 
 interface Props {
+  categoryConfig: CategoryConfig;
   regions: Region[];
   onChange: (regions: Region[]) => void;
   onSave: () => void;
@@ -18,6 +17,7 @@ interface Props {
 }
 
 export default function RegionEditor({
+  categoryConfig,
   regions,
   onChange,
   onSave,
@@ -34,9 +34,16 @@ export default function RegionEditor({
 
   function addRegion() {
     const lastEnd = regions.reduce((m, r) => Math.max(m, r.start + r.length), 0);
+    const defaultCategory = categoryConfig.categories[0]?.name;
     onChange([
       ...regions,
-      { id: `r${regions.length + 1}`, type: 'loop', category: 'bass', start: lastEnd, length: 16 },
+      {
+        id: `r${regions.length + 1}`,
+        type: 'loop',
+        category: defaultCategory as CategoryName | undefined,
+        start: lastEnd,
+        length: 16,
+      },
     ]);
   }
 
@@ -45,6 +52,7 @@ export default function RegionEditor({
   }
 
   const sceneSuggestions = [...new Set(regions.map((r) => r.scene).filter((s): s is string => !!s))];
+  const categories = categoryOptions(categoryConfig, regions.map((r) => r.category));
 
   return (
     <div className="RegionEditor">
@@ -83,9 +91,7 @@ export default function RegionEditor({
           style={{
             background: r.disabled
               ? 'var(--pale-grey)'
-              : r.category
-                ? CATEGORY_COLORS[r.category]
-                : 'transparent',
+              : (categoryColor(categoryConfig, r.category) ?? 'transparent'),
           }}
         >
           <ActionIcon size="sm" variant="transparent" onClick={() => onPlayRegion(r)} title="play region">
@@ -105,7 +111,7 @@ export default function RegionEditor({
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
           />
-          <Select size="xs" aria-label="category" data={CATEGORIES} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} />
+          <Select size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} />
 
           <div className="RegionEditor-group RegionEditor-group--start">
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">

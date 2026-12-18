@@ -4,30 +4,14 @@ import { Button, Group } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
 import { DrycellDeck, sceneScopes, sceneSelection } from '../audio/engine';
 import { audioUrl } from '../data/client';
-import type { CategoryName, Drycell, Region } from '../data/types';
+import type { CategoryConfig, Drycell, Region } from '../data/types';
+import { categoryColor } from '../data/categories';
 import Knob from './Knob';
-
-export const CATEGORY_COLORS: Record<CategoryName, string> = {
-  drums: 'var(--drums)',
-  bass: 'var(--bass)',
-  lead: 'var(--lead)',
-  chords: 'var(--chords)',
-  sfx: 'var(--sfx)',
-  hit: 'var(--hit)',
-  sample: 'var(--sample)',
-};
-
-// resolve a CSS var (e.g. 'var(--bass)') to its hex for canvas use
-function resolveVarColor(cssVar: string): string {
-  const m = cssVar.match(/var\(\s*(--[\w-]+)\s*\)/);
-  if (!m) return cssVar;
-  const v = getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
-  return v || '#8b8270';
-}
 
 interface DeckProps {
   id: string;
   drycell: Drycell;
+  categoryConfig: CategoryConfig;
   deckRef: MutableRefObject<DrycellDeck | null>;
   playing: 'all' | string | null;
   soloEnabled: boolean;
@@ -40,6 +24,7 @@ interface DeckProps {
 export default function Deck({
   id,
   drycell,
+  categoryConfig,
   deckRef,
   playing,
   soloEnabled,
@@ -162,7 +147,7 @@ export default function Deck({
         const color = r.disabled
           ? '#b0aca2'
           : r.category
-            ? resolveVarColor(CATEGORY_COLORS[r.category])
+            ? (categoryColor(categoryConfig, r.category) ?? '#8b8270')
             : '#8b8270';
         drawCols(c0, c1, color);
       }
@@ -211,7 +196,7 @@ export default function Deck({
             const color = r.disabled
               ? 'var(--ink)'
               : r.category
-                ? CATEGORY_COLORS[r.category]
+                ? (categoryColor(categoryConfig, r.category) ?? 'var(--muted)')
                 : 'var(--muted)';
             return (
               <button

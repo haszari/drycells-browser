@@ -10,7 +10,6 @@ Living build tracker. Grouped by user flow/screen first; global + engineering at
 
 ## Edit screen
 
-- All/more categories
 - Key & tempo — editable in UI, so not 100% reliant on convention
 - Smart default pos when add new region - silence detect or next to previous
 - Smart default category when add region - same as last, canonical part order (drums bass chords lead pad texture)

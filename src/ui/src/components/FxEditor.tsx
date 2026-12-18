@@ -1,10 +1,8 @@
 import { ActionIcon, Button, Group, Select } from '@mantine/core';
 import { Plus, Power, Trash2 } from 'lucide-react';
-import type { CategoryName, EffectUnit, FxEffect } from '../data/types';
-import { CATEGORY_COLORS } from './Deck';
+import type { CategoryConfig, CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
+import { categoryColor, categoryOptions } from '../data/categories';
 import Knob from './Knob';
-
-const CATEGORIES: CategoryName[] = ['drums', 'bass', 'lead', 'chords', 'sfx', 'hit', 'sample'];
 
 // canonical order (D5): filter ⇒ delay ⇒ reverb
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
@@ -77,13 +75,16 @@ function ParamKnob({
 }
 
 interface Props {
+  categoryConfig: CategoryConfig;
+  regions: Region[];
   effects: EffectUnit[];
   onChange: (effects: EffectUnit[]) => void;
 }
 
-export default function FxEditor({ effects, onChange }: Props) {
+export default function FxEditor({ categoryConfig, regions, effects, onChange }: Props) {
   function addUnit() {
-    onChange([...effects, { category: 'drums' }]);
+    const defaultCategory = categoryConfig.categories[0]?.name ?? 'drums';
+    onChange([...effects, { category: defaultCategory as CategoryName }]);
   }
 
   function removeUnit(idx: number) {
@@ -111,10 +112,14 @@ export default function FxEditor({ effects, onChange }: Props) {
   }
 
   function colorFor(u: EffectUnit): string {
-    return u.category ? CATEGORY_COLORS[u.category] : 'var(--muted)';
+    return categoryColor(categoryConfig, u.category) ?? 'var(--muted)';
   }
 
-  const targetData = CATEGORIES.map((i) => ({ value: `category:${i}`, label: i }));
+  const categories = categoryOptions(categoryConfig, [
+    ...regions.map((r) => r.category),
+    ...effects.map((e) => e.category),
+  ]);
+  const targetData = categories.map((i) => ({ value: `category:${i}`, label: i }));
 
   function targetValue(u: EffectUnit): string | null {
     return u.category ? `category:${u.category}` : null;

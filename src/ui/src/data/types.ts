@@ -67,3 +67,8 @@ export interface DrycellIndexItem {
   tags: string[];
   hasSidecar: boolean;
 }
+
+export interface CategoryConfig {
+  colors: Record<string, string>;
+  categories: { name: string; color: string }[];
+}

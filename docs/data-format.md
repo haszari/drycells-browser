@@ -9,6 +9,38 @@ A folder of audio files, one YAML sidecar per drycell.
 - Sidecar: `<audio-filename>.drycell.yaml` next to the audio. It is the source of truth.
 - The filename is only a hint (title, bpm, key), used when no sidecar exists yet.
 - No sidecar means the drycell opens empty; saving writes one.
+- Optional folder config `drycells.config.yml` defines colours and categories, read fresh on each request (browser reload picks up edits).
+
+## Folder config (`drycells.config.yml`)
+
+Colour table names map to hex values; categories map to a colour name. Missing fields fall back to the built-in defaults (same values as the theme tokens).
+
+```yaml
+colors:
+  orange: '#e07820'
+  blue: '#3268cc'
+  red: '#d43434'
+  green: '#3c9e42'
+  purple: '#8b3fae'
+  cyan: '#2ba0a0'
+  yellow: '#c9a72a'
+  unusual: '#d6268f'
+
+categories:
+  drums: orange
+  bass: blue
+  lead: red
+  chords: green
+  sfx: purple
+  hit: cyan
+  sample: yellow
+```
+
+- Category order in `categories` drives UI order and default new-region/effect category.
+- All configured categories are always available in the UI.
+- Unknown category values found in a sidecar stay valid and are available at runtime, coloured with `unusual` (hint to fix config or sidecar).
+- A category referencing a missing colour name also resolves to `unusual`.
+- A missing `drycells.config.yml` uses built-in defaults.
 
 ## Filename convention (hints)
 

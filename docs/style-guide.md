@@ -25,7 +25,7 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 - Interaction: `--accent #2e2a22` very dark warm brown, `--accent-ink #1c1915`. Never purple and never a category colour.
 - Semantic: `--error #883932` (C64 red), `--success #55a049` (C64 green).
 - Disabled: `--pale-grey #e7e6e2`.
-- Categories, saturated C64 primaries, hue-distributed: drums `#e07820`, bass `#3268cc`, lead `#d43434`, chords `#3c9e42`, sfx `#8b3fae`, hit `#2ba0a0`, sample `#c9a72a` (exposed as `--drums` ... `--sample`).
+- Categories, saturated C64 primaries, hue-distributed: drums `#e07820`, bass `#3268cc`, lead `#d43434`, chords `#3c9e42`, sfx `#8b3fae`, hit `#2ba0a0`, sample `#c9a72a`, unusual `#d6268f` (exposed as `--drums` ... `--sample`, `--unusual`; runtime colours come from `drycells.config.yml`).
 - Mantine: `primaryColor: accent`, gray palette mirrors the surface/ink tones, `defaultRadius: 4`, white = surface, black = ink.
 - Rules: text is ink. Muted (`#8b8270`) is only for table heading labels and unavoidable input placeholders. Category colours never style UI chrome. No tinted button variants (`light` is pastel, use `subtle` or `filled`).
 - Per-page colour palettes (CBR pattern: background, derived contrast text, rotated-hue accent) are not used here; this app has one beige theme. If a release-style page palette is ever added, derive text/accent from the background as CBR does rather than hand-picking.

@@ -165,3 +165,10 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Deck scene controls are flat lit tag radio buttons.
 - Disabled and one-shot regions contribute no scenes; solo region click is edit-mode only.
 - Scene controls render as segmented pills per scope inline with Play: outer-corner 4px rounding only, lit accent / dormant surface; scope label on the left only when more than one scope. Play and Edit share the same on/off colouring.
+
+## D27: Folder category config
+- `drycells.config.yml` in `DRYCELLS_DIR` holds a `colors` table (name → hex) and `categories` (category → colour name).
+- Read fresh per request via `GET /api/config`, so browser reload picks up edits; missing file falls back to built-in defaults.
+- All configured categories are available in UI selects in config order; default new region/effect category is first configured.
+- Unknown categories found in sidecars stay valid at runtime, appended to options, and use the `unusual` colour as a fix hint.
+- Category referencing an unknown colour name resolves to `unusual`.
