@@ -1,6 +1,6 @@
 import { createTheme } from '@mantine/core';
 
-// Beige paper + soft C64, flat (D17). Tokens mirror index.scss.
+// Beige paper + C64 primaries, flat (D17). Tokens mirror index.scss.
 export const mantineTheme = createTheme({
   fontFamily: 'system-ui, Avenir, Helvetica, Arial, sans-serif',
   fontFamilyMonospace:

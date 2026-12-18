@@ -18,6 +18,7 @@ A folder of audio files, one YAML sidecar per drycell.
 - The sidecar wins whenever it exists — these hints only seed an unsaved drycell.
 
 ## Sidecar YAML
+- `version` — 3.
 - `drycell` — slug, title, bpm, key, firstBeatSec, tags.
 - `channels` — optional lane metadata (`group`). One clip sounds per channel.
 - `effects` — independent effect units. Each targets a `category: <name>` or `channel: <name>`, and holds any of `filter`, `delay`, `reverb`.
@@ -28,6 +29,8 @@ A folder of audio files, one YAML sidecar per drycell.
 - Time is in **beats** everywhere; `seconds = firstBeatSec + start × 60 / bpm`.
 - Scenes are per group; an un-scened region plays in every scene.
 - Effects target a category (all regions of that category) then a channel (all regions on that channel), in file order.
+- `disabled: true` regions are skipped by Play but can still be auditioned.
+- `channel` is omitted when it equals the region's `id`.
 - Lenient on import, canonical on export (key order, quoting only when required).
 
 Annotated example: [schema-example.yaml](./schema-example.yaml) · rationale: [../CONTEXT.md](../CONTEXT.md)

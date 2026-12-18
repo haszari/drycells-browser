@@ -1,6 +1,6 @@
 # Decisions
 
-Settled during kickoff grill. Living log — append, don't rewrite history.
+Implementation decision record — historical, append-only. Superseded entries are marked. Current truth lives in [CONTEXT](../CONTEXT.md), [data-format](./data-format.md) and [architecture](./architecture.md).
 
 ## D1 — Metadata format & layout
 - **YAML**, one sidecar per drycell, named `<audio-filename>.drycell.yaml`, sat next to the source file.
@@ -17,7 +17,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Time in **beats everywhere**, including one-shots.
 - Each region: `start` (beats) + `length` (beats). **No `end`.**
 - `type: loop | oneshot` — loops stay on the grid; oneshots play once.
-- `instrument` closed vocab `drums | bass | lead | chords | fx | hit | sample` (more later).
+- `instrument` closed vocab `drums | bass | lead | chords | fx | hit | sample` (renamed `category`, `fx`→`sfx` — D8, D24).
 - `label` free-form, quoted.
 - Drycell-level: `bpm`, `key`, `firstBeatSec` (seconds offset of beat 0.0 in the audio; default `0.0`).
 - Time map: `seconds = firstBeatSec + start * (60/bpm)`; `duration = length * (60/bpm)`.
@@ -29,7 +29,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Same `scene` slug → the loops group/co-launch together.
 - Used only when needed to group part loops.
 
-## D5 — Effects chain (per instrument)
+## D5 — Effects chain (per instrument) — superseded by D23
 - Effects are **per instrument**, shared by every region of that instrument.
 - `instruments.<name>.fx` = map keyed by **kind** (one of each kind max — no `id`).
 - Block order in the map = chain order (linear serial; `yaml` lib preserves key order).
@@ -38,7 +38,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Canonical/default order: `filter ⇒ delay ⇒ reverb`. UI emits this order; YAML block order is authoritative (no UI reorder).
 - Later kinds: `chorus | phaser | sat | dist | bitcrush | gater | tremolo` (gater/tremolo = rhythmic or audio-dependent envelope).
 
-## D6 — Regions flat
+## D6 — Regions flat (under review — region hierarchy in TODO triage)
 - `regions` = flat list in **file/timeline order** (segmentation ground truth).
 - Each region carries `instrument:` to link to the shared instrument fx.
 - Group-by-instrument is a UI view/filter, not schema nesting.
@@ -53,7 +53,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - **fx are static config only** — not individually performable. Perform macros are the **only exposed controls**.
 - Future perform targets include generic deck controls (per-instrument level/mix, tempo), not just `instrument.fx.<kind>.<param>`.
 
-## D8 — Instrument vocab
+## D8 — Instrument vocab (later renamed `category` — D24)
 - Rename `fx` instrument type → `sfx` (reserve `fx` for the chain key).
 - Provisional vocab: `drums | bass | lead | chords | sfx | hit | sample` (finalise later).
 
@@ -65,11 +65,12 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Draft = regions with `start` + `length` (beats) + `type` smart-guessed from length (< 4 beats → `oneshot`, else `loop`). `instrument`/`label`/`scene` left empty.
 - No instrument guessing, no `.asd` parsing (Live 12 format unsupported, mixed ages).
 - Drafts shown in edit mode; **user confirms → writes sidecar**. Never auto-write to source.
+- Refined: gap threshold 0.9 bar (tempo-relative); detected regions `disabled: true` by default; Detect regions appends from the end of the last region (full pass when empty).
 
 ## D10 — API / domain model
 - One collection: the **drycell**. Sidecar metadata *is* the drycell; audio is a representation of it.
 - No raw-file endpoints; the server hides paths/filenames/sidecar files behind the object model.
-- Endpoints: `GET /drycells` (index), `GET /drycells/:id` (detail), `PUT /drycells/:id` (update → canonical sidecar), `GET /drycells/:id/audio` (Range-supported bytes).
+- Endpoints (now under `/api`): `GET /drycells` (index), `GET /drycells/:id` (detail), `PUT /drycells/:id` (update → canonical sidecar), `GET /drycells/:id/audio` (Range-supported bytes).
 
 ## D11 — Config
 - `.env` (gitignored) + `.env.example` (committed). `DRYCELLS_DIR`, `API_PORT`, `UI_PORT`, prod counterparts.
@@ -93,7 +94,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 ## D16 — Ports
 - Dev: UI 7614 / API 7615. Prod: UI 8614 / API 8615. Configurable via env. Different first digit from CrateCaddy (5).
 
-## D17 — Theme (beige paper + soft C64, flat)
+## D17 — Theme (beige paper + soft C64, flat) — palette revised, see CONTEXT Theme
 - **Light** beige paper base, soft/pale Commodore 64 palette for accents + instrument lanes.
 - **Very flat**: whitespace hierarchy, no boxes/lines/shadows. Spacing separates; no borders, no drop shadows.
 - Fonts + Mantine styling stay CrateCaddy (`system-ui/Avenir`, Mantine 9).
@@ -102,7 +103,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
   - `--bg #eae3d1` (beige paper), `--surface #f3edde`, `--ink #3b3628`, `--muted #8b8270`, `--accent #6f7fb8`, `--error #c06050`, `--success #7fa06a`.
   - Instrument lanes: drums `#c19a6b`, bass `#7d8cb8`, lead `#c07a6a`, chords `#8fae86`, sfx `#a68bb0`, hit `#b86a5a`, sample `#8fb6b4`.
 
-## D18 — Channel vs instrument (fx keying)
+## D18 — Channel vs instrument (fx keying) — fx keying superseded by D23
 - `region.instrument` = metadata category only (colour + filter clue), not a lane.
 - `region.channel` = optional playback lane; one clip per channel at a time.
 - **fx keyed by channel** (`channels[channel].fx`), not instrument.
@@ -128,7 +129,7 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
 - Multiple regions with the same (channel, scene) = a **variation set** (one plays now; cycle/random later).
 - Default selection = first scene per group (first in file/timeline order).
 
-## D23 — Effects as independent targeted units
+## D23 — Effects as independent targeted units (unit shape amended — D25)
 - Effects are **independent multi-effects boxes**, not derived from regions. Fixes the auto-generated-channel bug (R2/R3).
 - Each unit: `{ id, target, fx }`. `target` = `instrument:<name>` or `channel:<name>`.
 - `fx` = the same chain shape (filter/delay/reverb, enable/disable by presence).
@@ -145,3 +146,12 @@ Settled during kickoff grill. Living log — append, don't rewrite history.
   - `drycell`: `slug, title, bpm, key, firstBeatSec, tags`
   - `region`: `id, type, start, length, category, channel, scene, label, disabled` (unknown/custom keys preserved, last)
   - effect unit: target (`category` | `channel`), then `filter, delay, reverb`
+
+## D25 — Later refinements (implementation pass)
+- Effects flattened: no unit `id`, no `fx:` nesting — effect kinds are direct keys beside the target key (`category` | `channel`); empty/untargeted units dropped; legacy `instrument` target accepted on import.
+- Chain order canonical: `filter ⇒ delay ⇒ reverb` (UI emits it; YAML order preserved).
+- Engine: per-source chain built at play time (category units then channel units); per-region gain −6 dB; 15 ms fade in/out; `masterGain` reaps chains on dispose; tails ring out on stop.
+- Detection: 0.9-bar tempo-relative gap; oneshots < 4 beats else bar-snapped loops; drafts `disabled: true`; ripple from last region.
+- UI: Edit is a route (`/drycells/:id/edit`); Edit button lit while editing (no "Done"); Play stays Play (lit); clicking the playing region stops it; minimal copy (no count, empty-state lines, status text, section caps); no grey text (muted only for table headings, lowercase); flat solid (no opacity/pastel/borders); dark-brown UI accent; category colours saturated + hue-distributed; filled icon preference parked in TODO.
+- Region editor: grid table with shared column template and `--re-inset` / `--re-stepper` / `--re-gap` tokens; headings aligned to cell content.
+- Filename hint convention documented in `docs/data-format.md`.

@@ -15,6 +15,14 @@ Open http://localhost:7614.
 ## Docs
 
 - [USAGE.md](./USAGE.md) — what you can do on each page
-- [docs/data-format.md](./docs/data-format.md) — audio folder + sidecar YAML
+- [docs/data-format.md](./docs/data-format.md) — audio folder + sidecar YAML + filename hints
 - [docs/schema-example.yaml](./docs/schema-example.yaml) — annotated sidecar example
-- [CONTEXT.md](./CONTEXT.md) — design rationale
+- [CONTEXT.md](./CONTEXT.md) — product intent, domain model, design rationale
+
+## Development
+
+- [docs/architecture.md](./docs/architecture.md) — technical architecture
+- [docs/standards.md](./docs/standards.md) — code standards & practices
+- [docs/decisions.md](./docs/decisions.md) — decision record
+- [TODO.md](./TODO.md) — backlog
+- [AGENTS.md](./AGENTS.md) — agent working rules
