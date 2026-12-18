@@ -96,7 +96,7 @@ export function buildIndex(dir: string): IndexItem[] {
   for (const item of items) {
     if ((counts.get(item.title) ?? 0) < 2) continue;
     const variant = filenameVariant(item.audioFile, item.title);
-    if (variant) item.title = `${item.title} (${variant})`;
+    if (variant) item.title = `${item.title} ${variant}`;
   }
 
   return items;

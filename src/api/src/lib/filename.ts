@@ -54,7 +54,7 @@ export function parseHints(filename: string): FilenameHints {
 }
 
 
-// Distinguishing part of a filename for duplicate titles (e.g. "drumhits", "drycell").
+// Distinguishing part of a filename for duplicate titles (e.g. "drumhits", "beat"); plain drycell marker omitted.
 export function filenameVariant(filename: string, title: string): string {
   let base = filename.replace(AUDIO_EXT, '').trim();
   base = base.replace(/(\d+(?:\.\d+)?)\s*bpm/gi, ' ');
@@ -62,7 +62,7 @@ export function filenameVariant(filename: string, title: string): string {
   if (idx >= 0) base = `${base.slice(0, idx)} ${base.slice(idx + title.length)}`;
   return base
     .split(/\s+/)
-    .filter((tok) => tok && !KEY_RE.test(tok))
+    .filter((tok) => tok && !KEY_RE.test(tok) && !/^drycelll?$/i.test(tok))
     .join(' ')
     .trim();
 }
