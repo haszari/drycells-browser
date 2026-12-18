@@ -5,7 +5,9 @@ A folder of audio files, one YAML sidecar per drycell.
 ## Folder
 
 - Configured as `DRYCELLS_DIR` in `.env` (default `~/Music/Ableton/User Library/Samples/drycells`).
-- Audio listed: `.wav`, `.mp3`; AIFF is ignored in the index because Chromium's Web Audio decoder cannot decode it. One file per drycell with all parts in sequence.
+- Audio listed: `.wav`, `.mp3`; one file per drycell with all parts in sequence.
+- Recommended format is WAV (PCM): maximum browser compatibility, including Chromium Web Audio.
+- AIFF (`.aif`/`.aiff`) is skipped in the index: Chromium cannot decode AIFF via Web Audio (Safari can); convert to WAV if you need it in this app.
 - Sidecar: `<audio-filename>.drycell.yaml` next to the audio. It is the source of truth.
 - The filename is only a hint (title, bpm, key), used when no sidecar exists yet.
 - No sidecar means the drycell opens empty; saving writes one.
