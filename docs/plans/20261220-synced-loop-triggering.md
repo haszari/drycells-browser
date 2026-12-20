@@ -154,3 +154,12 @@ Once the single-deck loop/trigger core lands, add a minimal two-deck screen to e
 ## Deferred
 
 Instrument/part on-off, pickup notes and custom start/stop beats, stop-pos (cymbal-on-1), one-shot hits, playheads, Ableton Link, full multi-deck perform UI, per-region tail fade envelope, immediate "stop now", and scene-group mute (`untriggerDeckScene` — clearing a scene group's scene, the first step of part/layer triggering).
+
+## Post-implementation notes
+
+The architecture above held up; the scheduling mechanics needed four pivots during implementation. Details and rationale: `docs/decisions.md` D33 and `docs/architecture.md` "Realtime scheduling".
+
+- Loop stops use a `stopAt` boundary — the scheduler never schedules a copy at/after it. The original "schedule ahead, cancel on stop" was fragile (`AudioBufferSourceNode.stop()` semantics, tick-ordering).
+- A 200 ms tick overshoots a phrase boundary, so boundaries are captured at request time (`pendingBoundary`) and applied when the beat reaches them — never recomputed per tick.
+- Transitions schedule their audio ahead of the boundary (lookahead) and flip observable state after it.
+- Deck and scene visual state is derived once in the engine and exposed pre-computed (`visual`); the UI never re-derives from raw flags.

@@ -96,7 +96,8 @@ Principles for the audio engine's timing and triggering, learned building this. 
 - **Lookahead, not reaction.** The worker tick only decides what to queue; audio is placed at exact `AudioContext.currentTime` within a horizon (tick interval + margin). A transition or copy is scheduled before its time, never after it has passed.
 - **Two clocks.** The JS tick (worker `setInterval`) and the audio clock (`ctx.currentTime`) are distinct. The tick may jitter; audio does not — a late tick is absorbed by the lookahead, never by shifting audio.
 - **Capture the boundary at request time.** A 200 ms tick overshoots a phrase boundary; recomputing `nextBoundary(beat)` each tick skips it. Store the pending boundary when the trigger is requested (`pendingBoundary`), then apply when `beat` reaches it.
-- **Trigger hierarchy.** Deck > scene > part. A subordinate trigger schedules a transition only while its parent is wanted-playing (`selectScene` gates on `deck.deckTriggered`). The UI derives from the same booleans so it never promises a transition that won't happen.
+- **Trigger hierarchy.** Deck > scene > part. A subordinate trigger schedules a transition only while its parent is wanted-playing (`selectScene` gates on `deck.deckTriggered`).
+- **Derived state lives in the engine.** Deck and scene visual state (`playing` / `armed` / `stopping` / `selected` / `idle`) is computed once in `buildDeckState` and exposed pre-computed; the UI maps it to styles and never re-derives from primitive flags.
 - **One source per copy.** `AudioBufferSourceNode` plays once; every loop iteration is a fresh node (never `loop = true`). `stop()` is last-call-wins and a stop before start means the source never plays — don't use these for control flow.
 - **Inject time for determinism.** The engine reads time via an injectable `now()` and `ctx`, so tests advance a virtual clock and assert the exact event sequence.
 
@@ -125,4 +126,6 @@ Principles for the audio engine's timing and triggering, learned building this. 
 - `npx tsc --noEmit` in `src/api` and `src/ui`.
 - `npm run build` in `src/ui`.
 - Headless checks for logic: short `tsx` scripts against `canonicalize` (collapse, key order, legacy renames), `detectRegions` (synthetic segments) and `mapKnob` (perform mapping).
+- Deterministic scheduler tests: `npm test` in `src/ui` runs the pure loop scheduler (`test/loopScheduler.test.ts`) and the real `DeckAudio` against a fake AudioContext and virtual clock (`test/fakeAudio.ts`) — the engine reads time via injectable `now()`/`ctx`, so tests step it by hand.
+- Dev logging: `debugLog` (`src/ui/src/audio/debug.ts`) logs engine events in dev builds only.
 - Audio playback, knob feel and pointer interactions need manual browser validation.

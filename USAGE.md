@@ -8,10 +8,10 @@
 
 ## Song page
 
-- Waveform coloured per region category.
-- Play plays the enabled loops for the selected scenes, in sync. Click again to stop.
-- Scene tag pills switch each derived scope; scopes combine independently; a left label appears when there is more than one scope.
-- Turn perform knobs while playing.
+- Waveform coloured per region category; a region's tail shows as a faded continuation of the region colour, and a triangle on the selected region's outline.
+- Play plays the enabled loops for the selected scenes, in sync. Click again to stop; the stop lands on the next phrase boundary and the Play button pulses while pending. A cold start (nothing playing) is immediate.
+- Scene tag pills switch each derived scene group; changes land on the next phrase boundary — the incoming scene pulses (armed), the outgoing one pulses dim (stopping). Scene groups combine independently; a left label appears when there is more than one scene group. Scene triggers are ignored while a stop is pending.
+- Turn perform knobs while playing (applied immediately).
 - Edit mode: click stars next to bpm/key to rate (0–5); style tag field on the play row (right-aligned) with suggestions, pills and remove X.
 - Pencil icon next to the title enters edit mode (lit while editing).
 
