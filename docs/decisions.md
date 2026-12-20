@@ -183,7 +183,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D29: Loop playback model — tail, phrase, transport, triggering
 - Region `length` = loop body. New optional `tail` (beats) = ring-out past the loop point (`start + length`); absent = 0; region span = `length + tail`. Loops stop using `AudioBufferSourceNode.loop` because Web Audio skips audio past `loopEnd` on wrap — the tail is the reason.
-- Phrase = trigger-quantization grid: longest loop `length` in the drycell, clamped to min 4 beats (1 bar) / max 64 beats (16 bars); overridable per folder in `drycells.config.yml` (`phrase: { min, max }`). A control boundary, not a rendering boundary — never used to slice regions or add fades/restarts.
+- Phrase = trigger-quantization grid: longest loop `length` in the drycell, clamped to min 4 beats (1 bar) / max 32 beats (8 bars); overridable per folder in `drycells.config.yml` (`phrase: { min, max }`). A control boundary, not a rendering boundary — never used to slice regions or add fades/restarts.
 - Transport = shared tempo clock, one per page (multiple decks in future). Runs while at least one deck is playing; stops when all decks stop; beat 0 anchors at cold start.
 - Deck = player unit: playing or paused (main Play button). Play/pause is a deck-level trigger toggle, quantized to the next phrase boundary; cold start (transport stopped) is immediate. No immediate stop this iteration (unmount/dispose stays immediate).
 - Trigger model: every triggerable unit (deck, scene, future part) has two booleans — `triggered` (requested) and `playing` (sounding). Each phrase boundary applies `playing := triggered`. Four derived UI states: idle, armed (pulsing, will play), playing (lit), stopping (pulsing dim, will stop). Untrigger before the boundary cancels silently.
@@ -204,3 +204,10 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D32: Rename scene scope → scene group
 - The derived grouping of categories that share scene values is now a "scene group" (was "scene scope"); its identifier is `sceneGroupId`. Musically it reads as a group of parts that switch together via scenes. Internal code/markup term; not UI-facing yet.
+
+## D33: Realtime scheduling principles
+- Functional core, imperative shell: pure scheduling decisions (`transport.ts`, `loopScheduler.ts`) separated from Web Audio side effects (`audioEngine.ts`). Tests drive the core headlessly.
+- Loops stop by marking a `stopAt` boundary; the scheduler never schedules a copy at/after it. No "schedule-then-cancel" — avoids `AudioBufferSourceNode.stop()` semantics and tick-ordering fragility.
+- Lookahead scheduling (worker tick + horizon) with a captured `pendingBoundary` per trigger; boundaries apply when the beat reaches them, never recomputed per tick (a tick overshoots and skips them).
+- Trigger hierarchy: deck > scene > part; a subordinate trigger gates on the parent's `triggered` state and the UI derives from the same booleans.
+- Time is injected (`now()`, `ctx`) so scheduling is deterministic and testable under a virtual clock (`src/ui/test/`).

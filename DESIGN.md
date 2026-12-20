@@ -19,7 +19,7 @@ The app runs locally: a Node server owns the audio folder and its sidecar YAML f
 - sidecar: `<audio-filename>.drycell.yaml` next to the audio. Holds all metadata; source of truth.
 - region: a time slice of the drycell: one loop or one-shot. `start` and `length` in beats; a loop region may carry a `tail`.
 - tail: optional beats of a loop region past its loop point (`start + length`) that ring out once instead of looping; absent means 0. Region span is `length + tail`; the engine applies its fade.
-- phrase: the trigger-quantization grid; boundaries where scene/part trigger and stop requests land. Derived from the longest loop (max `length`), clamped to a minimum (4 beats) and maximum (64 beats, overridable in `drycells.config.yml`).
+- phrase: the trigger-quantization grid; boundaries where scene/part trigger and stop requests land. Derived from the longest loop (max `length`), clamped to a minimum (4 beats) and maximum (32 beats, overridable in `drycells.config.yml`).
 - category: metadata category, configured in the drycells folder `drycells.config.yml` with colours; defaults drums, bass, lead, chords, sfx, hit, sample. Colour and effects target; unknown values kept at runtime with a UI fallback colour.
 - scene: optional string on a region; picks that region when its scene group selects the same scene. Un-scened regions always play.
 - scene group: derived at play time, never authored or serialized. Categories sharing a scene value collapse into one scene group, transitively; disjoint scene values form independent scene groups.

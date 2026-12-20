@@ -78,7 +78,7 @@ Key API files:
 - Scheduler (lookahead): a worker `setInterval` (200 ms) posts a tick; the engine schedules future audio up to `now + 300 ms` (~100 ms lookahead) at exact `AudioContext.currentTime`. Sparse events only — loop-copy starts and phrase-boundary transitions. Each tick recomputes beat from the clock, so an external clock (Ableton Link) can drive it later.
 - Trigger model: each trigger unit (deck, scene, future part) carries `triggered` (requested) and `playing` (sounding). At each phrase boundary the engine applies `playing := triggered` as a diff — start newly-in-scene regions, stop newly-out-of-scene regions; shared regions keep looping. Four UI states derive from the two booleans (idle / armed / playing / stopping).
 - Loops are overlapping copies, not `AudioBufferSourceNode.loop`: each copy plays body `[start, start+length)` then tail `[start+length, start+length+tail)`, and the next copy starts at the loop point. Envelope: 5 ms linear fade-in per copy body; tail fades out at its end (50 ms / 15% / 1 beat by tail length); 15 ms linear stop fade. Solo audition (edit-only) runs one region through the same copy scheduler, immediate and non-quantized.
-- Phrase: `phraseBeats(d, limits)` = clamp(longest loop `length`, min, max); limits come from `/api/config` (`phrase: { min, max }`, defaults 4/64).
+- Phrase: `phraseBeats(d, limits)` = clamp(longest loop `length`, min, max); limits come from `/api/config` (`phrase: { min, max }`, defaults 4/32).
 - `DrycellDeck` (per-deck engine):
   - `load(url)` decodes the buffer and computes `peaks` (2000 columns, max absolute value per column) for the waveform.
   - `applyDrycell(d)` compares a topology signature (unit targets and effect kinds) with the last one. On change it rebuilds the chains of currently playing sources and reconnects them, then applies params live through `AudioParam`s. Reverb IR is regenerated only when decay or size actually change. Nothing stops.
@@ -86,6 +86,19 @@ Key API files:
   - Per-region gain: -6 dB (`REGION_GAIN`). Immediate stop/dispose ramps out over 15 ms, leaves chains connected so reverb and delay tails ring; the per-deck `masterGain` disconnect on dispose reaps everything.
   - `setPerform(perform, knob)`: maps each knob through segment, range and curve (`mapKnob`: linear; exp is t²; log is √t; invert is 1-t; clamps outside the segment), resolves target `category:<name>.<kind>.<param>`.
 - Scene helpers: `sceneGroups(d)` derives scene groups from enabled loop regions only (categories sharing a scene value collapse transitively, scenes in file order); `sceneSelection(d, selected)` picks the selected scene per scene group with first-scene fallback; `defaultSelection(d)` returns first scene per scene group; `scenesToPlay(d, selected)` filters loops: un-scened always, scened when matching their scene group's selection.
+
+## Realtime scheduling
+
+Principles for the audio engine's timing and triggering, learned building this. They govern future work too (Ableton Link, MIDI, playheads, multi-deck).
+
+- **Functional core, imperative shell.** Pure scheduling decisions (which copies to schedule, which to stop, boundary math) live in pure modules with no clock reads and no Web Audio — `transport.ts`, `loopScheduler.ts`. The imperative shell (`audioEngine.ts`, `deckController.ts`) applies those decisions to real nodes and state. Tests drive the core headlessly under a virtual clock (`test/`).
+- **Schedule ahead, don't cancel.** A loop stop marks a `stopAt` boundary; `advanceCopies` refuses to schedule at/after it. Never "schedule copies then cancel them" — that leans on `AudioBufferSourceNode.stop()` semantics and on the order of two code paths. Prefer "don't schedule what you'd have to cancel".
+- **Lookahead, not reaction.** The worker tick only decides what to queue; audio is placed at exact `AudioContext.currentTime` within a horizon (tick interval + margin). A transition or copy is scheduled before its time, never after it has passed.
+- **Two clocks.** The JS tick (worker `setInterval`) and the audio clock (`ctx.currentTime`) are distinct. The tick may jitter; audio does not — a late tick is absorbed by the lookahead, never by shifting audio.
+- **Capture the boundary at request time.** A 200 ms tick overshoots a phrase boundary; recomputing `nextBoundary(beat)` each tick skips it. Store the pending boundary when the trigger is requested (`pendingBoundary`), then apply when `beat` reaches it.
+- **Trigger hierarchy.** Deck > scene > part. A subordinate trigger schedules a transition only while its parent is wanted-playing (`selectScene` gates on `deck.deckTriggered`). The UI derives from the same booleans so it never promises a transition that won't happen.
+- **One source per copy.** `AudioBufferSourceNode` plays once; every loop iteration is a fresh node (never `loop = true`). `stop()` is last-call-wins and a stop before start means the source never plays — don't use these for control flow.
+- **Inject time for determinism.** The engine reads time via an injectable `now()` and `ctx`, so tests advance a virtual clock and assert the exact event sequence.
 
 ## Segmentation (`segment.ts`)
 

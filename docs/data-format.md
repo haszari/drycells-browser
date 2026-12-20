@@ -45,7 +45,7 @@ tags: []   # known style tags; empty to start
 
 phrase:
   min: 4      # beats; trigger-grid minimum (1 bar)
-  max: 64     # beats; trigger-grid maximum (16 bars)
+  max: 32     # beats; trigger-grid maximum (8 bars)
 ```
 
 - Category order in `categories` drives UI order and default new-region/effect category.
@@ -76,7 +76,7 @@ phrase:
 
 - Time is in beats everywhere: `seconds = firstBeatSec + start * 60 / bpm`.
 - A loop region's `tail` (beats) rings past its loop point (`start + length`) and is played as an overlapping copy, not the buffer's native loop; absent = 0.
-- Phrase (trigger grid) = longest loop `length`, clamped by `phrase.min`/`phrase.max` from `drycells.config.yml` (defaults 4/64 beats).
+- Phrase (trigger grid) = longest loop `length`, clamped by `phrase.min`/`phrase.max` from `drycells.config.yml` (defaults 4/32 beats).
 - Scenes are plain strings; un-scened regions always play.
 - A scene group is derived at play time, never written: categories sharing a scene value collapse into one scene group, transitively.
 - Categories with disjoint scene values form independent scene groups, each with one selected scene (default first in file order).
