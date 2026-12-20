@@ -26,6 +26,8 @@ The app runs locally: a Node server owns the audio folder and its sidecar YAML f
 - effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category.
 - perform param: song-level macro knob (0-1) driving effect params via segment, range and curve.
 - transport: the shared tempo clock. Runs while at least one deck is playing; stops when all decks stop. Beat 0 anchors at a cold start.
+- global tempo: the transport clock's tempo (50–200 bpm); every deck time-stretches to play at it. Overridable by an external clock (Ableton Link).
+- source tempo: a deck's audio's recorded bpm (defaults to the sidecar bpm); drives the deck's stretch ratio (global / source).
 - deck: player unit for a drycell: waveform, transport, scene tags, perform knobs. Playing or paused; multiple decks coordinate to the shared clock.
 - triggered: a deck, scene or part requested to play (or to stop). Pending requests apply at the next phrase boundary; untriggering before then cancels.
 - playing: a deck, scene or part currently sounding.
