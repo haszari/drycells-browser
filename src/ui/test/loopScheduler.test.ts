@@ -1,0 +1,72 @@
+// Headless tests for the pure loop scheduler. Run: npx tsx test/loopScheduler.test.ts
+import {
+  advanceCopies,
+  stopLoop as planStop,
+  isFinished,
+  type LoopState,
+} from '../src/audio/loopScheduler';
+
+let failures = 0;
+function assert(cond: boolean, msg: string): void {
+  if (!cond) {
+    failures++;
+    console.error('FAIL:', msg);
+  } else {
+    console.log('ok:', msg);
+  }
+}
+
+// A 16-beat loop: bodySec 8s, no tail. Copies at 8s, 16s, 24s, ...
+function makeLoop(stopAt: number | null = null): LoopState {
+  return { nextCopyTime: 8, bodySec: 8, tailSec: 0, tailFadeSec: 0, stopAt, copies: [] };
+}
+
+// 1. schedules the first copy when it falls within the horizon
+{
+  const s = makeLoop();
+  const scheduled = advanceCopies(s, 7.8, 0.3, 0.015);
+  assert(scheduled.length === 1 && scheduled[0].start === 8, 'advanceCopies schedules first copy at 8s');
+  assert(s.nextCopyTime === 16, 'nextCopyTime advances to 16s');
+}
+
+// 2. a stop before the boundary means the copy at the boundary is NEVER scheduled
+{
+  const s = makeLoop();
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8; nextCopyTime 16
+  planStop(s, 16, 15.5, 0.125); // stop at 16s, requested at 15.5s
+  const scheduled = advanceCopies(s, 15.5, 0.3, 0.015);
+  assert(scheduled.length === 0, 'no copy scheduled at/after the stop boundary');
+}
+
+// 3. mid-body stop → a single fade at the boundary
+{
+  const s = makeLoop();
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8 (body 8..16)
+  const fades = planStop(s, 12, 11.5, 0.125); // stop mid-body at 12s
+  assert(fades.length === 1 && fades[0].from === 12, 'mid-body stop fades at the boundary');
+}
+
+// 4. late stop (copy already started) → fade from now, not a hard cancel
+{
+  const s = makeLoop();
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8
+  advanceCopies(s, 15.8, 0.3, 0.015); // copy at 16
+  const fades = planStop(s, 16, 16.1, 0.125); // stop requested late (16.1)
+  assert(fades.some((f) => f.copy.start === 16 && f.from === 16.1), 'late-started copy fades from now');
+}
+
+// 5. finished once the stop is passed and copies have ended
+{
+  const s = makeLoop();
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8 (body ends 16)
+  planStop(s, 16, 15.5, 0.125);
+  assert(!isFinished(s), 'not finished while a copy is still sounding');
+  advanceCopies(s, 16.1, 0.3, 0.015); // prune the ended copy; nothing new (stop passed)
+  assert(isFinished(s), 'finished after stop passed and copies ended');
+}
+
+if (failures) {
+  console.error(`${failures} test(s) failed`);
+  process.exit(1);
+}
+console.log('loopScheduler: all tests passed');

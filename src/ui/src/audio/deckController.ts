@@ -7,6 +7,7 @@ import { DeckAudio } from './audioEngine';
 import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob } from './engine';
 import { nowBeat, beatToTime, nextBoundary, type Transport } from './transport';
 import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
+import { debugLog } from './debug';
 import { audioUrl } from '../data/client';
 import type { DeckAction } from './deckActions';
 import type { DeckState, EngineState, SceneGroupState } from './deckState';
@@ -29,11 +30,17 @@ interface DeckRuntime {
   flipAt: number | null; // boundary beat to flip state at (after audio is scheduled)
 }
 
-const decks = new Map<string, DeckRuntime>();
+// Engine singleton state — one transport, one store, per app; decks come and go.
+const decks = new Map<string, DeckRuntime>(); // active decks, keyed by deckId
 
-let clock: Transport = { tempo: 120, anchorTime: 0, beat0: 0 };
-let transportRunning = false;
-let phraseLimits: { min: number; max: number } = { min: 4, max: 64 };
+let clock: Transport = { tempo: 120, anchorTime: 0, beat0: 0 }; // transport clock; re-anchored on cold start
+let transportRunning = false; // true while the transport is ticking (≥1 deck playing)
+let phraseLimits: { min: number; max: number } = { min: 4, max: 32 }; // app config, set once via configureEngine
+let nowFn: () => number = () => getCtx().currentTime; // injectable clock for deterministic tests
+
+export function _setNowForTesting(fn: () => number): void {
+  nowFn = fn;
+}
 
 export const engineStore = createStore<EngineState>()(() => ({
   transport: { beat: 0, phrase: phraseLimits.min, running: false },
@@ -68,7 +75,7 @@ function buildDeckState(deck: DeckRuntime): DeckState {
 }
 
 function updateStore(): void {
-  const beat = transportRunning ? nowBeat(clock, getCtx().currentTime) : 0;
+  const beat = transportRunning ? nowBeat(clock, nowFn()) : 0;
   const deckStates: Record<string, DeckState> = {};
   for (const deck of decks.values()) deckStates[deck.id] = buildDeckState(deck);
   engineStore.setState({
@@ -97,6 +104,12 @@ function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
   const target = deck.deckTriggered ? scenesToPlay(deck.drycell, deck.selectedScenes) : [];
   const targetIds = new Set(target.map((r) => r.id));
   const active = new Set(deck.audio.activeRegionIds());
+  debugLog('transition', {
+    boundary: boundaryTime.toFixed(3),
+    trigger: deck.deckTriggered,
+    target: target.map((r) => r.id),
+    active: [...active],
+  });
   for (const r of target) {
     if (!active.has(r.id)) deck.audio.startLoop(r, boundaryTime);
   }
@@ -109,6 +122,7 @@ function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
 function flipTransitionState(deck: DeckRuntime): void {
   deck.deckPlaying = deck.deckTriggered;
   deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
+  debugLog('flip', deck.id, 'playing', deck.deckPlaying, 'scenes', deck.playingScenes);
 }
 
 // Stop a deck immediately (no quantization) — for edit-mode solo taking over.
@@ -156,7 +170,7 @@ function triggerDeck(deck: DeckRuntime): void {
     // cold start: anchor beat 0 now (small lookahead) and start immediately
     const ctx = getCtx();
     void ctx.resume();
-    const when = ctx.currentTime + 0.05;
+    const when = nowFn() + 0.05;
     clock = { tempo: deck.tempo, anchorTime: when, beat0: 0 };
     transportRunning = true;
     deck.deckPlaying = true;
@@ -176,7 +190,7 @@ function triggerDeck(deck: DeckRuntime): void {
 // Record the next phrase boundary at/after now; the pending transition lands there.
 function markPending(deck: DeckRuntime): void {
   if (!transportRunning) return;
-  deck.pendingBoundary = nextBoundary(nowBeat(clock, getCtx().currentTime), globalPhrase());
+  deck.pendingBoundary = nextBoundary(nowBeat(clock, nowFn()), globalPhrase());
 }
 
 function untriggerDeck(deck: DeckRuntime): void {
@@ -197,7 +211,7 @@ function moveKnob(deck: DeckRuntime, knobId: string, value: number): void {
 }
 
 function onTick(): void {
-  const now = getCtx().currentTime;
+  const now = nowFn();
 
   if (transportRunning) {
     const beat = nowBeat(clock, now);
@@ -262,11 +276,12 @@ export interface DeckController {
   soloStop: () => void;
 }
 
-export function createDeckController(config: {
-  deckId: string;
-  phraseConfig: { min: number; max: number };
-}): DeckController {
-  phraseLimits = config.phraseConfig;
+// Set the app-wide phrase clamp once (idempotent — same value every call).
+export function configureEngine(config: { phrase: { min: number; max: number } }): void {
+  phraseLimits = config.phrase;
+}
+
+export function createDeckController(config: { deckId: string }): DeckController {
   let deck = decks.get(config.deckId);
   if (!deck) {
     deck = {
@@ -277,7 +292,7 @@ export function createDeckController(config: {
       loaded: false,
       selectedScenes: {},
       playingScenes: {},
-      phrase: config.phraseConfig.min,
+      phrase: phraseLimits.min,
       perform: [],
       knob: {},
       deckTriggered: false,
@@ -302,7 +317,7 @@ export function createDeckController(config: {
     audio: deck.audio,
     soloStart(region: Region) {
       stopDeckImmediate(deck);
-      const when = getCtx().currentTime + 0.05;
+      const when = nowFn() + 0.05;
       if (region.type === 'oneshot') {
         deck.audio.playOnce(region, when);
       } else {

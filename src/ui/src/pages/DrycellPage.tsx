@@ -6,7 +6,7 @@ import { Pencil, Save, Star } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
-import { createDeckController, engineStore, type DeckController } from '../audio/deckController';
+import { configureEngine, createDeckController, engineStore, type DeckController } from '../audio/deckController';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
@@ -52,7 +52,8 @@ export default function DrycellPage() {
   // create the deck controller once per drycell id / config
   useEffect(() => {
     if (!categoryConfig) return;
-    const c = createDeckController({ deckId: id, phraseConfig: categoryConfig.phrase });
+    configureEngine({ phrase: categoryConfig.phrase });
+    const c = createDeckController({ deckId: id });
     setController(c);
     return () => {
       c.dispose();

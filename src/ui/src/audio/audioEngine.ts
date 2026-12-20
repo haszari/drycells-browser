@@ -1,6 +1,9 @@
 // Dumb audio engine: AudioContext, decoded-buffer cache, and per-deck audio.
 // Knows nothing about scenes, phrases, triggers or the drycell model — it plays
 // overlapping loop copies at exact times and applies fx params.
+//
+// Copy-scheduling decisions live in loopScheduler.ts (pure, deterministic);
+// this file only applies those decisions to real Web Audio nodes.
 
 import {
   getCtx,
@@ -19,6 +22,14 @@ import {
   effectsSig,
   type FxLive,
 } from './engine';
+import {
+  advanceCopies,
+  stopLoop as planStop,
+  isFinished,
+  type LoopState,
+  type LoopCopy,
+} from './loopScheduler';
+import { debugLog } from './debug';
 import type { EffectUnit, Region } from '../data/types';
 
 interface RegionChain {
@@ -27,27 +38,18 @@ interface RegionChain {
   liveByUnitId: Record<string, Record<string, FxLive>>;
 }
 
-interface Copy {
-  src: AudioBufferSourceNode;
-  gain: GainNode;
-  start: number; // AudioContext sec this copy starts
-  end: number; // AudioContext sec this copy stops
-}
-
 interface ActiveLoop {
   region: Region;
-  nextCopyTime: number; // AudioContext sec of the next copy start
+  state: LoopState;
   startSec: number; // buffer offset of the loop point
-  bodySec: number;
-  tailSec: number;
-  tailFadeSec: number;
   chain: RegionChain;
-  copies: Copy[];
+  nodes: Map<number, { src: AudioBufferSourceNode; gain: GainNode }>; // keyed by copy start
 }
 
 export class DeckAudio {
   private ctx: AudioContext;
-  private buffer: AudioBuffer | null = null;
+  private now: () => number;
+  buffer: AudioBuffer | null = null; // public so tests can stub it without decoding
   peaks: Float32Array | null = null;
   private masterGain: GainNode;
   private effects: EffectUnit[] = [];
@@ -57,8 +59,9 @@ export class DeckAudio {
   private loops = new Map<string, ActiveLoop>(); // regionId → active loop
   private oneShots: AudioBufferSourceNode[] = [];
 
-  constructor() {
-    this.ctx = getCtx();
+  constructor(opts?: { now?: () => number; ctx?: AudioContext }) {
+    this.ctx = opts?.ctx ?? getCtx();
+    this.now = opts?.now ?? (() => this.ctx.currentTime);
     this.masterGain = this.ctx.createGain();
     this.masterGain.connect(this.ctx.destination);
   }
@@ -99,13 +102,13 @@ export class DeckAudio {
   private rebuildChains(): void {
     for (const loop of this.loops.values()) {
       const chain = this.buildChain(loop.region);
-      for (const c of loop.copies) {
+      for (const node of loop.nodes.values()) {
         try {
-          c.gain.disconnect();
+          node.gain.disconnect();
         } catch {
           // already disconnected
         }
-        c.gain.connect(chain.input);
+        node.gain.connect(chain.input);
       }
       try {
         loop.chain.output.disconnect();
@@ -161,63 +164,44 @@ export class DeckAudio {
     chain.output.connect(this.masterGain);
     this.loops.set(region.id, {
       region,
-      nextCopyTime: when,
+      state: {
+        nextCopyTime: when,
+        bodySec: region.length * spb,
+        tailSec: tailBeats * spb,
+        tailFadeSec: tailFadeSec(tailBeats, spb),
+        stopAt: null,
+        copies: [],
+      },
       startSec: beatToSec(region.start, this.bpm, this.firstBeatSec),
-      bodySec: region.length * spb,
-      tailSec: tailBeats * spb,
-      tailFadeSec: tailFadeSec(tailBeats, spb),
       chain,
-      copies: [],
+      nodes: new Map(),
     });
+    debugLog('startLoop', region.id, 'when', when.toFixed(3));
   }
 
-  // Stop looping at a boundary: cancel copies at/after `when`; cut a mid-body
-  // copy with a lenient fade; let a copy already in its tail ring out.
+  // Stop looping at a boundary. Marks `stopAt`; the copy scheduler refuses to
+  // schedule at/after it, so nothing needs cancelling. Mid-body copies fade.
   stopLoop(regionId: string, when: number): void {
     const loop = this.loops.get(regionId);
     if (!loop) return;
-    const now = this.ctx.currentTime;
+    const now = this.now();
     const fadeSec = STOP_FADE_BEATS * (60 / this.bpm);
-    for (const c of loop.copies) {
-      if (c.start >= when) {
-        if (c.start <= now) {
-          // already started: fade out now (no abrupt cut)
-          this.fadeCopy(c, now, fadeSec);
-        } else {
-          // not started yet: prevent it from starting
-          try {
-            c.src.stop(now);
-          } catch {
-            // already stopped
-          }
-        }
-      } else if (when < c.start + loop.bodySec) {
-        // mid-body: fade out starting at the boundary (lookahead-safe)
-        this.fadeCopy(c, Math.max(when, now), fadeSec);
-      }
-      // else: in tail — let it ring out
+    const fades = planStop(loop.state, when, now, fadeSec);
+    for (const f of fades) {
+      const node = loop.nodes.get(f.copy.start);
+      if (node) this.fadeNode(node.gain, f.from, fadeSec);
     }
-    this.loops.delete(regionId);
-  }
-
-  private fadeCopy(c: Copy, from: number, dur: number): void {
-    try {
-      c.gain.gain.cancelScheduledValues(from);
-      c.gain.gain.setValueAtTime(c.gain.gain.value, from);
-      c.gain.gain.linearRampToValueAtTime(0, from + dur);
-    } catch {
-      // already stopped
-    }
+    debugLog('stopLoop', regionId, 'when', when.toFixed(3), 'fades', fades.length);
   }
 
   // Stop a loop immediately (cut, no tail) — for edit-mode solo.
   stopLoopImmediate(regionId: string): void {
     const loop = this.loops.get(regionId);
     if (!loop) return;
-    const now = this.ctx.currentTime;
-    for (const c of loop.copies) {
+    const now = this.now();
+    for (const node of loop.nodes.values()) {
       try {
-        c.src.stop(now);
+        node.src.stop(now);
       } catch {
         // already stopped
       }
@@ -228,7 +212,7 @@ export class DeckAudio {
   // Stop every active loop and one-shot immediately.
   stopAll(): void {
     for (const id of this.activeRegionIds()) this.stopLoopImmediate(id);
-    const now = this.ctx.currentTime;
+    const now = this.now();
     for (const src of this.oneShots) {
       try {
         src.stop(now);
@@ -261,52 +245,62 @@ export class DeckAudio {
     src.stop(when + dur + STOP_FADE_SEC);
   }
 
-  // Schedule loop copies up to the lookahead horizon.
+  // Schedule loop copies up to the lookahead horizon; clean up finished loops.
   tick(now: number, horizon: number): void {
     if (!this.buffer) return;
     for (const loop of this.loops.values()) {
-      // drop finished copies so the array doesn't grow unbounded
-      loop.copies = loop.copies.filter((c) => c.end > now);
-      while (loop.nextCopyTime < now + horizon) {
-        this.scheduleCopy(loop, loop.nextCopyTime);
-        loop.nextCopyTime += loop.bodySec;
-      }
+      const scheduled = advanceCopies(loop.state, now, horizon, STOP_FADE_SEC);
+      for (const copy of scheduled) this.scheduleCopySource(loop, copy);
+    }
+    for (const [id, loop] of this.loops) {
+      if (isFinished(loop.state)) this.loops.delete(id);
     }
   }
 
-  private scheduleCopy(loop: ActiveLoop, when: number): void {
+  private scheduleCopySource(loop: ActiveLoop, copy: LoopCopy): void {
     if (!this.buffer) return;
     const src = this.ctx.createBufferSource();
     src.buffer = this.buffer;
     const gain = this.ctx.createGain();
-    const dur = loop.bodySec + loop.tailSec;
+    const when = copy.start;
+    const dur = loop.state.bodySec + loop.state.tailSec;
 
     // fade-in: anti-click at the re-attack (transient-preserving)
     gain.gain.setValueAtTime(0, when);
     gain.gain.linearRampToValueAtTime(REGION_GAIN, when + FADE_IN_SEC);
 
     // tail-end fade-out: de-click the ring-out end (only when there is a tail)
-    if (loop.tailFadeSec > 0) {
-      const fadeStart = when + dur - loop.tailFadeSec;
+    if (loop.state.tailFadeSec > 0) {
+      const fadeStart = when + dur - loop.state.tailFadeSec;
       gain.gain.setValueAtTime(REGION_GAIN, fadeStart);
       gain.gain.linearRampToValueAtTime(0, when + dur);
     }
 
-    const end = when + dur + (loop.tailFadeSec > 0 ? STOP_FADE_SEC : 0);
     src.connect(gain);
     gain.connect(loop.chain.input);
     src.start(when, loop.startSec);
-    src.stop(end);
-    loop.copies.push({ src, gain, start: when, end });
+    src.stop(copy.end);
+    loop.nodes.set(copy.start, { src, gain });
+    debugLog('copy', loop.region.id, 'start', when.toFixed(3), 'end', copy.end.toFixed(3));
+  }
+
+  private fadeNode(gain: GainNode, from: number, dur: number): void {
+    try {
+      gain.gain.cancelScheduledValues(from);
+      gain.gain.setValueAtTime(gain.gain.value, from);
+      gain.gain.linearRampToValueAtTime(0, from + dur);
+    } catch {
+      // already stopped
+    }
   }
 
   // Immediate stop on dispose: cut sources and reap the chains via masterGain.
   dispose(): void {
-    const now = this.ctx.currentTime;
+    const now = this.now();
     for (const loop of this.loops.values()) {
-      for (const c of loop.copies) {
+      for (const node of loop.nodes.values()) {
         try {
-          c.src.stop(now);
+          node.src.stop(now);
         } catch {
           // already stopped
         }

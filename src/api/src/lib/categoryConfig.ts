@@ -26,7 +26,7 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-const DEFAULT_PHRASE: Phrase = { min: 4, max: 64 };
+const DEFAULT_PHRASE: Phrase = { min: 4, max: 32 };
 
 function parsePhrase(raw: unknown): Phrase {
   const rec = asRecord(raw);
