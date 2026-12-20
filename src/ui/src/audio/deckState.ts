@@ -5,6 +5,9 @@
 // triggeredness are encoded by `selectedScenes`/`playingScenes` + the deck flags.
 export type SceneVisual = 'playing' | 'armed' | 'stopping' | 'selected' | 'idle';
 
+// A deck's visual state, derived once in the engine so the UI just reflects it.
+export type DeckVisual = 'playing' | 'armed' | 'stopping' | 'idle';
+
 export interface SceneUnitState {
   scene: string;
   visual: SceneVisual;
@@ -21,6 +24,7 @@ export interface DeckState {
   loaded: boolean;
   triggered: boolean;
   playing: boolean;
+  visual: DeckVisual;
   sceneGroups: SceneGroupState[];
 }
 

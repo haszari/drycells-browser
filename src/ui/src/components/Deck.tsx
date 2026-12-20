@@ -54,8 +54,7 @@ export default function Deck({
 
   const deckState = useStore(engineStore, (s) => s.decks[id]);
   const loaded = deckState?.loaded ?? false;
-  const deckTriggered = deckState?.triggered ?? false;
-  const deckPlaying = deckState?.playing ?? false;
+  const deckVisual = deckState?.visual ?? 'idle';
   const sceneGroups = deckState?.sceneGroups ?? [];
 
   const bpm = drycell.drycell.bpm ?? 120;
@@ -77,7 +76,7 @@ export default function Deck({
 
   // drive the pulse from the transport beat so every button shares one phase
   useEffect(() => {
-    if (!deckTriggered && !deckPlaying) return;
+    if (deckVisual === 'idle') return;
     let raf = 0;
     const el = deckRootRef.current;
     const loop = () => {
@@ -91,7 +90,7 @@ export default function Deck({
     };
     loop();
     return () => cancelAnimationFrame(raf);
-  }, [deckTriggered, deckPlaying]);
+  }, [deckVisual]);
 
   function draw() {
     const canvas = canvasRef.current;
@@ -176,17 +175,12 @@ export default function Deck({
     controller.dispatch({ type: 'moveDeckMacroKnob', deckId: id, knobId, value: v });
   }
 
-  const playLit = deckPlaying;
-  const playArmed = deckTriggered && !deckPlaying;
-  const playStopping = !deckTriggered && deckPlaying;
-  // Order matters: "stopping" also has deckPlaying true, so the pending
-  // states must be checked before the lit state.
-  const playCls = playArmed
-    ? ' Deck-play--armed'
-    : playStopping
-      ? ' Deck-play--stopping'
-      : playLit
-        ? ' Deck-play--lit'
+  const playCls = deckVisual === 'playing'
+    ? ' Deck-play--lit'
+    : deckVisual === 'armed'
+      ? ' Deck-play--armed'
+      : deckVisual === 'stopping'
+        ? ' Deck-play--stopping'
         : '';
 
   return (
@@ -239,7 +233,7 @@ export default function Deck({
         <button
           type="button"
           className={`Deck-play${playCls}`}
-          aria-pressed={playLit || playArmed || playStopping}
+          aria-pressed={deckVisual !== 'idle'}
           onClick={onTogglePlay}
         >
           <Play size={14} />

@@ -10,7 +10,7 @@ import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
 import { debugLog } from './debug';
 import { audioUrl } from '../data/client';
 import type { DeckAction } from './deckActions';
-import type { DeckState, EngineState, SceneGroupState, SceneVisual } from './deckState';
+import type { DeckState, DeckVisual, EngineState, SceneGroupState, SceneVisual } from './deckState';
 import type { Drycell, PerformParam, Region } from '../data/types';
 
 interface DeckRuntime {
@@ -53,6 +53,14 @@ function globalPhrase(): number {
   return Math.max(...active.map((d) => d.phrase));
 }
 
+// The deck's own visual state — the same four states as a scene unit.
+function deckVisual(deck: DeckRuntime): DeckVisual {
+  if (deck.deckTriggered && deck.deckPlaying) return 'playing';
+  if (deck.deckTriggered) return 'armed';
+  if (deck.deckPlaying) return 'stopping';
+  return 'idle';
+}
+
 function sceneVisual(deck: DeckRuntime, groupId: string, scene: string): SceneVisual {
   const selected = deck.selectedScenes[groupId] === scene;
   const playing = deck.playingScenes[groupId] === scene;
@@ -79,6 +87,7 @@ function buildDeckState(deck: DeckRuntime): DeckState {
     loaded: deck.loaded,
     triggered: deck.deckTriggered,
     playing: deck.deckPlaying,
+    visual: deckVisual(deck),
     sceneGroups: groups,
   };
 }
