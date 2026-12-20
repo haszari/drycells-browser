@@ -170,6 +170,26 @@ export class DeckAudio {
     this.loops.delete(regionId);
   }
 
+  // Stop a loop immediately (cut, no tail) — for edit-mode solo.
+  stopLoopImmediate(regionId: string): void {
+    const loop = this.loops.get(regionId);
+    if (!loop) return;
+    const now = this.ctx.currentTime;
+    for (const src of loop.sources) {
+      try {
+        src.stop(now);
+      } catch {
+        // already stopped
+      }
+    }
+    this.loops.delete(regionId);
+  }
+
+  // Stop every active loop immediately.
+  stopAllLoops(): void {
+    for (const id of this.activeRegionIds()) this.stopLoopImmediate(id);
+  }
+
   // Play a region once (solo audition of a one-shot), through its fx chain.
   playOnce(region: Region, when: number): void {
     if (!this.buffer) return;

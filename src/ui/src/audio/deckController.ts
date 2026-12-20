@@ -268,6 +268,12 @@ export function createDeckController(config: {
     },
     audio: deck.audio,
     soloStart(region: Region) {
+      // take over: stop the deck and any previous solo immediately
+      deck.audio.stopAllLoops();
+      deck.deckTriggered = false;
+      deck.deckPlaying = false;
+      deck.playingScenes = {};
+      transportRunning = false;
       const when = getCtx().currentTime + 0.05;
       if (region.type === 'oneshot') {
         deck.audio.playOnce(region, when);
@@ -277,9 +283,10 @@ export function createDeckController(config: {
         deck.audio.tick(getCtx().currentTime, HORIZON_SEC);
         startScheduler(onTick);
       }
+      updateStore();
     },
     soloStop(regionId: string) {
-      deck.audio.stopLoop(regionId);
+      deck.audio.stopLoopImmediate(regionId);
     },
   };
 }
