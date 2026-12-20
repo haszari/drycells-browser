@@ -282,6 +282,12 @@ function dispatchAction(action: DeckAction): void {
   }
 }
 
+// Current transport beat, computed continuously from the clock — the UI uses it
+// to drive a tempo-synced pulse.
+export function getTransportBeat(): number {
+  return transportRunning ? nowBeat(clock, nowFn()) : 0;
+}
+
 export interface DeckController {
   dispatch: (action: DeckAction) => void;
   dispose: () => void;

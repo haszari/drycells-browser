@@ -375,27 +375,24 @@ audio {
   color: var(--surface);
 }
 
-// pending trigger states: armed pulses toward "on", stopping pulses toward "off"
-@keyframes DeckPulseAccent {
-  0%, 100% { background: var(--surface); color: var(--ink); }
-  50% { background: var(--accent); color: var(--bg); }
+// default before the rAF first fires
+.Deck {
+  --pulse-level: 0.5;
 }
 
-@keyframes DeckPulseDim {
-  0%, 100% { background: var(--accent); color: var(--bg); }
-  50% { background: var(--surface); color: var(--ink); }
-}
-
+// pending trigger states: armed pulses grey↔black, stopping pulses off↔grey.
+// Driven by --pulse-level (0..1) computed from the transport beat, so every
+// button shares one phase.
 .Deck-scene-tag--armed,
 .StateToggle--armed {
-  animation: DeckPulseAccent 0.8s ease-in-out infinite;
-  animation-delay: calc(var(--pulse-phase) * -1s);
+  background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
+  color: var(--bg);
 }
 
 .Deck-scene-tag--stopping,
 .StateToggle--stopping {
-  animation: DeckPulseDim 0.8s ease-in-out infinite;
-  animation-delay: calc(var(--pulse-phase) * -1s);
+  background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
+  color: var(--ink);
 }
 
 // on/off state colouring: dormancy uses surface (the hover fill), on = accent

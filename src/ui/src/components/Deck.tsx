@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
 import { useStore } from 'zustand';
-import { engineStore, type DeckController } from '../audio/deckController';
+import { engineStore, getTransportBeat, type DeckController } from '../audio/deckController';
 import type { CategoryConfig, Drycell, Region } from '../data/types';
 import { categoryColor } from '../data/categories';
 import Knob from './Knob';
@@ -72,17 +72,23 @@ export default function Deck({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, drycell]);
 
-  // keep every pulse animation on the deck in the same phase
+  // drive the pulse from the transport beat so every button shares one phase
   useEffect(() => {
+    if (!deckTriggered && !deckPlaying) return;
     let raf = 0;
     const el = deckRootRef.current;
     const loop = () => {
-      if (el) el.style.setProperty('--pulse-phase', `${(performance.now() % 800) / 1000}`);
+      if (el) {
+        const beat = getTransportBeat();
+        const phase = (beat % 4) / 4; // one bar
+        const level = 0.5 - 0.5 * Math.cos(phase * 2 * Math.PI);
+        el.style.setProperty('--pulse-level', level.toFixed(3));
+      }
       raf = requestAnimationFrame(loop);
     };
     loop();
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [deckTriggered, deckPlaying]);
 
   function draw() {
     const canvas = canvasRef.current;
