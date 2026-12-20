@@ -4,6 +4,14 @@
 ## To triage
 
 
+## Song / deck
+
+- Synched playback & triggering - within deck.
+- Waveform view flattened to "loop", somehow combine multiple regions overlapped without mush.
+- Playback + editing coexist — rename/relabel while playing must not stop audio; fx param tweaks update live; topology changes rebuild chains and reconnect (verify no glitches).
+- Simple mix controls - part levels.
+- MIDI control of performance params.
+
 ## Edit screen
 
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
@@ -13,17 +21,9 @@
 - Key & tempo — editable in UI, so not 100% reliant on convention
 - Play head(s) on waveform (subtle).
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
-- Category guessing during segmentation (optional, AI).
 - Edit autosave??
 - Padded landscape groups (auto/default by category) → generative playback mode.
-
-## Song / deck
-
-- Synched playback & triggering - within deck.
-- Waveform view flattened to "loop", somehow combine multiple regions overlapped without mush.
-- Playback + editing coexist — rename/relabel while playing must not stop audio; fx param tweaks update live; topology changes rebuild chains and reconnect (verify no glitches).
-- Simple mix controls - part levels.
-- MIDI control of performance params.
+- Category guessing during segmentation (optional, AI).
 
 ## Global / general
 
