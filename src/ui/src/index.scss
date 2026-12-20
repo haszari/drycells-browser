@@ -476,10 +476,35 @@ audio {
   gap: 0.75em;
 }
 
-.DeckSlot-controls {
+// header line mirrors the drycell view: picker (title) + key/bpm
+.DeckSlot-header {
   display: flex;
   align-items: center;
   gap: 0.75em;
+  cursor: pointer;
+}
+
+.DeckSlot-header-meta {
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+// tempo value pulses while a change is pending (until the phrase boundary)
+@keyframes TwoDeckTempoPulse {
+  0%, 100% {
+    color: var(--ink);
+  }
+  50% {
+    color: var(--muted);
+  }
+}
+
+.TwoDeckPage-tempo-value {
+  font-weight: 600;
+}
+
+.TwoDeckPage-tempo-value--pending {
+  animation: TwoDeckTempoPulse 0.8s ease-in-out infinite;
 }
 
 .TagField {

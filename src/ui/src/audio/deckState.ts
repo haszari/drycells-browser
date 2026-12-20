@@ -32,6 +32,7 @@ export interface TransportState {
   beat: number;
   phrase: number;
   tempo: number;
+  pendingTempo: number | null; // bpm queued to apply at the next phrase boundary
   running: boolean;
 }
 

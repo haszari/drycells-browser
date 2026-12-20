@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NumberInput, Select, Slider } from '@mantine/core';
+import { Select } from '@mantine/core';
 import { useStore } from 'zustand';
 import {
   configureEngine,
@@ -10,22 +10,23 @@ import {
   type DeckController,
 } from '../audio/deckController';
 import Deck from '../components/Deck';
+import Knob from '../components/Knob';
 import { fetchConfig, fetchDrycell, fetchIndex } from '../data/client';
 import type { CategoryConfig, Drycell } from '../data/types';
 
 interface SlotProps {
   deckId: string;
-  index: { id: string; title: string }[];
+  index: { id: string; title: string; yml: boolean }[];
   categoryConfig: CategoryConfig;
 }
 
 function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
   const [controller, setController] = useState<DeckController | null>(null);
   const [drycell, setDrycell] = useState<Drycell | null>(null);
+  const selectRef = useRef<HTMLInputElement | null>(null);
 
   const deckState = useStore(engineStore, (s) => s.decks[deckId]);
   const visual = deckState?.visual ?? 'idle';
-  const sourceTempo = deckState?.sourceTempo ?? 120;
   const level = deckState?.level ?? 1;
 
   // create the controller once per slot
@@ -38,6 +39,9 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
       setController(null);
     };
   }, [deckId, categoryConfig]);
+
+  // Only drycells with metadata (a sidecar with regions) can play correctly.
+  const options = index.filter((i) => i.yml).map((i) => ({ value: i.id, label: i.title }));
 
   function pickDrycell(id: string | null) {
     if (!id || !controller) return;
@@ -55,18 +59,28 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
     controller?.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId });
   }
 
+  const meta = drycell?.drycell;
+
   return (
     <div className="DeckSlot">
-      <Select
-        size="xs"
-        aria-label="drycell"
-        placeholder="Pick a drycell"
-        data={index.map((i) => ({ value: i.id, label: i.title }))}
-        value={drycell ? drycell.drycell.slug : null}
-        onChange={(v) => pickDrycell(v)}
-        disabled={visual !== 'idle'}
-        searchable
-      />
+      <div className="DeckSlot-header" onClick={() => selectRef.current?.focus()} role="button" tabIndex={0}>
+        <Select
+          ref={selectRef}
+          size="xs"
+          aria-label="drycell"
+          placeholder="Pick a drycell"
+          data={options}
+          value={meta ? meta.slug : null}
+          onChange={(v) => pickDrycell(v)}
+          disabled={visual !== 'idle'}
+          searchable
+        />
+        {meta && (
+          <span className="DeckSlot-header-meta">
+            {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
+          </span>
+        )}
+      </div>
       {controller && drycell && (
         <Deck
           id={deckId}
@@ -76,25 +90,12 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
           soloEnabled={false}
           soloing={null}
           transportEnd={
-            <div className="DeckSlot-controls">
-              <NumberInput
-                size="xs"
-                aria-label="source tempo"
-                label="bpm"
-                value={sourceTempo}
-                min={50}
-                max={200}
-                onChange={(v) =>
-                  typeof v === 'number' && controller.dispatch({ type: 'setDeckSourceTempo', deckId, bpm: v })
-                }
-              />
-              <Slider
-                size="xs"
-                aria-label="level"
-                value={level * 100}
-                onChange={(v) => controller.dispatch({ type: 'setDeckLevel', deckId, level: v / 100 })}
-              />
-            </div>
+            <Knob
+              label="level"
+              value={level}
+              defaultValue={1}
+              onChange={(v) => controller.dispatch({ type: 'setDeckLevel', deckId, level: v })}
+            />
           }
           onPlayRegion={() => {}}
           onTogglePlay={togglePlay}
@@ -114,19 +115,24 @@ export default function TwoDeckPage() {
 
   if (!index || !categoryConfig) return <p>Loading…</p>;
 
+  const pending = transport.pendingTempo !== null;
+  const displayTempo = pending ? (transport.pendingTempo as number) : transport.tempo;
+
   return (
     <div className="TwoDeckPage">
       <div className="TwoDeckPage-tempo">
-        <span>Global tempo</span>
-        <NumberInput
-          size="xs"
-          aria-label="global tempo"
-          value={transport.tempo}
+        <Knob
+          label="tempo"
           min={50}
           max={200}
-          onChange={(v) => typeof v === 'number' && setTransportTempo(v)}
+          step={1}
+          value={transport.tempo}
+          unit="bpm"
+          onChange={(v) => setTransportTempo(v)}
         />
-        <span>bpm</span>
+        <span className={`TwoDeckPage-tempo-value${pending ? ' TwoDeckPage-tempo-value--pending' : ''}`}>
+          {displayTempo} bpm
+        </span>
       </div>
       <div className="TwoDeckPage-decks">
         <DeckSlot deckId="deck-a" index={index.items} categoryConfig={categoryConfig} />

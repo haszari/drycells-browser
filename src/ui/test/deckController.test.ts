@@ -89,9 +89,11 @@ function tick(sec: number): void {
 
   setTransportTempo(150);
   assert(engineStore.getState().transport.tempo === 120, 'tempo change pending while playing');
+  assert(engineStore.getState().transport.pendingTempo === 150, 'pendingTempo exposed in the snapshot');
 
   tick(8.5);
   assert(engineStore.getState().transport.tempo === 150, 'tempo applied at the boundary');
+  assert(engineStore.getState().transport.pendingTempo === null, 'pendingTempo cleared after the boundary');
   const stretched = fakeCtx.sources.some((s) => s.playbackRate.value === 150 / 120);
   assert(stretched, 'copies re-stretched to the new tempo');
 

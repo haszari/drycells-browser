@@ -48,7 +48,7 @@ let pendingTempo: { bpm: number; boundary: number } | null = null; // transport 
 let deckAudioFactory: () => DeckAudio = () => new DeckAudio(); // test seam
 
 export const engineStore = createStore<EngineState>()(() => ({
-  transport: { beat: 0, phrase: phraseLimits.min, tempo: 120, running: false },
+  transport: { beat: 0, phrase: phraseLimits.min, tempo: 120, pendingTempo: null, running: false },
   decks: {},
 }));
 
@@ -102,7 +102,13 @@ function updateStore(): void {
   const deckStates: Record<string, DeckState> = {};
   for (const deck of decks.values()) deckStates[deck.id] = buildDeckState(deck);
   engineStore.setState({
-    transport: { beat, phrase: globalPhrase(), tempo: clock.tempo, running: transportRunning },
+    transport: {
+      beat,
+      phrase: globalPhrase(),
+      tempo: clock.tempo,
+      pendingTempo: pendingTempo?.bpm ?? null,
+      running: transportRunning,
+    },
     decks: deckStates,
   });
 }
