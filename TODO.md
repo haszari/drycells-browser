@@ -2,7 +2,6 @@
 
 ### IN PROGRESS / current
 - Synched playback & triggering - within deck: start/stop deck, switch scenes on phrase.
-- Synched playback of 2 decks - tempo sync, trigger/untriggers follow common phrase boundary.
 - Trigger / untrigger each part individually, incl show hierarchy with scene groups, and hierarchy within drums, synth etc. Consider hardware mapping convention/defaults vs perform buttons (i.e. trigger groups) vs edit/author per region.
 
 ## To triage
