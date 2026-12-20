@@ -98,7 +98,7 @@ function reconcile(deck: DeckRuntime, when: number): void {
     if (!active.has(r.id)) deck.audio.startLoop(r, when);
   }
   for (const id of active) {
-    if (!targetIds.has(id)) deck.audio.stopLoop(id);
+    if (!targetIds.has(id)) deck.audio.stopLoop(id, when);
   }
 }
 

@@ -41,6 +41,7 @@ export default function Deck({
   onSceneChange,
 }: DeckProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const deckRootRef = useRef<HTMLDivElement | null>(null);
   const knobRef = useRef<Record<string, number>>({});
   const [knob, setKnob] = useState<Record<string, number>>(() => {
     const init = Object.fromEntries(drycell.perform.map((p) => [p.id, p.default ?? 0.5]));
@@ -71,6 +72,18 @@ export default function Deck({
     return () => window.removeEventListener('resize', onResize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, drycell]);
+
+  // keep every pulse animation on the deck in the same phase
+  useEffect(() => {
+    let raf = 0;
+    const el = deckRootRef.current;
+    const loop = () => {
+      if (el) el.style.setProperty('--pulse-phase', `${(performance.now() % 800) / 1000}`);
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   function draw() {
     const canvas = canvasRef.current;
@@ -161,7 +174,7 @@ export default function Deck({
   const playCls = playArmed ? ' StateToggle--armed' : playStopping ? ' StateToggle--stopping' : '';
 
   return (
-    <div className="Deck">
+    <div className="Deck" ref={deckRootRef}>
       <div className="Deck-waveform" style={{ position: 'relative', height: 120 }}>
         <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />
         {duration > 0 &&

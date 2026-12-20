@@ -383,11 +383,13 @@ audio {
 .Deck-scene-tag--armed,
 .StateToggle--armed {
   animation: DeckPulseAccent 0.8s ease-in-out infinite;
+  animation-delay: calc(var(--pulse-phase) * -1s);
 }
 
 .Deck-scene-tag--stopping,
 .StateToggle--stopping {
   animation: DeckPulseDim 0.8s ease-in-out infinite;
+  animation-delay: calc(var(--pulse-phase) * -1s);
 }
 
 // on/off state colouring: dormancy uses surface (the hover fill), on = accent

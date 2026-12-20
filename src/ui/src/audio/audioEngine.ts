@@ -26,6 +26,13 @@ interface RegionChain {
   liveByUnitId: Record<string, Record<string, FxLive>>;
 }
 
+interface Copy {
+  src: AudioBufferSourceNode;
+  gain: GainNode;
+  start: number; // AudioContext sec this copy starts
+  end: number; // AudioContext sec this copy stops
+}
+
 interface ActiveLoop {
   region: Region;
   nextCopyTime: number; // AudioContext sec of the next copy start
@@ -34,8 +41,7 @@ interface ActiveLoop {
   tailSec: number;
   tailFadeSec: number;
   chain: RegionChain;
-  sources: AudioBufferSourceNode[];
-  gains: GainNode[];
+  copies: Copy[];
 }
 
 export class DeckAudio {
@@ -92,13 +98,13 @@ export class DeckAudio {
   private rebuildChains(): void {
     for (const loop of this.loops.values()) {
       const chain = this.buildChain(loop.region);
-      for (const g of loop.gains) {
+      for (const c of loop.copies) {
         try {
-          g.disconnect();
+          c.gain.disconnect();
         } catch {
           // already disconnected
         }
-        g.connect(chain.input);
+        c.gain.connect(chain.input);
       }
       try {
         loop.chain.output.disconnect();
@@ -160,14 +166,25 @@ export class DeckAudio {
       tailSec: tailBeats * spb,
       tailFadeSec: tailFadeSec(tailBeats, spb),
       chain,
-      sources: [],
-      gains: [],
+      copies: [],
     });
   }
 
-  // Stop looping: remove from the active set so no more copies are scheduled.
-  // The last scheduled copy plays its body + tail and rings out.
-  stopLoop(regionId: string): void {
+  // Stop looping at a boundary: cancel copies scheduled at/after `when`, keep
+  // copies that started before it (their body ends at the loop point, tail rings).
+  stopLoop(regionId: string, when: number): void {
+    const loop = this.loops.get(regionId);
+    if (!loop) return;
+    const now = this.ctx.currentTime;
+    for (const c of loop.copies) {
+      if (c.start >= when) {
+        try {
+          c.src.stop(now);
+        } catch {
+          // already stopped
+        }
+      }
+    }
     this.loops.delete(regionId);
   }
 
@@ -176,9 +193,9 @@ export class DeckAudio {
     const loop = this.loops.get(regionId);
     if (!loop) return;
     const now = this.ctx.currentTime;
-    for (const src of loop.sources) {
+    for (const c of loop.copies) {
       try {
-        src.stop(now);
+        c.src.stop(now);
       } catch {
         // already stopped
       }
@@ -226,6 +243,8 @@ export class DeckAudio {
   tick(now: number, horizon: number): void {
     if (!this.buffer) return;
     for (const loop of this.loops.values()) {
+      // drop finished copies so the array doesn't grow unbounded
+      loop.copies = loop.copies.filter((c) => c.end > now);
       while (loop.nextCopyTime < now + horizon) {
         this.scheduleCopy(loop, loop.nextCopyTime);
         loop.nextCopyTime += loop.bodySec;
@@ -251,21 +270,21 @@ export class DeckAudio {
       gain.gain.linearRampToValueAtTime(0, when + dur);
     }
 
+    const end = when + dur + (loop.tailFadeSec > 0 ? STOP_FADE_SEC : 0);
     src.connect(gain);
     gain.connect(loop.chain.input);
     src.start(when, loop.startSec);
-    src.stop(when + dur + (loop.tailFadeSec > 0 ? STOP_FADE_SEC : 0));
-    loop.sources.push(src);
-    loop.gains.push(gain);
+    src.stop(end);
+    loop.copies.push({ src, gain, start: when, end });
   }
 
   // Immediate stop on dispose: cut sources and reap the chains via masterGain.
   dispose(): void {
     const now = this.ctx.currentTime;
     for (const loop of this.loops.values()) {
-      for (const src of loop.sources) {
+      for (const c of loop.copies) {
         try {
-          src.stop(now);
+          c.src.stop(now);
         } catch {
           // already stopped
         }
