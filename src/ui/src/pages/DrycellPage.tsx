@@ -6,7 +6,7 @@ import { Pencil, Save, Star } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
-import { configureEngine, createDeckController, engineStore, type DeckController } from '../audio/deckController';
+import { configureEngine, createDeckController, engineStore, setTransportTempo, type DeckController } from '../audio/deckController';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
@@ -64,6 +64,7 @@ export default function DrycellPage() {
   // load (or refresh) the drycell into the deck — audio loads once, metadata applies live
   useEffect(() => {
     if (!controller || !data) return;
+    setTransportTempo(data.drycell.bpm ?? 120); // single-deck page plays at the drycell's own bpm
     controller.dispatch({
       type: 'loadDeckDrycell',
       deckId: id,

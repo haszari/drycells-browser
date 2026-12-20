@@ -180,7 +180,7 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
   applyPerform(deck);
   if (!deck.loaded) {
     void deck.audio
-      .load(audioUrl(deck.id))
+      .load(audioUrl(d.drycell.slug)) // the drycell slug, not the deck id
       .then(() => {
         deck.loaded = true;
         updateStore();
