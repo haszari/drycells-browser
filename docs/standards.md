@@ -17,6 +17,7 @@ How the codebase is built and maintained.
 - UI principles and theme rules are defined in DESIGN.md; token values and component specifics are in docs/style-guide.md. Apply them through shared tokens and CSS; do not circumvent them per component.
 - Audio: do not re-decode buffers; do not regenerate reverb IRs unless decay or size change; rebuild effect chains only on topology change and reconnect playing sources; never stop playback for parameter edits.
 - Icons: filled preferred over outline (parked in TODO).
+- Every screen sets the browser tab title via `usePageTitle` — most specific first, then ancestors (`My drycell · edit · Drycells`). Never ship a screen without one.
 
 ## Audio engine
 
