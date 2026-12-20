@@ -201,7 +201,9 @@ function untriggerDeck(deck: DeckRuntime): void {
 
 function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): void {
   deck.selectedScenes[sceneGroupId] = scene;
-  markPending(deck);
+  // Scene triggers are subordinate to the deck: while the deck is stopping or
+  // stopped, record the choice for the next play but schedule no transition.
+  if (deck.deckTriggered) markPending(deck);
   updateStore();
 }
 

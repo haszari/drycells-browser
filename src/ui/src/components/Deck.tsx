@@ -54,7 +54,9 @@ export default function Deck({
   const deckTriggered = deckState?.triggered ?? false;
   const deckPlaying = deckState?.playing ?? false;
   const sceneGroups = deckState?.sceneGroups ?? [];
-  const deckActive = deckTriggered || deckPlaying;
+  // scene triggers only apply while the deck is wanted-playing (triggered),
+  // not while it is stopping or stopped
+  const deckActive = deckTriggered;
 
   const bpm = drycell.drycell.bpm ?? 120;
   const firstBeatSec = drycell.drycell.firstBeatSec ?? 0;
