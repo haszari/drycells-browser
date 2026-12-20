@@ -76,6 +76,11 @@ export function getCtx(): AudioContext {
   return sharedCtx;
 }
 
+// Test seam: supply a fake AudioContext for headless tests.
+export function _setCtxForTesting(ctx: AudioContext): void {
+  sharedCtx = ctx;
+}
+
 const bufferCache = new Map<string, AudioBuffer>();
 
 export async function decodeBuffer(url: string): Promise<AudioBuffer> {

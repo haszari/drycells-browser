@@ -54,7 +54,8 @@ export class DeckAudio {
   private masterGain: GainNode;
   private effects: EffectUnit[] = [];
   private lastEffectsSig: string | null = null;
-  private bpm = 120;
+  private sourceBpm = 120;
+  private targetBpm = 120; // target = source means native tempo (no stretch)
   private firstBeatSec = 0;
   private loops = new Map<string, ActiveLoop>(); // regionId → active loop
   private oneShots: AudioBufferSourceNode[] = [];
@@ -75,9 +76,20 @@ export class DeckAudio {
     this.peaks = computePeaks(this.buffer, 2000);
   }
 
-  setTiming(bpm: number, firstBeatSec: number): void {
-    this.bpm = bpm;
+  setTiming(sourceBpm: number, firstBeatSec: number): void {
+    this.sourceBpm = sourceBpm;
+    this.targetBpm = sourceBpm; // default: play at the audio's native tempo
     this.firstBeatSec = firstBeatSec;
+  }
+
+  // The audio's recorded bpm (buffer offsets + the stretch ratio).
+  setSourceTempo(sourceBpm: number): void {
+    this.sourceBpm = sourceBpm;
+  }
+
+  // The tempo the deck plays at (loop durations + playbackRate).
+  setTargetTempo(targetBpm: number): void {
+    this.targetBpm = targetBpm;
   }
 
   setLevel(value: number): void {
@@ -126,7 +138,7 @@ export class DeckAudio {
     let current: AudioNode = input;
     const liveByUnitId: Record<string, Record<string, FxLive>> = {};
     for (const u of units) {
-      const { input: uIn, output: uOut, live } = buildUnitChain(this.ctx, unitFx(u), this.bpm);
+      const { input: uIn, output: uOut, live } = buildUnitChain(this.ctx, unitFx(u), this.targetBpm);
       current.connect(uIn);
       current = uOut;
       liveByUnitId[unitTarget(u)] = live;
@@ -151,14 +163,14 @@ export class DeckAudio {
   setFxParamByTarget(target: string, kind: string, param: string, value: number): void {
     for (const loop of this.loops.values()) {
       const live = loop.chain.liveByUnitId[target]?.[kind];
-      if (live) applyFxParam(this.ctx, this.bpm, live, kind, param, value);
+      if (live) applyFxParam(this.ctx, this.targetBpm, live, kind, param, value);
     }
   }
 
   // Begin looping a region (overlapping body+tail copies), first copy at `when`.
   startLoop(region: Region, when: number): void {
     if (!this.buffer || this.loops.has(region.id)) return;
-    const spb = 60 / this.bpm;
+    const spb = 60 / this.targetBpm;
     const tailBeats = region.tail ?? 0;
     const chain = this.buildChain(region);
     chain.output.connect(this.masterGain);
@@ -172,7 +184,7 @@ export class DeckAudio {
         stopAt: null,
         copies: [],
       },
-      startSec: beatToSec(region.start, this.bpm, this.firstBeatSec),
+      startSec: beatToSec(region.start, this.sourceBpm, this.firstBeatSec),
       chain,
       nodes: new Map(),
     });
@@ -185,13 +197,27 @@ export class DeckAudio {
     const loop = this.loops.get(regionId);
     if (!loop) return;
     const now = this.now();
-    const fadeSec = STOP_FADE_BEATS * (60 / this.bpm);
+    const fadeSec = STOP_FADE_BEATS * (60 / this.targetBpm);
     const fades = planStop(loop.state, when, now, fadeSec);
     for (const f of fades) {
       const node = loop.nodes.get(f.copy.start);
       if (node) this.fadeNode(node.gain, f.from, fadeSec);
     }
     debugLog('stopLoop', regionId, 'when', when.toFixed(3), 'fades', fades.length);
+  }
+
+  // Fade all current copies and restart every loop at `when` with the current
+  // tempos — used when a tempo change lands at a phrase boundary.
+  retempo(when: number): void {
+    const now = this.now();
+    const fadeSec = STOP_FADE_BEATS * (60 / this.targetBpm);
+    const regions = [...this.loops.values()].map((l) => l.region);
+    for (const loop of this.loops.values()) {
+      for (const node of loop.nodes.values()) this.fadeNode(node.gain, now, fadeSec);
+    }
+    this.loops.clear();
+    for (const region of regions) this.startLoop(region, when);
+    debugLog('retempo', 'when', when.toFixed(3), 'regions', regions.length);
   }
 
   // Stop a loop immediately (cut, no tail) — for edit-mode solo.
@@ -231,8 +257,8 @@ export class DeckAudio {
     const src = this.ctx.createBufferSource();
     src.buffer = this.buffer;
     const gain = this.ctx.createGain();
-    const spb = 60 / this.bpm;
-    const startSec = beatToSec(region.start, this.bpm, this.firstBeatSec);
+    const spb = 60 / this.targetBpm;
+    const startSec = beatToSec(region.start, this.sourceBpm, this.firstBeatSec);
     const dur = (region.length + (region.tail ?? 0)) * spb;
     gain.gain.setValueAtTime(0, when);
     gain.gain.linearRampToValueAtTime(REGION_GAIN, when + FADE_IN_SEC);
@@ -240,6 +266,7 @@ export class DeckAudio {
     gain.gain.linearRampToValueAtTime(0, when + dur);
     src.connect(gain);
     gain.connect(chain.input);
+    src.playbackRate.value = this.targetBpm / this.sourceBpm;
     src.start(when, startSec);
     this.oneShots.push(src);
     src.stop(when + dur + STOP_FADE_SEC);
@@ -278,6 +305,7 @@ export class DeckAudio {
 
     src.connect(gain);
     gain.connect(loop.chain.input);
+    src.playbackRate.value = this.targetBpm / this.sourceBpm;
     src.start(when, loop.startSec);
     src.stop(copy.end);
     loop.nodes.set(copy.start, { src, gain });

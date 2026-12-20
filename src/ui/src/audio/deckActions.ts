@@ -7,4 +7,6 @@ export type DeckAction =
   | { type: 'triggerDeck'; deckId: string }
   | { type: 'untriggerDeck'; deckId: string }
   | { type: 'triggerDeckScene'; deckId: string; sceneGroupId: string; scene: string }
-  | { type: 'moveDeckMacroKnob'; deckId: string; knobId: string; value: number };
+  | { type: 'moveDeckMacroKnob'; deckId: string; knobId: string; value: number }
+  | { type: 'setDeckSourceTempo'; deckId: string; bpm: number }
+  | { type: 'setDeckLevel'; deckId: string; level: number };

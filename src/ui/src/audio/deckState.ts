@@ -23,12 +23,15 @@ export interface DeckState {
   id: string;
   loaded: boolean;
   visual: DeckVisual;
+  sourceTempo: number;
+  level: number;
   sceneGroups: SceneGroupState[];
 }
 
 export interface TransportState {
   beat: number;
   phrase: number;
+  tempo: number;
   running: boolean;
 }
 

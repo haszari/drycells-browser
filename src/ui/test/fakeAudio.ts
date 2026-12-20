@@ -6,6 +6,7 @@ export class FakeSource {
   buffer: unknown = null;
   started: { when: number; offset: number } | null = null;
   stopped: number | null = null;
+  playbackRate = { value: 1 };
   start(when: number, offset: number): void {
     this.started = { when, offset };
   }
@@ -32,6 +33,9 @@ export class FakeAudioContext {
   currentTime = 0;
   destination = {};
   sources: FakeSource[] = [];
+  resume(): Promise<void> {
+    return Promise.resolve();
+  }
   createBufferSource(): FakeSource {
     const s = new FakeSource();
     this.sources.push(s);
