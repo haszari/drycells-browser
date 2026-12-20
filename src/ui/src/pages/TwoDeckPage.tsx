@@ -66,7 +66,8 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
       <div className="DeckSlot-header" onClick={() => selectRef.current?.focus()} role="button" tabIndex={0}>
         <Select
           ref={selectRef}
-          size="xs"
+          size="lg"
+          className="DeckSlot-header-select"
           aria-label="drycell"
           placeholder="Pick a drycell"
           data={options}

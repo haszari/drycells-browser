@@ -445,9 +445,8 @@ audio {
   margin-left: auto;
   display: flex;
   align-items: center;
-  flex: 1 1 11em;
-  min-width: 9em;
-  max-width: 22em;
+  justify-content: flex-end;
+  flex: 1 1 auto;
 }
 
 // two-deck page
@@ -482,6 +481,16 @@ audio {
   align-items: center;
   gap: 0.75em;
   cursor: pointer;
+}
+
+// picker styled as a heading, content-sized on the left
+.DeckSlot-header-select {
+  flex: 0 1 auto;
+}
+
+.DeckSlot-header-select input {
+  font-size: 1.5em;
+  font-weight: 700;
 }
 
 .DeckSlot-header-meta {
@@ -656,6 +665,24 @@ audio {
 
 .Knob-caption-value {
   opacity: 0;
+}
+
+// value entry on double-click: same box as the caption, no layout shift
+.Knob-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 3.5em;
+  margin: 0;
+  padding: 0 0.1em;
+  border: none;
+  border-bottom: 1px solid var(--muted);
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: 0.72em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .Knob--active .Knob-caption-label {
