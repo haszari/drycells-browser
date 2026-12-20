@@ -73,13 +73,17 @@ Key API files:
 ## Audio engine (`engine.ts`)
 
 - Shared `AudioContext` and decoded `AudioBuffer` cache per URL (avoids re-decoding on StrictMode remount).
-- `DrycellDeck`:
+- Engine is framework-agnostic and isolated from React: a Zustand vanilla `createStore` holds transport and deck state; React observes it through selector subscriptions. Commands enter as a typed `EngineAction` union via `dispatch(action)`; state leaves via `getState()`/`subscribe()`. Multiple decks are the target shape (`{ transport, decks[] }`); one deck is the MVP.
+- Transport: shared beat clock (`{ tempo, anchorTime, beat0 }`) exposing `nowBeat()` from `ctx.currentTime`. Runs while at least one deck is playing; stops when all decks stop; beat 0 anchors at cold start.
+- Scheduler (lookahead): a worker `setInterval` (200 ms) posts a tick; the engine schedules future audio up to `now + 300 ms` (~100 ms lookahead) at exact `AudioContext.currentTime`. Sparse events only — loop-copy starts and phrase-boundary transitions. Each tick recomputes beat from the clock, so an external clock (Ableton Link) can drive it later.
+- Trigger model: each trigger unit (deck, scene, future part) carries `triggered` (requested) and `playing` (sounding). At each phrase boundary the engine applies `playing := triggered` as a diff — start newly-in-scene regions, stop newly-out-of-scene regions; shared regions keep looping. Four UI states derive from the two booleans (idle / armed / playing / stopping).
+- Loops are overlapping copies, not `AudioBufferSourceNode.loop`: each copy plays body `[start, start+length)` then tail `[start+length, start+length+tail)`, and the next copy starts at the loop point. Envelope: 5 ms linear fade-in per copy body; tail fades out at its end (50 ms / 15% / 1 beat by tail length); 15 ms linear stop fade. Solo audition (edit-only) runs one region through the same copy scheduler, immediate and non-quantized.
+- Phrase: `phraseBeats(d, limits)` = clamp(longest loop `length`, min, max); limits come from `/api/config` (`phrase: { min, max }`, defaults 4/64).
+- `DrycellDeck` (per-deck engine):
   - `load(url)` decodes the buffer and computes `peaks` (2000 columns, max absolute value per column) for the waveform.
   - `applyDrycell(d)` compares a topology signature (unit targets and effect kinds) with the last one. On change it rebuilds the chains of currently playing sources and reconnects them, then applies params live through `AudioParam`s. Reverb IR is regenerated only when decay or size actually change. Nothing stops.
   - Per-source chain: built at play time for each source from units targeting its category (list order). Each unit is a linear chain: filter (Biquad), delay (DelayNode, feedback gain, wet gain; `timeBeats` converted with bpm), reverb (ConvolverNode with a generated impulse using decay and size, one-pole smoothed tail). Each has a dry pass-through and a wet gain set by `mix`.
-  - Per-region gain: -6 dB (`REGION_GAIN`), 15 ms linear fade in on start. `stop()` ramps out over 15 ms, leaves chains connected so reverb and delay tails ring, and the per-deck `masterGain` disconnect on dispose reaps everything.
-  - `playRegion(r)`: solo audition, looping `loop` regions between `start` and `start + length`, playing `oneshot` once.
-  - `playLoops(d, selectedScenes, bpm, firstBeatSec)`: plays `scenesToPlay(d, selectedScenes)` in phase at `currentTime + 0.05`; skips disabled and oneshot regions.
+  - Per-region gain: -6 dB (`REGION_GAIN`). Immediate stop/dispose ramps out over 15 ms, leaves chains connected so reverb and delay tails ring; the per-deck `masterGain` disconnect on dispose reaps everything.
   - `setPerform(perform, knob)`: maps each knob through segment, range and curve (`mapKnob`: linear; exp is t²; log is √t; invert is 1-t; clamps outside the segment), resolves target `category:<name>.<kind>.<param>`.
 - Scene helpers: `sceneScopes(d)` derives scopes from enabled loop regions only (categories sharing a scene value collapse transitively, scenes in file order); `sceneSelection(d, selected)` picks the selected scene per scope with first-scene fallback; `defaultSelection(d)` returns first scene per scope; `scenesToPlay(d, selected)` filters loops: un-scened always, scened when matching their scope selection.
 

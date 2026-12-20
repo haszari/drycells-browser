@@ -180,3 +180,24 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Config adds `tags` (known style tags, empty by default); unrecognised sidecar tags stay valid and are offered as suggestions; config page edits known tags and suggests unrecognised ones.
 - Edit screen tag field sits right of the deck play row: type-to-select suggestions, pills with X.
 - Home list columns are icon headers, sortable by any column; style tag cloud below filters by all selected tags.
+
+## D29: Loop playback model — tail, phrase, transport, triggering
+- Region `length` = loop body. New optional `tail` (beats) = ring-out past the loop point (`start + length`); absent = 0; region span = `length + tail`. Loops stop using `AudioBufferSourceNode.loop` because Web Audio skips audio past `loopEnd` on wrap — the tail is the reason.
+- Phrase = trigger-quantization grid: longest loop `length` in the drycell, clamped to min 4 beats (1 bar) / max 64 beats (16 bars); overridable per folder in `drycells.config.yml` (`phrase: { min, max }`). A control boundary, not a rendering boundary — never used to slice regions or add fades/restarts.
+- Transport = shared tempo clock, one per page (multiple decks in future). Runs while at least one deck is playing; stops when all decks stop; beat 0 anchors at cold start.
+- Deck = player unit: playing or paused (main Play button). Play/pause is a deck-level trigger toggle, quantized to the next phrase boundary; cold start (transport stopped) is immediate. No immediate stop this iteration (unmount/dispose stays immediate).
+- Trigger model: every triggerable unit (deck, scene, future part) has two booleans — `triggered` (requested) and `playing` (sounding). Each phrase boundary applies `playing := triggered`. Four derived UI states: idle, armed (pulsing, will play), playing (lit), stopping (pulsing dim, will stop). Untrigger before the boundary cancels silently.
+- Transitions are diffs, not restarts: at a boundary only newly-in-scene regions start and newly-out-of-scene regions stop; shared regions keep looping (no re-attack of the drums on a scene change).
+- Trigger units are a general abstraction (deck ⊃ scope/scene ⊃ region); only deck and scene units are instantiated this iteration. Instrument/part on-off, pickup notes, stop-pos, one-shot hits and playheads are deferred.
+
+## D30: Audio engine scheduler — lookahead, overlapping copies
+- Lookahead scheduler (kytaime-style): worker `setInterval` 200 ms tick, ~100 ms lookahead (schedule to `now + 300 ms`); audio scheduled at exact `AudioContext.currentTime`. Each tick recomputes beat from the clock, so it re-syncs to external tempo and self-corrects drift (the Ableton Link seam).
+- Loops are overlapping copies: each copy plays body `[start, start+length)` then tail `[start+length, start+length+tail)`, next copy starts at the loop point. No `AudioBufferSourceNode.loop`.
+- Fade envelope: 5 ms linear fade-in on each copy's body (anti-click at re-attack, transient-preserving); tail fades out at its end only, linear — 50 ms if tail < 1 beat, 15% of tail if 1 beat–1 bar, 1 beat if > 1 bar — hardcoded now, per-region authored later; 15 ms linear fade-out for immediate stop/dispose.
+- Engineering timing values (tick, lookahead, fade lengths) are hardcoded defaults with env override, not in the drycell config. Domain params (phrase min/max) go in `drycells.config.yml`.
+
+## D31: Engine↔UI contract — Zustand, actions-as-data
+- Engine is framework-agnostic and isolated from React: a Zustand vanilla `createStore` holds transport and deck state; React observes through selector subscriptions.
+- Commands enter as a typed `EngineAction` discriminated union via `engine.dispatch(action)` (actions-as-data): one choke point, serializable for future worker/MIDI/Link routing, loggable. State out via `getState()`/`subscribe()`; a component re-renders only when its own slice changes.
+- Two command classes: discrete triggers (play/scene/stop, quantized) vs live params (perform knobs, immediate). Knobs dispatch on the fast path — drag value stays component-local, the engine sets the `AudioParam` synchronously, knob position never enters the polled snapshot.
+- Multiple decks are the target shape (`{ transport, decks[] }`); a single deck is the MVP.

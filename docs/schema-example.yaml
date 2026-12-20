@@ -31,11 +31,12 @@ effects:                  # independent multi-effects units, targeted at a categ
       size: 0.70
 
 regions:                  # flat, file/timeline order
-  # canonical key order: id, type, start, length, category, scene, label, disabled
+  # canonical key order: id, type, start, length, tail, category, scene, label, disabled
   - id: bass-verse
     type: loop            # loop | oneshot
     start: 0.0            # beats
-    length: 16            # beats
+    length: 16            # beats (loop body)
+    tail: 2               # optional beats ringing past the loop point
     category: bass        # metadata category (colour/filter)
     scene: verse          # optional; un-scened → always plays
   - id: bass-chorus
@@ -73,10 +74,11 @@ perform:                  # song-level macros (knobs 0–1)
 ## Rules
 
 - Time is beats everywhere; seconds = `firstBeatSec + start * (60/bpm)`.
+- A loop region's `tail` (beats) rings past its loop point (`start + length`); absent = 0.
 - `id` unique within each list. fx has no id — keyed by kind.
 - Import drops legacy `channel` region values, the `channels` block and channel-targeted effect units; export never writes them.
 - effects target a category (independent effect units).
 - Scene scope is derived at play time: categories sharing a scene value collapse into one scope, transitively.
 - Un-scened region = always plays.
-- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, category, scene, label, disabled` (custom keys last).
+- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last).
 - Strings quoted only when required; booleans literal; numbers for time/params.

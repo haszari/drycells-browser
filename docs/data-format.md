@@ -15,7 +15,7 @@ A folder of audio files, one YAML sidecar per drycell.
 
 ## Folder config (`drycells.config.yml`)
 
-`colours` is the theme colour table (name → hex); today it holds category colours, and `categories` maps category names to a name in that table.
+`colours` is the theme colour table (name → hex); today it holds category colours, and `categories` maps category names to a name in that table. `phrase` sets the trigger-grid clamp (min/max beats), overridable without editing drycells.
 
 Built-in defaults live in `src/api/src/config/drycells.config.yml`. A `drycells.config.yml` in `DRYCELLS_DIR` replaces the defaults entirely; without it the built-in file is used. The `/config` page edits categories and their colour names and writes that user file via `PUT /api/config`.
 
@@ -42,6 +42,10 @@ categories:
   sample: yellow
 
 tags: []   # known style tags; empty to start
+
+phrase:
+  min: 4      # beats; trigger-grid minimum (1 bar)
+  max: 64     # beats; trigger-grid maximum (16 bars)
 ```
 
 - Category order in `categories` drives UI order and default new-region/effect category.
@@ -65,12 +69,14 @@ tags: []   # known style tags; empty to start
 - `version`: 3.
 - `drycell`: slug, title, bpm, key, rating (0–5), firstBeatSec, tags (style tags).
 - `effects`: independent effect units. Each targets a `category: <name>` and holds any of `filter`, `delay`, `reverb`.
-- `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `category`, `scene`, `label`, `disabled`.
+- `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `tail` (beats past the loop point, optional), `category`, `scene`, `label`, `disabled`.
 - `perform`: song-level macro knobs mapping to effect params.
 
 ## Rules
 
 - Time is in beats everywhere: `seconds = firstBeatSec + start * 60 / bpm`.
+- A loop region's `tail` (beats) rings past its loop point (`start + length`) and is played as an overlapping copy, not the buffer's native loop; absent = 0.
+- Phrase (trigger grid) = longest loop `length`, clamped by `phrase.min`/`phrase.max` from `drycells.config.yml` (defaults 4/64 beats).
 - Scenes are plain strings; un-scened regions always play.
 - Scene scope is derived at play time, never written: categories sharing a scene value collapse into one scope, transitively.
 - Categories with disjoint scene values form independent scopes, each with one selected scene (default first in file order).
@@ -82,7 +88,7 @@ tags: []   # known style tags; empty to start
 ## Canonical key order (export)
 
 - drycell: `slug, title, bpm, key, rating, firstBeatSec, tags`
-- region: `id, type, start, length, category, scene, label, disabled` (unknown custom keys kept last)
+- region: `id, type, start, length, tail, category, scene, label, disabled` (unknown custom keys kept last)
 - effect unit: `category`, then `filter, delay, reverb`
 
 Annotated example: [schema-example.yaml](./schema-example.yaml)
