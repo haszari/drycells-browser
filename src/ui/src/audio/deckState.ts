@@ -1,9 +1,13 @@
 // Observable engine state snapshot (read via selector subscriptions).
 
+// A scene's visual state, derived once in the engine so the UI just reflects it.
+// Radio-ness (one selected scene per group), the trigger hierarchy, and cancelable
+// triggeredness are encoded by `selectedScenes`/`playingScenes` + the deck flags.
+export type SceneVisual = 'playing' | 'armed' | 'stopping' | 'selected' | 'idle';
+
 export interface SceneUnitState {
   scene: string;
-  triggered: boolean;
-  playing: boolean;
+  visual: SceneVisual;
 }
 
 export interface SceneGroupState {

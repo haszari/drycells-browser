@@ -10,7 +10,7 @@ import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
 import { debugLog } from './debug';
 import { audioUrl } from '../data/client';
 import type { DeckAction } from './deckActions';
-import type { DeckState, EngineState, SceneGroupState } from './deckState';
+import type { DeckState, EngineState, SceneGroupState, SceneVisual } from './deckState';
 import type { Drycell, PerformParam, Region } from '../data/types';
 
 interface DeckRuntime {
@@ -53,6 +53,16 @@ function globalPhrase(): number {
   return Math.max(...active.map((d) => d.phrase));
 }
 
+function sceneVisual(deck: DeckRuntime, groupId: string, scene: string): SceneVisual {
+  const selected = deck.selectedScenes[groupId] === scene;
+  const playing = deck.playingScenes[groupId] === scene;
+  if (playing && selected) return 'playing';
+  if (playing) return 'stopping'; // deselected but still sounding
+  if (selected && deck.deckTriggered) return 'armed'; // pending start
+  if (selected) return 'selected'; // deck not triggered — dormant choice
+  return 'idle';
+}
+
 function buildDeckState(deck: DeckRuntime): DeckState {
   const groups: SceneGroupState[] = deck.drycell
     ? sceneGroups(deck.drycell).map((g) => ({
@@ -60,8 +70,7 @@ function buildDeckState(deck: DeckRuntime): DeckState {
         categories: g.categories,
         scenes: g.scenes.map((scene) => ({
           scene,
-          triggered: deck.selectedScenes[g.id] === scene,
-          playing: deck.playingScenes[g.id] === scene,
+          visual: sceneVisual(deck, g.id, scene),
         })),
       }))
     : [];
@@ -195,14 +204,17 @@ function markPending(deck: DeckRuntime): void {
 
 function untriggerDeck(deck: DeckRuntime): void {
   deck.deckTriggered = false;
+  // Cancel any pending scene trigger — a stop wins over a scene change.
+  deck.selectedScenes = { ...deck.playingScenes };
   markPending(deck);
   updateStore();
 }
 
 function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): void {
+  // Scene triggers are subordinate to the deck: ignore them entirely while a
+  // stop is pending (deck untriggered but still playing).
+  if (!deck.deckTriggered && deck.deckPlaying) return;
   deck.selectedScenes[sceneGroupId] = scene;
-  // Scene triggers are subordinate to the deck: while the deck is stopping or
-  // stopped, record the choice for the next play but schedule no transition.
   if (deck.deckTriggered) markPending(deck);
   updateStore();
 }

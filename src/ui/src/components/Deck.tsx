@@ -54,9 +54,6 @@ export default function Deck({
   const deckTriggered = deckState?.triggered ?? false;
   const deckPlaying = deckState?.playing ?? false;
   const sceneGroups = deckState?.sceneGroups ?? [];
-  // scene triggers only apply while the deck is wanted-playing (triggered),
-  // not while it is stopping or stopped
-  const deckActive = deckTriggered;
 
   const bpm = drycell.drycell.bpm ?? 120;
   const firstBeatSec = drycell.drycell.firstBeatSec ?? 0;
@@ -241,26 +238,23 @@ export default function Deck({
                 {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
                 <span className="Deck-scene-pill">
                   {group.scenes.map((s) => {
-                    const selected = s.triggered;
-                    const playing = s.playing;
-                    // pulsation only while the deck is active; on a stopped deck the
-                    // selected scene is a plain accent (radio look), not a pulse
-                    const accent = playing || (!deckActive && selected);
-                    const armed = deckActive && selected && !playing;
-                    const stopping = deckActive && !selected && playing;
-                    const cls = accent
-                      ? ' Deck-scene-tag--active'
-                      : armed
-                        ? ' Deck-scene-tag--armed'
-                        : stopping
-                          ? ' Deck-scene-tag--stopping'
-                          : '';
+                    const cls =
+                      s.visual === 'playing'
+                        ? ' Deck-scene-tag--active'
+                        : s.visual === 'armed'
+                          ? ' Deck-scene-tag--armed'
+                          : s.visual === 'stopping'
+                            ? ' Deck-scene-tag--stopping'
+                            : s.visual === 'selected'
+                              ? ' Deck-scene-tag--selected'
+                              : '';
+                    const on = s.visual === 'playing' || s.visual === 'armed' || s.visual === 'selected';
                     return (
                       <button
                         key={s.scene}
                         type="button"
                         className={`Deck-scene-tag${cls}`}
-                        aria-pressed={selected}
+                        aria-pressed={on}
                         onClick={() => onSceneChange(group.id, s.scene)}
                       >
                         {s.scene}
