@@ -58,6 +58,19 @@ a {
   display: none;
 }
 
+// but selects keep their chevron as the picker affordance
+.mantine-Select-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.mantine-Select-input {
+  // clear the absolutely-positioned chevron section
+  padding-right: var(--input-right-section-size, 2em);
+}
+
 .mantine-Select-dropdown,
 .mantine-Popover-dropdown {
   border: none;
