@@ -25,6 +25,7 @@ interface DeckRuntime {
   knob: Record<string, number>;
   deckTriggered: boolean;
   deckPlaying: boolean;
+  pendingBoundary: number | null; // phrase boundary beat where the pending transition lands
 }
 
 const decks = new Map<string, DeckRuntime>();
@@ -109,6 +110,7 @@ function stopDeckImmediate(deck: DeckRuntime): void {
   deck.deckTriggered = false;
   deck.deckPlaying = false;
   deck.playingScenes = {};
+  deck.pendingBoundary = null;
   transportRunning = false;
 }
 
@@ -150,21 +152,32 @@ function triggerDeck(deck: DeckRuntime): void {
     transportRunning = true;
     deck.deckPlaying = true;
     deck.playingScenes = { ...deck.selectedScenes };
+    deck.pendingBoundary = null;
     reconcile(deck, when);
     // schedule the first copies now instead of waiting for the next tick
     for (const d of decks.values()) d.audio.tick(ctx.currentTime, HORIZON_SEC);
     startScheduler(onTick);
+  } else {
+    markPending(deck);
   }
   updateStore();
 }
 
+// Record the next phrase boundary at/after now; the pending transition lands there.
+function markPending(deck: DeckRuntime): void {
+  if (!transportRunning) return;
+  deck.pendingBoundary = nextBoundary(nowBeat(clock, getCtx().currentTime), globalPhrase());
+}
+
 function untriggerDeck(deck: DeckRuntime): void {
   deck.deckTriggered = false;
+  markPending(deck);
   updateStore();
 }
 
 function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): void {
   deck.selectedScenes[sceneGroupId] = scene;
+  markPending(deck);
   updateStore();
 }
 
@@ -190,11 +203,12 @@ function onTick(): void {
 
   if (transportRunning) {
     const beat = nowBeat(clock, now);
-    const phrase = globalPhrase();
-    const boundary = nextBoundary(beat, phrase);
-    const boundaryTime = beatToTime(clock, boundary);
-    if (now >= boundaryTime) {
-      for (const deck of decks.values()) applyTransitions(deck, boundaryTime);
+    for (const deck of decks.values()) {
+      if (deck.pendingBoundary !== null && beat >= deck.pendingBoundary) {
+        const boundaryTime = beatToTime(clock, deck.pendingBoundary);
+        deck.pendingBoundary = null;
+        applyTransitions(deck, boundaryTime);
+      }
     }
   }
 
@@ -261,6 +275,7 @@ export function createDeckController(config: {
       knob: {},
       deckTriggered: false,
       deckPlaying: false,
+      pendingBoundary: null,
     };
     decks.set(config.deckId, deck);
   }
