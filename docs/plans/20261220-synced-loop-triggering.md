@@ -143,6 +143,14 @@ One commit each.
 7. Rewire `Deck.tsx`/`DrycellPage.tsx`: dispatch actions, read via `useStore` selectors, render idle/armed/lit/stopping; knob keeps `moveDeckMacroKnob` with component-local drag value; solo audition via the copy scheduler (immediate, non-quantized).
 8. Verify: `npx tsc --noEmit` in `src/api` and `src/ui`; `npm run build` in `src/ui`; headless checks (`canonicalize` tail, `phraseBeats`, transport math); manual browser validation of audio quality, click-free loops/tails, and feel.
 
+## Follow-up: two-deck test screen
+
+Once the single-deck loop/trigger core lands, add a minimal two-deck screen to exercise the shared transport — the paths a single deck cannot reach.
+
+- Two deck widgets side by side; each has a drycell picker (load), Play, and a level fader.
+- Level fader: `DeckAudio.setLevel(value)` → per-deck master gain (the engine already has one).
+- Validates: resume quantize (deck B joins a running clock), stop-when-last (transport stops only after both decks stop), per-deck independence (fade one, other unaffected).
+
 ## Deferred
 
-Instrument/part on-off, pickup notes and custom start/stop beats, stop-pos (cymbal-on-1), one-shot hits, playheads, Ableton Link, multi-deck, per-region tail fade envelope, immediate "stop now", and scene-group mute (`untriggerDeckScene` — clearing a scene group's scene, the first step of part/layer triggering).
+Instrument/part on-off, pickup notes and custom start/stop beats, stop-pos (cymbal-on-1), one-shot hits, playheads, Ableton Link, full multi-deck perform UI, per-region tail fade envelope, immediate "stop now", and scene-group mute (`untriggerDeckScene` — clearing a scene group's scene, the first step of part/layer triggering).
