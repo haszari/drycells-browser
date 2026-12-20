@@ -61,7 +61,8 @@ One commit each.
 4. Actions + snapshot fields (`transport.tempo`, `deck.sourceTempo`, `deck.level`).
 5. `/decks` route + `TwoDeckPage` + `DeckSlot` (picker disabled while playing, tempo, level); reuse `Deck`.
 6. Verify: `npm test`, `npx tsc --noEmit` in both, `npm run build`; manual browser validation (sync, tempo change mid-play, two decks at different source bpm staying in phase, level isolation).
+7. Docs: `docs/decisions.md` D34 (tempo model), `docs/architecture.md` (two-tempo stretch, global tempo, quantized changes), `USAGE.md` (two-deck page).
 
 ## Deferred
 
-Ramped/gradual tempo changes (nudge over one or more phrases), a "match to global" button, beat-grid/playhead display, cross-fade between decks, per-deck fx isolation tuning, hardware/MIDI mapping of tempo and faders.
+Fully dynamic tempo (ramped or continuous tempo changes) — deliberately avoided for now: it needs more complex audio processing than the static per-copy stretch. Tempo stays a static, quantized value. Also deferred: a "match to global" button, beat-grid/playhead display, cross-fade between decks, per-deck fx isolation tuning, hardware/MIDI mapping of tempo and faders.
