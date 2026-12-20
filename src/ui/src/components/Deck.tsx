@@ -46,6 +46,7 @@ export default function Deck({
   const deckTriggered = deckState?.triggered ?? false;
   const deckPlaying = deckState?.playing ?? false;
   const sceneGroups = deckState?.sceneGroups ?? [];
+  const deckActive = deckTriggered || deckPlaying;
 
   const bpm = drycell.drycell.bpm ?? 120;
   const firstBeatSec = drycell.drycell.firstBeatSec ?? 0;
@@ -110,6 +111,21 @@ export default function Deck({
             ? (categoryColor(categoryConfig, r.category) ?? '#8b8270')
             : '#8b8270';
         drawCols(c0, c1, color);
+
+        // tail: a triangle extending past the loop point
+        const tailBeats = r.tail ?? 0;
+        if (tailBeats > 0) {
+          const tailEndSec = secOfBeat(r.start + r.length + tailBeats);
+          const x0 = (endSec / dur) * w;
+          const x1 = Math.min(w, (tailEndSec / dur) * w);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(x0, 0);
+          ctx.lineTo(x1, mid);
+          ctx.lineTo(x0, h);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
 
@@ -199,10 +215,14 @@ export default function Deck({
                 {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
                 <span className="Deck-scene-pill">
                   {group.scenes.map((s) => {
-                    const lit = s.playing;
-                    const armed = s.triggered && !s.playing;
-                    const stopping = !s.triggered && s.playing;
-                    const cls = lit
+                    const selected = s.triggered;
+                    const playing = s.playing;
+                    // pulsation only while the deck is active; on a stopped deck the
+                    // selected scene is a plain accent (radio look), not a pulse
+                    const accent = playing || (!deckActive && selected);
+                    const armed = deckActive && selected && !playing;
+                    const stopping = deckActive && !selected && playing;
+                    const cls = accent
                       ? ' Deck-scene-tag--active'
                       : armed
                         ? ' Deck-scene-tag--armed'
@@ -214,7 +234,7 @@ export default function Deck({
                         key={s.scene}
                         type="button"
                         className={`Deck-scene-tag${cls}`}
-                        aria-pressed={lit}
+                        aria-pressed={selected}
                         onClick={() => onSceneChange(group.id, s.scene)}
                       >
                         {s.scene}
