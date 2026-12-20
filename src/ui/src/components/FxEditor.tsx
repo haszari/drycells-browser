@@ -1,7 +1,8 @@
-import { ActionIcon, Button, Checkbox, Group, Select } from '@mantine/core';
+import { ActionIcon, Button, Checkbox, Group } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
+import SelectField from './SelectField';
 import Knob, { EnumKnob } from './Knob';
 
 // canonical order (D5): filter ⇒ delay ⇒ reverb
@@ -177,7 +178,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
       {effects.map((u, i) => (
         <div className="FxEditor-unit" key={i} style={{ background: colorFor(u) }}>
           <div className="FxEditor-head">
-            <Select size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} />
+            <SelectField size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} align="right" />
             <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(i)} aria-label="remove effect">
               <Trash2 size={14} />
             </ActionIcon>

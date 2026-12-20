@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Select } from '@mantine/core';
 import { useStore } from 'zustand';
 import {
   configureEngine,
@@ -11,6 +10,7 @@ import {
 } from '../audio/deckController';
 import Deck from '../components/Deck';
 import Knob from '../components/Knob';
+import SelectField from '../components/SelectField';
 import { fetchConfig, fetchDrycell, fetchIndex } from '../data/client';
 import type { CategoryConfig, Drycell } from '../data/types';
 
@@ -64,7 +64,7 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
   return (
     <div className="DeckSlot">
       <div className="DeckSlot-header" onClick={() => selectRef.current?.focus()} role="button" tabIndex={0}>
-        <Select
+        <SelectField
           ref={selectRef}
           size="lg"
           className="DeckSlot-header-select"

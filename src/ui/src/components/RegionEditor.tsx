@@ -1,7 +1,8 @@
-import { ActionIcon, Autocomplete, Button, Checkbox, Group, NumberInput, Select, TextInput } from '@mantine/core';
+import { ActionIcon, Autocomplete, Button, Checkbox, Group, NumberInput, TextInput } from '@mantine/core';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, Region, RegionType } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
+import SelectField from './SelectField';
 
 interface Props {
   categoryConfig: CategoryConfig;
@@ -84,7 +85,7 @@ export default function RegionEditor({
             onChange={(e) => patch(i, { disabled: !e.currentTarget.checked })}
           />
           <TextInput size="xs" aria-label="id" value={r.id} onChange={(e) => patch(i, { id: e.target.value })} />
-          <Select
+          <SelectField
             size="xs"
             aria-label="type"
             data={[
@@ -93,8 +94,9 @@ export default function RegionEditor({
             ]}
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
+            align="right"
           />
-          <Select size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} />
+          <SelectField size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} align="right" />
 
           <div className="RegionEditor-group RegionEditor-group--start">
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">
