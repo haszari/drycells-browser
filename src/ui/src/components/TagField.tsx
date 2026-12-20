@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { Tag, X } from 'lucide-react';
 
 interface Props {
   value: string[];
@@ -64,6 +64,7 @@ export default function TagField({ value, suggestions, onChange }: Props) {
             </button>
           ))}
         </div>
+        <Tag size={13} className="TagField-hint" aria-hidden="true" />
       </div>
       {open && filtered.length > 0 && (
         <div className="TagField-dropdown">

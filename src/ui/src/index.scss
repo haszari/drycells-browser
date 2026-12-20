@@ -52,6 +52,13 @@ a {
   &::placeholder {
     color: var(--muted);
   }
+
+  // flat theme drops Mantine's ring; restore a lightweight one for focus
+  &:focus,
+  &:focus-visible {
+    outline: 1px solid var(--muted);
+    outline-offset: -1px;
+  }
 }
 
 .mantine-Input-section {
@@ -539,6 +546,13 @@ audio {
   background: var(--surface);
   border-radius: 3px;
   min-height: 2em;
+}
+
+// tag hint at the right, like a search-field icon
+.TagField-hint {
+  margin-left: auto;
+  color: var(--muted);
+  flex: none;
 }
 
 .TagField-input {
