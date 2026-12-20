@@ -393,19 +393,8 @@ audio {
   color: var(--bg);
 }
 
-// The Play button's pending states must beat the `[aria-pressed]` rule,
-// so these repeat the pulse with the extra attribute for specificity.
-.mantine-Button-root.StateToggle.StateToggle--armed[aria-pressed] {
-  background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
-  color: var(--ink);
-}
-
-.mantine-Button-root.StateToggle.StateToggle--stopping[aria-pressed] {
-  background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
-  color: var(--bg);
-}
-
-// on/off state colouring: dormancy uses surface (the hover fill), on = accent
+// on/off state colouring for Mantine buttons (e.g. the Edit toggle):
+// dormancy uses surface, on = accent.
 .mantine-Button-root.StateToggle,
 .mantine-Button-root.StateToggle[data-variant] {
   background: var(--surface);
@@ -415,6 +404,39 @@ audio {
 .mantine-Button-root.StateToggle[aria-pressed='true'],
 .mantine-Button-root.StateToggle[aria-pressed='true'][data-variant] {
   background: var(--accent);
+  color: var(--bg);
+}
+
+// The deck Play button is a raw <button> (like the scene tags), so its
+// appearance is fully ours and the pulse applies without fighting Mantine.
+.Deck-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border: none;
+  border-radius: 4px;
+  padding: 0.25em 0.7em;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.Deck-play--lit {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.Deck-play--armed {
+  background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
+  color: var(--ink);
+}
+
+.Deck-play--stopping {
+  background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
   color: var(--bg);
 }
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import { engineStore, getTransportBeat, type DeckController } from '../audio/deckController';
@@ -180,7 +179,13 @@ export default function Deck({
   const playLit = deckPlaying;
   const playArmed = deckTriggered && !deckPlaying;
   const playStopping = !deckTriggered && deckPlaying;
-  const playCls = playArmed ? ' StateToggle--armed' : playStopping ? ' StateToggle--stopping' : '';
+  const playCls = playLit
+    ? ' Deck-play--lit'
+    : playArmed
+      ? ' Deck-play--armed'
+      : playStopping
+        ? ' Deck-play--stopping'
+        : '';
 
   return (
     <div className="Deck" ref={deckRootRef}>
@@ -229,16 +234,15 @@ export default function Deck({
       </div>
 
       <div className="Deck-transport">
-        <Button
-          size="xs"
-          variant="subtle"
-          className={`StateToggle${playCls}`}
+        <button
+          type="button"
+          className={`Deck-play${playCls}`}
           aria-pressed={playLit || playArmed || playStopping}
-          leftSection={<Play size={14} />}
           onClick={onTogglePlay}
         >
+          <Play size={14} />
           Play
-        </Button>
+        </button>
 
         <div className="Deck-scene-groups">
           {sceneGroups.map((group) => {
