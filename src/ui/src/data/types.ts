@@ -26,6 +26,7 @@ export interface Region {
   disabled?: boolean;
   start: number;
   length: number;
+  tail?: number; // beats past the loop point (start + length); absent = 0
 }
 
 export type Curve = 'linear' | 'exp' | 'log' | 'invert';
