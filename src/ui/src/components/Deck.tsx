@@ -15,6 +15,10 @@ function mixHex(a: string, b: string, t: number): string {
   return `#${[0, 2, 4].map((o) => mix(o).toString(16).padStart(2, '0')).join('')}`;
 }
 
+// Internal config: pulse length in beats (one bar).
+// Tempo-synced via the transport beat.
+const PULSE_BAR_BEATS = 4;
+
 interface DeckProps {
   id: string;
   drycell: Drycell;
@@ -80,7 +84,7 @@ export default function Deck({
     const loop = () => {
       if (el) {
         const beat = getTransportBeat();
-        const phase = (beat % 4) / 4; // one bar
+        const phase = (beat % PULSE_BAR_BEATS) / PULSE_BAR_BEATS;
         const level = 0.5 - 0.5 * Math.cos(phase * 2 * Math.PI);
         el.style.setProperty('--pulse-level', level.toFixed(3));
       }

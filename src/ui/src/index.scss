@@ -375,24 +375,34 @@ audio {
   color: var(--surface);
 }
 
-// default before the rAF first fires
+// Default pulse level, before the rAF first fires.
 .Deck {
   --pulse-level: 0.5;
 }
 
-// pending trigger states: armed pulses grey↔black, stopping pulses off↔grey.
-// Driven by --pulse-level (0..1) computed from the transport beat, so every
-// button shares one phase.
-.Deck-scene-tag--armed,
-.StateToggle--armed {
+// Pending trigger states, driven by --pulse-level (0..1) from the transport
+// beat, so every button shares one phase.
+// Armed (incoming) pulses off↔grey; stopping (outgoing) pulses grey↔black.
+.Deck-scene-tag--armed {
+  background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
+  color: var(--ink);
+}
+
+.Deck-scene-tag--stopping {
   background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
   color: var(--bg);
 }
 
-.Deck-scene-tag--stopping,
-.StateToggle--stopping {
+// The Play button's pending states must beat the `[aria-pressed]` rule,
+// so these repeat the pulse with the extra attribute for specificity.
+.mantine-Button-root.StateToggle.StateToggle--armed[aria-pressed] {
   background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
   color: var(--ink);
+}
+
+.mantine-Button-root.StateToggle.StateToggle--stopping[aria-pressed] {
+  background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
+  color: var(--bg);
 }
 
 // on/off state colouring: dormancy uses surface (the hover fill), on = accent
