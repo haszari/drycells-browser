@@ -186,11 +186,12 @@ export class DeckAudio {
           // already stopped
         }
       } else if (when < c.start + loop.bodySec) {
-        // mid-body: fade the copy out (the source itself runs to its scheduled end, silent)
+        // mid-body: fade out starting at the boundary (lookahead-safe)
+        const fadeStart = Math.max(when, now);
         try {
-          c.gain.gain.cancelScheduledValues(now);
-          c.gain.gain.setValueAtTime(c.gain.gain.value, now);
-          c.gain.gain.linearRampToValueAtTime(0, now + fadeSec);
+          c.gain.gain.cancelScheduledValues(fadeStart);
+          c.gain.gain.setValueAtTime(REGION_GAIN, fadeStart);
+          c.gain.gain.linearRampToValueAtTime(0, fadeStart + fadeSec);
         } catch {
           // already stopped
         }

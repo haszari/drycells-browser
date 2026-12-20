@@ -25,7 +25,8 @@ interface DeckRuntime {
   knob: Record<string, number>;
   deckTriggered: boolean;
   deckPlaying: boolean;
-  pendingBoundary: number | null; // phrase boundary beat where the pending transition lands
+  pendingBoundary: number | null; // phrase boundary beat for the pending transition
+  flipAt: number | null; // boundary beat to flip state at (after audio is scheduled)
 }
 
 const decks = new Map<string, DeckRuntime>();
@@ -89,18 +90,25 @@ function applyPerform(deck: DeckRuntime): void {
   }
 }
 
-// Start/stop regions to match the target set (a diff — shared regions keep looping).
-function reconcile(deck: DeckRuntime, when: number): void {
+// Schedule the audio for a transition at an exact boundary time (lookahead).
+// Reads the requested state (deckTriggered + selectedScenes), not the current.
+function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
   if (!deck.drycell) return;
-  const target = deck.deckPlaying ? scenesToPlay(deck.drycell, deck.playingScenes) : [];
+  const target = deck.deckTriggered ? scenesToPlay(deck.drycell, deck.selectedScenes) : [];
   const targetIds = new Set(target.map((r) => r.id));
   const active = new Set(deck.audio.activeRegionIds());
   for (const r of target) {
-    if (!active.has(r.id)) deck.audio.startLoop(r, when);
+    if (!active.has(r.id)) deck.audio.startLoop(r, boundaryTime);
   }
   for (const id of active) {
-    if (!targetIds.has(id)) deck.audio.stopLoop(id, when);
+    if (!targetIds.has(id)) deck.audio.stopLoop(id, boundaryTime);
   }
+}
+
+// Flip the observable state at the boundary (the audio was already scheduled ahead).
+function flipTransitionState(deck: DeckRuntime): void {
+  deck.deckPlaying = deck.deckTriggered;
+  deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
 }
 
 // Stop a deck immediately (no quantization) — for edit-mode solo taking over.
@@ -111,6 +119,7 @@ function stopDeckImmediate(deck: DeckRuntime): void {
   deck.deckPlaying = false;
   deck.playingScenes = {};
   deck.pendingBoundary = null;
+  deck.flipAt = null;
   transportRunning = false;
 }
 
@@ -153,7 +162,8 @@ function triggerDeck(deck: DeckRuntime): void {
     deck.deckPlaying = true;
     deck.playingScenes = { ...deck.selectedScenes };
     deck.pendingBoundary = null;
-    reconcile(deck, when);
+    deck.flipAt = null;
+    scheduleTransition(deck, when);
     // schedule the first copies now instead of waiting for the next tick
     for (const d of decks.values()) d.audio.tick(ctx.currentTime, HORIZON_SEC);
     startScheduler(onTick);
@@ -186,28 +196,25 @@ function moveKnob(deck: DeckRuntime, knobId: string, value: number): void {
   applyPerform(deck);
 }
 
-function applyTransitions(deck: DeckRuntime, when: number): void {
-  const deckChanged = deck.deckTriggered !== deck.deckPlaying;
-  const sceneChanged = deck.drycell
-    ? sceneGroups(deck.drycell).some((g) => deck.selectedScenes[g.id] !== deck.playingScenes[g.id])
-    : false;
-  if (!deckChanged && !sceneChanged) return;
-
-  deck.deckPlaying = deck.deckTriggered;
-  deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
-  reconcile(deck, when);
-}
-
 function onTick(): void {
   const now = getCtx().currentTime;
 
   if (transportRunning) {
     const beat = nowBeat(clock, now);
     for (const deck of decks.values()) {
-      if (deck.pendingBoundary !== null && beat >= deck.pendingBoundary) {
+      // schedule the audio transition ahead of the boundary (lookahead)
+      if (deck.pendingBoundary !== null) {
         const boundaryTime = beatToTime(clock, deck.pendingBoundary);
-        deck.pendingBoundary = null;
-        applyTransitions(deck, boundaryTime);
+        if (boundaryTime <= now + HORIZON_SEC) {
+          scheduleTransition(deck, boundaryTime);
+          deck.flipAt = deck.pendingBoundary;
+          deck.pendingBoundary = null;
+        }
+      }
+      // flip the observable state once the boundary has passed
+      if (deck.flipAt !== null && beat >= deck.flipAt) {
+        flipTransitionState(deck);
+        deck.flipAt = null;
       }
     }
   }
@@ -276,6 +283,7 @@ export function createDeckController(config: {
       deckTriggered: false,
       deckPlaying: false,
       pendingBoundary: null,
+      flipAt: null,
     };
     decks.set(config.deckId, deck);
   }
