@@ -15,6 +15,13 @@
 - Edit mode: click stars next to bpm/key to rate (0–5); style tag field on the play row (right-aligned) with suggestions, pills and remove X.
 - Pencil icon next to the title enters edit mode (lit while editing).
 
+## Two decks
+
+- `/decks` shows two decks side by side. Each has a drycell picker (disabled while the deck is playing — stop the deck to load), the standard deck (waveform, Play, scene pills, perform knobs), a source-tempo control (the audio's bpm, default sidecar) and a level fader.
+- A global tempo control (50–200 bpm) sits above the decks. Both decks time-stretch to it (`playbackRate = global / source`), so they stay in sync on one beat grid.
+- Decks share one clock: the first to play anchors beat 0, the second joins at the next phrase boundary; the transport stops when the last deck stops.
+- Tempo changes (global or source) land on the next phrase boundary, like scene changes.
+
 ## Edit page
 
 - Regions table: id, type, category, start, length, tail, scene, label.

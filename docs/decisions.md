@@ -211,3 +211,10 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Lookahead scheduling (worker tick + horizon) with a captured `pendingBoundary` per trigger; boundaries apply when the beat reaches them, never recomputed per tick (a tick overshoots and skips them).
 - Trigger hierarchy: deck > scene > part; a subordinate trigger gates on the parent's `triggered` state. Derived state (deck and scene `visual`) is computed once in the engine and exposed pre-computed — the UI never re-derives from raw flags.
 - Time is injected (`now()`, `ctx`) so scheduling is deterministic and testable under a virtual clock (`src/ui/test/`).
+
+## D34: Two-deck tempo model — global tempo + source tempo (always synced)
+- Global tempo = the transport clock tempo (50–200 bpm); the one speed control. Every deck time-stretches to it.
+- Per-deck source tempo = the audio's recorded bpm (default sidecar, editable); drives the stretch ratio (`playbackRate = global / source`). Buffer offsets use source; wall durations use global.
+- Decks are always synced to the clock. A free-running deck (own speed + sync toggle) would need per-deck grids and a sync state — deliberately avoided.
+- Tempo changes (global or source) are quantized like triggers: pending until the next phrase boundary, where the clock re-anchors (beat preserved) and decks re-schedule (`retempo`).
+- Link-compatible: the transport clock is the seam; under Ableton Link it is driven externally and the global tempo control reflects Link's tempo. Fully dynamic (ramped/continuous) tempo is deferred — it needs more complex audio processing.
