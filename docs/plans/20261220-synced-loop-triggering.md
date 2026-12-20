@@ -23,38 +23,37 @@ Deck controller (smart): owns the drycell, derived scopes, phrase and the trigge
 
 ```
 src/ui/src/audio/
-  transport.ts          shared beat clock (dumb)
-  scheduler.ts          worker lookahead tick (dumb)
-  audio-engine.ts       AudioContext, buffer cache, per-deck handles, fx chains (dumb)
-  loop-scheduler.ts     overlapping body+tail copies + fade envelope (dumb)
-  deck-controller.ts    drycell + scopes + phrase + trigger state (zustand vanilla store)
-  deck-actions.ts       DeckAction union
-  deck-state.ts         snapshot types
+  transport.ts        shared beat clock (dumb)
+  scheduler.ts        worker lookahead tick (dumb)
+  audioEngine.ts      AudioContext, buffer cache, per-deck DeckAudio, fx chains (dumb)
+  loopScheduler.ts    overlapping body+tail copies + fade envelope (dumb)
+  deckController.ts   drycell + scopes + phrase + trigger state (zustand vanilla store)
+  deckActions.ts      DeckAction union
+  deckState.ts        snapshot types
 ```
 
-Existing `engine.ts` helpers split: fx chain (`buildUnitChain`, `applyDrycell`, `mapKnob`) into `audio-engine.ts`; scene helpers (`sceneScopes`, `sceneSelection`, `scenesToPlay`) into `deck-controller.ts`.
+Existing `engine.ts` helpers split: fx chain (`buildUnitChain`, `applyDrycell`, `mapKnob`) into `audioEngine.ts`; scene helpers (`sceneScopes`, `sceneSelection`, `scenesToPlay`) into `deckController.ts`. Module filenames are camelCase, matching the repo (`drycellStore.ts`, `categoryConfig.ts`).
 
 ## Commands
 
-Two surfaces, one hierarchy.
+Two surfaces, one hierarchy. Actions are verb-first (`loadDeckDrycell`, `triggerDeck`, `moveDeckMacroKnob`), each scoped by `deckId` as its first param.
 
 Deck actions (UI → deck controller, drycell-aware, deckId-scoped, dispatched as data):
 
 ```typescript
 type DeckAction =
-  | { type: 'applyDeckDrycell';   deckId: string; d: Drycell }
+  | { type: 'loadDeckDrycell';    deckId: string; d: Drycell }   // loads audio + metadata, recomputes scopes + phrase
   | { type: 'triggerDeck';        deckId: string }
   | { type: 'untriggerDeck';      deckId: string }
-  | { type: 'triggerDeckScene';   deckId: string; scopeKey: string; scene: string }
-  | { type: 'untriggerDeckScene'; deckId: string; scopeKey: string }
+  | { type: 'triggerDeckScene';   deckId: string; scopeId: string; scene: string }
   | { type: 'moveDeckMacroKnob';  deckId: string; knobId: string; value: number }
   | { type: 'disposeDeck';        deckId: string }
 ```
 
-Engine ops (deck controller → audio engine, per-deck handle, no deckId):
+Engine ops (deck controller → audio engine, per-deck object, no deckId):
 
 ```typescript
-interface DeckHandle {
+interface DeckAudio {
   load(url: string): Promise<void>
   scheduleLoop(region: Region, when: number): void   // overlapping body+tail copies from `when`
   stopLoop(region: Region, when: number): void       // last copy plays its tail, then stops
@@ -84,7 +83,7 @@ Snapshot, read via selector subscriptions:
       playing: boolean,
       scopes: [
         {
-          key: string,
+          id: string,
           scenes: [
             {
               scene: string,
@@ -99,11 +98,11 @@ Snapshot, read via selector subscriptions:
 }
 ```
 
-## deckId, scopeKey, multi-deck
+## deckId, scopeId, multi-deck
 
-- `deckId` is an opaque string — the drycell slug, supplied by the UI, used only to route deck actions and key engine handles. The engine never reads drycell fields; it treats `deckId` as a map key. The deck controller is the only drycell-aware layer.
-- `scopeKey` is the derived scope identifier `sceneScopes()` already emits: the sorted category names joined by `|` (e.g. `bass|chords`). Stable per drycell, never authored; the UI uses it to say which scope a scene action targets.
-- Engine PoV (multi-deck): one `AudioContext`, one `Transport`, one `Scheduler`; N deck handles on the shared clock. Transport runs while any deck is sounding. The engine has no notion of a "drycell".
+- `deckId` is an opaque string — the drycell slug, supplied by the UI, used only to route deck actions and key the engine's per-deck audio. The engine never reads drycell fields; it treats `deckId` as a map key. The deck controller is the only drycell-aware layer.
+- `scopeId` is the derived scope identifier `sceneScopes()` already emits (sorted category names joined by `|`, e.g. `bass|chords`). Stable per drycell, never authored; the UI uses it only to say which scope a scene action targets, never to render.
+- Engine PoV (multi-deck): one `AudioContext`, one `Transport`, one `Scheduler`; N `DeckAudio` objects on the shared clock. Transport runs while any deck is sounding. The engine has no notion of a "drycell".
 - UI PoV (multi-deck): one deck widget per drycell, each with its own Play + scene pills and its own deck controller. All share tempo and phrase grid; decks play/pause independently. Future: global phrase = max longest-loop across active decks (kytaime `getPhraseLoop`); this iteration is single-deck, phrase from its own drycell.
 
 ## Schema / YAML
@@ -119,11 +118,11 @@ One commit each.
 2. Phrase config: built-in `drycells.config.yml`, `categoryConfig.ts`, `GET /api/config`, `CategoryConfig` mirror; `phraseBeats(d, limits)` pure helper (headless-tested).
 3. `transport.ts`: beat↔seconds and `nextPhraseBoundary()` from `ctx.currentTime`; pure parts headless-tested.
 4. `scheduler.ts`: worker `setInterval` 200 ms tick, schedule to `now + 300 ms`; hardcoded + env override.
-5. `audio-engine.ts` + `loop-scheduler.ts`: overlapping body+tail copies, 5 ms body fade-in, tail-end fade, per-deck handles. Reuse existing fx-chain code.
-6. `deck-controller.ts` + `deck-actions.ts` + `deck-state.ts`: zustand vanilla store, `triggered`/`playing`, `dispatch`, diff transitions at phrase boundaries.
+5. `audioEngine.ts` + `loopScheduler.ts`: overlapping body+tail copies, 5 ms body fade-in, tail-end fade, per-deck `DeckAudio`. Reuse existing fx-chain code.
+6. `deckController.ts` + `deckActions.ts` + `deckState.ts`: zustand vanilla store, `triggered`/`playing`, `dispatch`, diff transitions at phrase boundaries.
 7. Rewire `Deck.tsx`/`DrycellPage.tsx`: dispatch actions, read via `useStore` selectors, render idle/armed/lit/stopping; knob keeps `moveDeckMacroKnob` with component-local drag value; solo audition via the copy scheduler (immediate, non-quantized).
 8. Verify: `npx tsc --noEmit` in `src/api` and `src/ui`; `npm run build` in `src/ui`; headless checks (`canonicalize` tail, `phraseBeats`, transport math); manual browser validation of audio quality, click-free loops/tails, and feel.
 
 ## Deferred
 
-Instrument/part on-off, pickup notes and custom start/stop beats, stop-pos (cymbal-on-1), one-shot hits, playheads, Ableton Link, multi-deck, per-region tail fade envelope, immediate "stop now".
+Instrument/part on-off, pickup notes and custom start/stop beats, stop-pos (cymbal-on-1), one-shot hits, playheads, Ableton Link, multi-deck, per-region tail fade envelope, immediate "stop now", and scope mute (`untriggerDeckScene` — clearing a scope's scene, the first step of part/layer triggering).
