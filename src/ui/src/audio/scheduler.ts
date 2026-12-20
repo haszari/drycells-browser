@@ -1,0 +1,28 @@
+// Lookahead scheduler heartbeat. Worker setInterval posts a tick; the callback
+// schedules future audio on the main thread (AudioContext lives on the main thread).
+
+const TICK_MS = Number(import.meta.env.VITE_SCHED_TICK_MS ?? 200);
+const LOOKAHEAD_MS = Number(import.meta.env.VITE_SCHED_LOOKAHEAD_MS ?? 100);
+
+export const LOOKAHEAD_SEC = LOOKAHEAD_MS / 1000;
+
+let worker: Worker | null = null;
+let callback: (() => void) | null = null;
+
+export function startScheduler(cb: () => void): void {
+  if (worker) return;
+  callback = cb;
+  worker = new Worker(new URL('./scheduler.worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = (e: MessageEvent) => {
+    if (e.data === 'tick') callback?.();
+  };
+  worker.postMessage({ type: 'start', interval: TICK_MS });
+}
+
+export function stopScheduler(): void {
+  if (!worker) return;
+  worker.postMessage({ type: 'stop' });
+  worker.terminate();
+  worker = null;
+  callback = null;
+}
