@@ -102,6 +102,16 @@ function reconcile(deck: DeckRuntime, when: number): void {
   }
 }
 
+// Stop a deck immediately (no quantization) — for edit-mode solo taking over.
+// Distinct from untriggerDeck, which stops at the next phrase boundary.
+function stopDeckImmediate(deck: DeckRuntime): void {
+  deck.audio.stopAll();
+  deck.deckTriggered = false;
+  deck.deckPlaying = false;
+  deck.playingScenes = {};
+  transportRunning = false;
+}
+
 function loadDeck(deck: DeckRuntime, d: Drycell): void {
   const isNew = deck.drycell === null;
   deck.drycell = d;
@@ -228,7 +238,7 @@ export interface DeckController {
   dispose: () => void;
   audio: DeckAudio;
   soloStart: (region: Region) => void;
-  soloStop: (regionId: string) => void;
+  soloStop: () => void;
 }
 
 export function createDeckController(config: {
@@ -268,12 +278,7 @@ export function createDeckController(config: {
     },
     audio: deck.audio,
     soloStart(region: Region) {
-      // take over: stop the deck and any previous solo immediately
-      deck.audio.stopAllLoops();
-      deck.deckTriggered = false;
-      deck.deckPlaying = false;
-      deck.playingScenes = {};
-      transportRunning = false;
+      stopDeckImmediate(deck);
       const when = getCtx().currentTime + 0.05;
       if (region.type === 'oneshot') {
         deck.audio.playOnce(region, when);
@@ -285,8 +290,9 @@ export function createDeckController(config: {
       }
       updateStore();
     },
-    soloStop(regionId: string) {
-      deck.audio.stopLoopImmediate(regionId);
+    soloStop() {
+      stopDeckImmediate(deck);
+      updateStore();
     },
   };
 }

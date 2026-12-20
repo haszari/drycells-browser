@@ -99,11 +99,10 @@ export default function DrycellPage() {
   function playRegion(r: Region) {
     if (!controller) return;
     if (soloing === r.id) {
-      controller.soloStop(r.id);
+      controller.soloStop();
       setSoloing(null);
       return;
     }
-    if (soloing) controller.soloStop(soloing);
     controller.soloStart(r);
     setSoloing(r.id);
   }

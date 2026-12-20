@@ -48,6 +48,7 @@ export class DeckAudio {
   private bpm = 120;
   private firstBeatSec = 0;
   private loops = new Map<string, ActiveLoop>(); // regionId → active loop
+  private oneShots: AudioBufferSourceNode[] = [];
 
   constructor() {
     this.ctx = getCtx();
@@ -185,9 +186,18 @@ export class DeckAudio {
     this.loops.delete(regionId);
   }
 
-  // Stop every active loop immediately.
-  stopAllLoops(): void {
+  // Stop every active loop and one-shot immediately.
+  stopAll(): void {
     for (const id of this.activeRegionIds()) this.stopLoopImmediate(id);
+    const now = this.ctx.currentTime;
+    for (const src of this.oneShots) {
+      try {
+        src.stop(now);
+      } catch {
+        // already stopped
+      }
+    }
+    this.oneShots = [];
   }
 
   // Play a region once (solo audition of a one-shot), through its fx chain.
@@ -208,6 +218,7 @@ export class DeckAudio {
     src.connect(gain);
     gain.connect(chain.input);
     src.start(when, startSec);
+    this.oneShots.push(src);
     src.stop(when + dur + STOP_FADE_SEC);
   }
 
