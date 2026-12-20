@@ -353,6 +353,27 @@ audio {
   color: var(--bg);
 }
 
+// pending trigger states: armed pulses toward "on", stopping pulses toward "off"
+@keyframes DeckPulseAccent {
+  0%, 100% { background: var(--surface); color: var(--ink); }
+  50% { background: var(--accent); color: var(--bg); }
+}
+
+@keyframes DeckPulseDim {
+  0%, 100% { background: var(--accent); color: var(--bg); }
+  50% { background: var(--surface); color: var(--ink); }
+}
+
+.Deck-scene-tag--armed,
+.StateToggle--armed {
+  animation: DeckPulseAccent 0.8s ease-in-out infinite;
+}
+
+.Deck-scene-tag--stopping,
+.StateToggle--stopping {
+  animation: DeckPulseDim 0.8s ease-in-out infinite;
+}
+
 // on/off state colouring: dormancy uses surface (the hover fill), on = accent
 .mantine-Button-root.StateToggle,
 .mantine-Button-root.StateToggle[data-variant] {

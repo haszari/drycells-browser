@@ -1,0 +1,265 @@
+// Smart deck controller: owns the drycell, scene groups, phrase and the
+// triggered/playing state machine. Drives the dumb DeckAudio and publishes the
+// observable engine store. Framework-agnostic.
+
+import { createStore } from 'zustand/vanilla';
+import { DeckAudio } from './audioEngine';
+import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob } from './engine';
+import { nowBeat, beatToTime, nextBoundary, type Transport } from './transport';
+import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
+import { audioUrl } from '../data/client';
+import type { DeckAction } from './deckActions';
+import type { DeckState, EngineState, SceneGroupState } from './deckState';
+import type { Drycell, PerformParam } from '../data/types';
+
+interface DeckRuntime {
+  id: string;
+  audio: DeckAudio;
+  drycell: Drycell | null;
+  tempo: number;
+  loaded: boolean;
+  selectedScenes: Record<string, string>; // requested scene per scene group
+  playingScenes: Record<string, string>; // sounding scene per scene group
+  phrase: number;
+  perform: PerformParam[];
+  knob: Record<string, number>;
+  deckTriggered: boolean;
+  deckPlaying: boolean;
+}
+
+const decks = new Map<string, DeckRuntime>();
+
+let clock: Transport = { tempo: 120, anchorTime: 0, beat0: 0 };
+let transportRunning = false;
+let phraseLimits: { min: number; max: number } = { min: 4, max: 64 };
+
+export const engineStore = createStore<EngineState>()(() => ({
+  transport: { beat: 0, phrase: phraseLimits.min, running: false },
+  decks: {},
+}));
+
+function globalPhrase(): number {
+  const active = [...decks.values()].filter((d) => d.deckTriggered || d.deckPlaying);
+  if (active.length === 0) return phraseLimits.min;
+  return Math.max(...active.map((d) => d.phrase));
+}
+
+function buildDeckState(deck: DeckRuntime): DeckState {
+  const groups: SceneGroupState[] = deck.drycell
+    ? sceneGroups(deck.drycell).map((g) => ({
+        id: g.id,
+        categories: g.categories,
+        scenes: g.scenes.map((scene) => ({
+          scene,
+          triggered: deck.selectedScenes[g.id] === scene,
+          playing: deck.playingScenes[g.id] === scene,
+        })),
+      }))
+    : [];
+  return {
+    id: deck.id,
+    loaded: deck.loaded,
+    triggered: deck.deckTriggered,
+    playing: deck.deckPlaying,
+    sceneGroups: groups,
+  };
+}
+
+function updateStore(): void {
+  const beat = transportRunning ? nowBeat(clock, getCtx().currentTime) : 0;
+  const deckStates: Record<string, DeckState> = {};
+  for (const deck of decks.values()) deckStates[deck.id] = buildDeckState(deck);
+  engineStore.setState({
+    transport: { beat, phrase: globalPhrase(), running: transportRunning },
+    decks: deckStates,
+  });
+}
+
+function applyPerform(deck: DeckRuntime): void {
+  for (const p of deck.perform) {
+    const v = deck.knob[p.id] ?? p.default ?? 0.5;
+    for (const m of p.map) {
+      const parts = m.target.split('.');
+      const target = parts[0];
+      const kind = parts[1];
+      const param = parts.slice(2).join('.');
+      deck.audio.setFxParamByTarget(target, kind, param, mapKnob(v, m.segment, m.range, m.curve));
+    }
+  }
+}
+
+// Start/stop regions to match the target set (a diff — shared regions keep looping).
+function reconcile(deck: DeckRuntime, when: number): void {
+  if (!deck.drycell) return;
+  const target = deck.deckPlaying ? scenesToPlay(deck.drycell, deck.playingScenes) : [];
+  const targetIds = new Set(target.map((r) => r.id));
+  const active = new Set(deck.audio.activeRegionIds());
+  for (const r of target) {
+    if (!active.has(r.id)) deck.audio.startLoop(r, when);
+  }
+  for (const id of active) {
+    if (!targetIds.has(id)) deck.audio.stopLoop(id);
+  }
+}
+
+function loadDeck(deck: DeckRuntime, d: Drycell): void {
+  const isNew = deck.drycell === null;
+  deck.drycell = d;
+  deck.tempo = d.drycell.bpm ?? 120;
+  deck.phrase = phraseBeats(d, phraseLimits);
+  deck.perform = d.perform ?? [];
+  if (isNew) {
+    deck.knob = Object.fromEntries(deck.perform.map((p) => [p.id, p.default ?? 0.5]));
+  }
+  // preserve the performer's scene picks across metadata re-applies; reconcile
+  // any that became stale (removed scene) back to the first scene
+  deck.selectedScenes = sceneSelection(d, deck.selectedScenes);
+  deck.audio.setTiming(deck.tempo, d.drycell.firstBeatSec ?? 0);
+  deck.audio.applyFx(d.effects ?? []);
+  applyPerform(deck);
+  if (!deck.loaded) {
+    void deck.audio
+      .load(audioUrl(deck.id))
+      .then(() => {
+        deck.loaded = true;
+        updateStore();
+      })
+      .catch((e) => console.error(e));
+  }
+  updateStore();
+}
+
+function triggerDeck(deck: DeckRuntime): void {
+  deck.deckTriggered = true;
+  if (!transportRunning) {
+    // cold start: anchor beat 0 now (small lookahead) and start immediately
+    const ctx = getCtx();
+    void ctx.resume();
+    const when = ctx.currentTime + 0.05;
+    clock = { tempo: deck.tempo, anchorTime: when, beat0: 0 };
+    transportRunning = true;
+    deck.deckPlaying = true;
+    deck.playingScenes = { ...deck.selectedScenes };
+    reconcile(deck, when);
+    startScheduler(onTick);
+  }
+  updateStore();
+}
+
+function untriggerDeck(deck: DeckRuntime): void {
+  deck.deckTriggered = false;
+  updateStore();
+}
+
+function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): void {
+  deck.selectedScenes[sceneGroupId] = scene;
+  updateStore();
+}
+
+function moveKnob(deck: DeckRuntime, knobId: string, value: number): void {
+  deck.knob[knobId] = value;
+  applyPerform(deck);
+}
+
+function applyTransitions(deck: DeckRuntime, when: number): void {
+  const deckChanged = deck.deckTriggered !== deck.deckPlaying;
+  const sceneChanged = deck.drycell
+    ? sceneGroups(deck.drycell).some((g) => deck.selectedScenes[g.id] !== deck.playingScenes[g.id])
+    : false;
+  if (!deckChanged && !sceneChanged) return;
+
+  deck.deckPlaying = deck.deckTriggered;
+  deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
+  reconcile(deck, when);
+}
+
+function onTick(): void {
+  const now = getCtx().currentTime;
+  if (!transportRunning) return;
+
+  const beat = nowBeat(clock, now);
+  const phrase = globalPhrase();
+  const boundary = nextBoundary(beat, phrase);
+  const boundaryTime = beatToTime(clock, boundary);
+
+  if (now >= boundaryTime) {
+    for (const deck of decks.values()) applyTransitions(deck, boundaryTime);
+  }
+
+  for (const deck of decks.values()) deck.audio.tick(now, HORIZON_SEC);
+
+  const anyPlaying = [...decks.values()].some((d) => d.deckPlaying);
+  if (!anyPlaying) {
+    transportRunning = false;
+    stopScheduler();
+  }
+
+  updateStore();
+}
+
+function dispatchAction(action: DeckAction): void {
+  const deck = decks.get(action.deckId);
+  if (!deck) return;
+  switch (action.type) {
+    case 'loadDeckDrycell':
+      loadDeck(deck, action.d);
+      break;
+    case 'triggerDeck':
+      triggerDeck(deck);
+      break;
+    case 'untriggerDeck':
+      untriggerDeck(deck);
+      break;
+    case 'triggerDeckScene':
+      selectScene(deck, action.sceneGroupId, action.scene);
+      break;
+    case 'moveDeckMacroKnob':
+      moveKnob(deck, action.knobId, action.value);
+      break;
+  }
+}
+
+export interface DeckController {
+  dispatch: (action: DeckAction) => void;
+  dispose: () => void;
+  audio: DeckAudio;
+}
+
+export function createDeckController(config: {
+  deckId: string;
+  phraseConfig: { min: number; max: number };
+}): DeckController {
+  phraseLimits = config.phraseConfig;
+  let deck = decks.get(config.deckId);
+  if (!deck) {
+    deck = {
+      id: config.deckId,
+      audio: new DeckAudio(),
+      drycell: null,
+      tempo: 120,
+      loaded: false,
+      selectedScenes: {},
+      playingScenes: {},
+      phrase: config.phraseConfig.min,
+      perform: [],
+      knob: {},
+      deckTriggered: false,
+      deckPlaying: false,
+    };
+    decks.set(config.deckId, deck);
+  }
+  return {
+    dispatch: dispatchAction,
+    dispose() {
+      deck?.audio.dispose();
+      decks.delete(config.deckId);
+      const anyPlaying = [...decks.values()].some((d) => d.deckPlaying);
+      if (!anyPlaying && transportRunning) {
+        transportRunning = false;
+        stopScheduler();
+      }
+      updateStore();
+    },
+    audio: deck.audio,
+  };
+}

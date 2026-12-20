@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MutableRefObject, ReactNode } from 'react';
-import { Button, Group } from '@mantine/core';
+import type { ReactNode } from 'react';
+import { Button } from '@mantine/core';
 import { Play, Volume2 } from 'lucide-react';
-import { DrycellDeck, sceneScopes, sceneSelection } from '../audio/engine';
-import { audioUrl } from '../data/client';
+import { useStore } from 'zustand';
+import { engineStore, type DeckController } from '../audio/deckController';
 import type { CategoryConfig, Drycell, Region } from '../data/types';
 import { categoryColor } from '../data/categories';
 import Knob from './Knob';
@@ -12,24 +12,22 @@ interface DeckProps {
   id: string;
   drycell: Drycell;
   categoryConfig: CategoryConfig;
-  deckRef: MutableRefObject<DrycellDeck | null>;
-  playing: 'all' | string | null;
+  controller: DeckController;
   soloEnabled: boolean;
-  selectedScenes: Record<string, string>;
+  soloing: string | null;
   transportEnd?: ReactNode;
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
-  onSceneChange: (scopeKey: string, scene: string) => void;
+  onSceneChange: (sceneGroupId: string, scene: string) => void;
 }
 
 export default function Deck({
   id,
   drycell,
   categoryConfig,
-  deckRef,
-  playing,
+  controller,
   soloEnabled,
-  selectedScenes,
+  soloing,
   transportEnd,
   onPlayRegion,
   onTogglePlay,
@@ -37,12 +35,17 @@ export default function Deck({
 }: DeckProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const knobRef = useRef<Record<string, number>>({});
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [knob, setKnob] = useState<Record<string, number>>(() => {
     const init = Object.fromEntries(drycell.perform.map((p) => [p.id, p.default ?? 0.5]));
     knobRef.current = init;
     return init;
   });
+
+  const deckState = useStore(engineStore, (s) => s.decks[id]);
+  const loaded = deckState?.loaded ?? false;
+  const deckTriggered = deckState?.triggered ?? false;
+  const deckPlaying = deckState?.playing ?? false;
+  const sceneGroups = deckState?.sceneGroups ?? [];
 
   const bpm = drycell.drycell.bpm ?? 120;
   const firstBeatSec = drycell.drycell.firstBeatSec ?? 0;
@@ -51,65 +54,20 @@ export default function Deck({
     return firstBeatSec + b * (60 / bpm);
   }
 
-  // Rebuild fx (topology-aware) + apply perform defaults. Never stops playback.
-  function applyAndSync(deck: DrycellDeck, d: Drycell) {
-    deck.applyDrycell(d);
-    const base = { ...knobRef.current };
-    for (const p of d.perform) {
-      if (base[p.id] == null) base[p.id] = p.default ?? 0.5;
-    }
-    knobRef.current = base;
-    deck.setPerform(d.perform, base);
-  }
-
-  // load audio once per drycell
+  // draw once the audio is decoded; redraw on resize and on drycell edits
   useEffect(() => {
-    let cancelled = false;
-    const deck = new DrycellDeck();
-    deckRef.current = deck;
-    setStatus('loading');
-    deck
-      .load(audioUrl(id))
-      .then(() => {
-        if (cancelled) return;
-        applyAndSync(deck, drycell);
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('error');
-      });
-    return () => {
-      cancelled = true;
-      deck.dispose();
-      deckRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  // draw once the canvas is actually mounted (status flips to ready); redraw on resize
-  useEffect(() => {
-    if (status !== 'ready') return;
+    if (!loaded) return;
     draw();
     const onResize = () => draw();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
-
-  // live-apply fx + redraw when metadata changes (edit mode) — no stop
-  useEffect(() => {
-    const deck = deckRef.current;
-    if (deck && status === 'ready') {
-      applyAndSync(deck, drycell);
-      draw();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drycell]);
+  }, [loaded, drycell]);
 
   function draw() {
     const canvas = canvasRef.current;
-    const deck = deckRef.current;
-    if (!canvas || !deck?.peaks) return;
+    const audio = controller.audio;
+    if (!canvas || !audio.peaks) return;
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -120,11 +78,11 @@ export default function Deck({
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
-    const peaks = deck.peaks;
+    const peaks = audio.peaks;
     const n = peaks.length;
     const mid = h / 2;
     const colW = w / n;
-    const dur = deck.duration;
+    const dur = audio.duration;
     const spb = 60 / bpm;
 
     const drawCols = (c0: number, c1: number, color: string) => {
@@ -171,20 +129,19 @@ export default function Deck({
     }
   }
 
-  const duration = deckRef.current?.duration ?? 0;
+  const duration = controller.audio.duration;
 
-  function onKnob(id: string, v: number) {
-    const next = { ...knobRef.current, [id]: v };
+  function onKnob(knobId: string, v: number) {
+    const next = { ...knobRef.current, [knobId]: v };
     knobRef.current = next;
     setKnob(next);
-    deckRef.current?.setPerform(drycell.perform, next);
+    controller.dispatch({ type: 'moveDeckMacroKnob', deckId: id, knobId, value: v });
   }
 
-  if (status === 'loading') return <p>Decoding…</p>;
-  if (status === 'error') return <p>Failed to decode audio.</p>;
-
-  const scopes = sceneScopes(drycell);
-  const selection = sceneSelection(drycell, selectedScenes);
+  const playLit = deckPlaying;
+  const playArmed = deckTriggered && !deckPlaying;
+  const playStopping = !deckTriggered && deckPlaying;
+  const playCls = playArmed ? ' StateToggle--armed' : playStopping ? ' StateToggle--stopping' : '';
 
   return (
     <div className="Deck">
@@ -194,7 +151,7 @@ export default function Deck({
           drycell.regions.map((r) => {
             const left = (secOfBeat(r.start) / duration) * 100;
             const width = ((r.length * (60 / bpm)) / duration) * 100;
-            const active = playing === r.id;
+            const active = soloing === r.id;
             const color = r.disabled
               ? 'var(--ink)'
               : r.category
@@ -215,7 +172,7 @@ export default function Deck({
               >
                 <span className="Deck-region-label" style={{ color }}>
                   {r.id}
-                  {playing === r.id && <Volume2 size={10} />}
+                  {soloing === r.id && <Volume2 size={10} />}
                 </span>
               </button>
             );
@@ -226,8 +183,8 @@ export default function Deck({
         <Button
           size="xs"
           variant="subtle"
-          className="StateToggle"
-          aria-pressed={!!playing}
+          className={`StateToggle${playCls}`}
+          aria-pressed={playLit || playArmed || playStopping}
           leftSection={<Play size={14} />}
           onClick={onTogglePlay}
         >
@@ -235,24 +192,32 @@ export default function Deck({
         </Button>
 
         <div className="Deck-scene-groups">
-          {scopes.map((scope) => {
-            const selected = selection[scope.key];
-            const label = scope.categories.filter((c) => c !== '~').join(', ');
+          {sceneGroups.map((group) => {
+            const label = group.categories.filter((c) => c !== '~').join(', ');
             return (
-              <div key={scope.key} className="Deck-scene-group">
-                {scopes.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
+              <div key={group.id} className="Deck-scene-group">
+                {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
                 <span className="Deck-scene-pill">
-                  {scope.scenes.map((s) => {
-                    const active = selected === s;
+                  {group.scenes.map((s) => {
+                    const lit = s.playing;
+                    const armed = s.triggered && !s.playing;
+                    const stopping = !s.triggered && s.playing;
+                    const cls = lit
+                      ? ' Deck-scene-tag--active'
+                      : armed
+                        ? ' Deck-scene-tag--armed'
+                        : stopping
+                          ? ' Deck-scene-tag--stopping'
+                          : '';
                     return (
                       <button
-                        key={s}
+                        key={s.scene}
                         type="button"
-                        className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
-                        aria-pressed={active}
-                        onClick={() => onSceneChange(scope.key, s)}
+                        className={`Deck-scene-tag${cls}`}
+                        aria-pressed={lit}
+                        onClick={() => onSceneChange(group.id, s.scene)}
                       >
-                        {s}
+                        {s.scene}
                       </button>
                     );
                   })}

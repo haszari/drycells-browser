@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
@@ -6,7 +6,8 @@ import { Pencil, Save, Star } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
-import { defaultSelection, type DrycellDeck } from '../audio/engine';
+import { getCtx } from '../audio/engine';
+import { createDeckController, engineStore, type DeckController } from '../audio/deckController';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
@@ -27,14 +28,13 @@ export default function DrycellPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
-  const [selectedScenes, setSelectedScenes] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [playing, setPlaying] = useState<'all' | string | null>(null);
-  const deckRef = useRef<DrycellDeck | null>(null);
+  const [soloing, setSoloing] = useState<string | null>(null);
+  const [controller, setController] = useState<DeckController | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['drycell', id],
@@ -50,6 +50,28 @@ export default function DrycellPage() {
       : 'Drycells'
   );
 
+  // create the deck controller once per drycell id / config
+  useEffect(() => {
+    if (!categoryConfig) return;
+    const c = createDeckController({ deckId: id, phraseConfig: categoryConfig.phrase });
+    setController(c);
+    return () => {
+      c.dispose();
+      setController(null);
+    };
+  }, [id, categoryConfig]);
+
+  // load (or refresh) the drycell into the deck — audio loads once, metadata applies live
+  useEffect(() => {
+    if (!controller || !data) return;
+    controller.dispatch({
+      type: 'loadDeckDrycell',
+      deckId: id,
+      d: editMode ? { ...data, regions, effects } : data,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, controller, data, editMode, regions, effects]);
+
   // seed edit state when entering edit mode (once), reset when leaving
   useEffect(() => {
     if (editMode && data && !initialized) {
@@ -64,13 +86,6 @@ export default function DrycellPage() {
     }
   }, [editMode, data, initialized]);
 
-  // default scene selection: first scene per scope; keep user's picks for existing scopes
-  useEffect(() => {
-    if (data) {
-      setSelectedScenes((prev) => ({ ...defaultSelection(data), ...prev }));
-    }
-  }, [data]);
-
   if (isLoading || configLoading) return <p>Loading…</p>;
   if (isError || configError || !data || !categoryConfig) return <p>Failed to load drycell.</p>;
 
@@ -83,36 +98,26 @@ export default function DrycellPage() {
   const liveDrycell = editMode ? { ...drycell, regions, effects } : drycell;
 
   function playRegion(r: Region) {
-    const deck = deckRef.current;
-    if (!deck) return;
-    if (playing === r.id) {
-      deck.stop();
-      setPlaying(null);
+    if (!controller) return;
+    if (soloing === r.id) {
+      controller.audio.stopLoop(r.id);
+      setSoloing(null);
       return;
     }
-    deck.playRegion(r, bpm, firstBeatSec);
-    setPlaying(r.id);
+    if (soloing) controller.audio.stopLoop(soloing);
+    const when = getCtx().currentTime + 0.05;
+    if (r.type === 'oneshot') controller.audio.playOnce(r, when);
+    else controller.audio.startLoop(r, when);
+    setSoloing(r.id);
   }
 
   function togglePlay() {
-    const deck = deckRef.current;
-    if (!deck) return;
-    if (playing) {
-      deck.stop();
-      setPlaying(null);
-    } else {
-      deck.playLoops(liveDrycell, selectedScenes, bpm, firstBeatSec);
-      setPlaying('all');
-    }
+    const playing = engineStore.getState().decks[id]?.playing ?? false;
+    controller?.dispatch({ type: playing ? 'untriggerDeck' : 'triggerDeck', deckId: id });
   }
 
-  function onSceneChange(scopeKey: string, scene: string) {
-    const next = { ...selectedScenes, [scopeKey]: scene };
-    setSelectedScenes(next);
-    const deck = deckRef.current;
-    if (deck && playing) {
-      deck.playLoops(liveDrycell, next, bpm, firstBeatSec);
-    }
+  function onSceneChange(sceneGroupId: string, scene: string) {
+    controller?.dispatch({ type: 'triggerDeckScene', deckId: id, sceneGroupId, scene });
   }
 
   function done() {
@@ -249,30 +254,31 @@ export default function DrycellPage() {
         )}
       </div>
 
-      <Deck
-        id={id}
-        drycell={liveDrycell}
-        categoryConfig={categoryConfig}
-        deckRef={deckRef}
-        playing={playing}
-        soloEnabled={editMode}
-        selectedScenes={selectedScenes}
-        transportEnd={
-          editMode ? (
-            <TagField
-              value={tags}
-              suggestions={categoryConfig.tags}
-              onChange={(next) => {
-                setTags(next);
-                setDirty(true);
-              }}
-            />
-          ) : undefined
-        }
-        onPlayRegion={playRegion}
-        onTogglePlay={togglePlay}
-        onSceneChange={onSceneChange}
-      />
+      {controller && (
+        <Deck
+          id={id}
+          drycell={liveDrycell}
+          categoryConfig={categoryConfig}
+          controller={controller}
+          soloEnabled={editMode}
+          soloing={soloing}
+          transportEnd={
+            editMode ? (
+              <TagField
+                value={tags}
+                suggestions={categoryConfig.tags}
+                onChange={(next) => {
+                  setTags(next);
+                  setDirty(true);
+                }}
+              />
+            ) : undefined
+          }
+          onPlayRegion={playRegion}
+          onTogglePlay={togglePlay}
+          onSceneChange={onSceneChange}
+        />
+      )}
 
       {editMode && (
         <>
@@ -287,7 +293,7 @@ export default function DrycellPage() {
             drafting={drafting}
             onAddRegion={addRegion}
             adding={adding}
-            playing={playing}
+            playing={soloing}
             onPlayRegion={playRegion}
           />
           <FxEditor

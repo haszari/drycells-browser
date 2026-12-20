@@ -4,7 +4,8 @@
 const TICK_MS = Number(import.meta.env.VITE_SCHED_TICK_MS ?? 200);
 const LOOKAHEAD_MS = Number(import.meta.env.VITE_SCHED_LOOKAHEAD_MS ?? 100);
 
-export const LOOKAHEAD_SEC = LOOKAHEAD_MS / 1000;
+// How far ahead of "now" the engine schedules: the tick interval plus a margin.
+export const HORIZON_SEC = (TICK_MS + LOOKAHEAD_MS) / 1000;
 
 let worker: Worker | null = null;
 let callback: (() => void) | null = null;
