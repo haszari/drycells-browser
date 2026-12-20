@@ -83,10 +83,10 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
             {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
           </span>
         )}
+        {meta && <RatingStars value={meta.rating} size={12} ariaLabel={`${meta.rating} stars`} />}
         {meta && meta.tags.length > 0 && (
           <span className="DeckSlot-header-tags">{meta.tags.join(' ')}</span>
         )}
-        {meta && <RatingStars value={meta.rating} size={12} ariaLabel={`${meta.rating} stars`} />}
       </div>
       {controller && drycell && (
         <Deck

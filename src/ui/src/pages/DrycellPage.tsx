@@ -206,16 +206,6 @@ export default function DrycellPage() {
         <span className="Drycell-sub">
           {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
         </span>
-        {editMode && (
-          <TagField
-            value={tags}
-            suggestions={categoryConfig.tags}
-            onChange={(next) => {
-              setTags(next);
-              setDirty(true);
-            }}
-          />
-        )}
         <RatingStars
           value={rating}
           onChange={
@@ -229,6 +219,16 @@ export default function DrycellPage() {
           hover={hoverRating}
           onHover={editMode ? setHoverRating : undefined}
         />
+        {editMode && (
+          <TagField
+            value={tags}
+            suggestions={categoryConfig.tags}
+            onChange={(next) => {
+              setTags(next);
+              setDirty(true);
+            }}
+          />
+        )}
         {editMode && (
           <span className="Drycell-actions">
             <Button size="xs" variant="subtle" onClick={done}>
