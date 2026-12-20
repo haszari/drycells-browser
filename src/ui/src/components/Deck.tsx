@@ -179,12 +179,14 @@ export default function Deck({
   const playLit = deckPlaying;
   const playArmed = deckTriggered && !deckPlaying;
   const playStopping = !deckTriggered && deckPlaying;
-  const playCls = playLit
-    ? ' Deck-play--lit'
-    : playArmed
-      ? ' Deck-play--armed'
-      : playStopping
-        ? ' Deck-play--stopping'
+  // Order matters: "stopping" also has deckPlaying true, so the pending
+  // states must be checked before the lit state.
+  const playCls = playArmed
+    ? ' Deck-play--armed'
+    : playStopping
+      ? ' Deck-play--stopping'
+      : playLit
+        ? ' Deck-play--lit'
         : '';
 
   return (

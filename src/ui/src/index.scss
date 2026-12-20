@@ -415,9 +415,10 @@ audio {
   gap: 0.35em;
   border: none;
   border-radius: 4px;
-  padding: 0.25em 0.7em;
+  height: 1.875rem;
+  padding-inline: 0.875rem;
   font: inherit;
-  font-size: 0.85em;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
   background: var(--surface);
