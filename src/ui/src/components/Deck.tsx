@@ -8,6 +8,13 @@ import type { CategoryConfig, Drycell, Region } from '../data/types';
 import { categoryColor } from '../data/categories';
 import Knob from './Knob';
 
+// Mix two #rrggbb colours; t=0 → a, t=1 → b.
+function mixHex(a: string, b: string, t: number): string {
+  const chan = (s: string, o: number) => parseInt(s.slice(o + 1, o + 3), 16);
+  const mix = (o: number) => Math.round(chan(a, o) + (chan(b, o) - chan(a, o)) * t);
+  return `#${[0, 2, 4].map((o) => mix(o).toString(16).padStart(2, '0')).join('')}`;
+}
+
 interface DeckProps {
   id: string;
   drycell: Drycell;
@@ -111,6 +118,15 @@ export default function Deck({
             ? (categoryColor(categoryConfig, r.category) ?? '#8b8270')
             : '#8b8270';
         drawCols(c0, c1, color);
+
+        // tail: fade the region colour over the ring-out range
+        const tailBeats = r.tail ?? 0;
+        if (tailBeats > 0) {
+          const tailEndSec = secOfBeat(r.start + r.length + tailBeats);
+          const t0 = Math.max(0, Math.floor((endSec / dur) * n));
+          const t1 = Math.min(n, Math.ceil((tailEndSec / dur) * n));
+          if (t1 > t0) drawCols(t0, t1, mixHex(color, '#8b8270', 0.5));
+        }
       }
     }
 
@@ -153,6 +169,7 @@ export default function Deck({
             const left = (secOfBeat(r.start) / duration) * 100;
             const width = ((r.length * (60 / bpm)) / duration) * 100;
             const active = soloing === r.id;
+            const tailPct = r.length > 0 ? ((r.tail ?? 0) / r.length) * 100 : 0;
             const color = r.disabled
               ? 'var(--ink)'
               : r.category
@@ -167,7 +184,6 @@ export default function Deck({
                 style={{
                   left: `${left}%`,
                   width: `${Math.max(width, 0.5)}%`,
-                  outline: active ? '2px solid var(--ink)' : 'none',
                 }}
                 onClick={() => onPlayRegion(r)}
               >
@@ -175,11 +191,15 @@ export default function Deck({
                   {r.id}
                   {soloing === r.id && <Volume2 size={10} />}
                 </span>
-                {active && (r.tail ?? 0) > 0 && r.length > 0 && (
-                  <span
-                    className="Deck-region-tail"
-                    style={{ width: `${((r.tail ?? 0) / r.length) * 100}%` }}
-                  />
+                {active && (
+                  <svg
+                    className="Deck-region-outline"
+                    preserveAspectRatio="none"
+                    viewBox={`0 0 ${100 + tailPct} 100`}
+                    style={{ width: `${100 + tailPct}%` }}
+                  >
+                    <polygon points={`0,0 ${100},0 ${100 + tailPct},50 ${100},100 0,100`} />
+                  </svg>
                 )}
               </button>
             );
