@@ -94,6 +94,7 @@ export async function decodeBuffer(url: string): Promise<AudioBuffer> {
 export const REGION_GAIN = Math.pow(10, -6 / 20);
 export const FADE_IN_SEC = 0.005; // anti-click at copy start (transient-preserving)
 export const STOP_FADE_SEC = 0.015; // immediate stop/dispose ramp
+export const STOP_FADE_BEATS = 0.25; // lenient mid-loop stop fade (beats)
 
 export function beatToSec(beats: number, bpm: number, firstBeatSec: number): number {
   return firstBeatSec + beats * (60 / bpm);

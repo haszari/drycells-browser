@@ -9,6 +9,7 @@ import {
   REGION_GAIN,
   FADE_IN_SEC,
   STOP_FADE_SEC,
+  STOP_FADE_BEATS,
   beatToSec,
   tailFadeSec,
   buildUnitChain,
@@ -170,16 +171,26 @@ export class DeckAudio {
     });
   }
 
-  // Stop looping at a boundary: cancel copies scheduled at/after `when`, keep
-  // copies that started before it (their body ends at the loop point, tail rings).
+  // Stop looping at a boundary: cancel copies at/after `when`; cut a mid-body
+  // copy with a lenient fade; let a copy already in its tail ring out.
   stopLoop(regionId: string, when: number): void {
     const loop = this.loops.get(regionId);
     if (!loop) return;
     const now = this.ctx.currentTime;
+    const fadeSec = STOP_FADE_BEATS * (60 / this.bpm);
     for (const c of loop.copies) {
       if (c.start >= when) {
         try {
           c.src.stop(now);
+        } catch {
+          // already stopped
+        }
+      } else if (when < c.start + loop.bodySec) {
+        // mid-body: fade the copy out (the source itself runs to its scheduled end, silent)
+        try {
+          c.gain.gain.cancelScheduledValues(now);
+          c.gain.gain.setValueAtTime(c.gain.gain.value, now);
+          c.gain.gain.linearRampToValueAtTime(0, now + fadeSec);
         } catch {
           // already stopped
         }
