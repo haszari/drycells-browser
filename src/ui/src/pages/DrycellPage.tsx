@@ -6,7 +6,6 @@ import { Pencil, Save, Star } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
-import { getCtx } from '../audio/engine';
 import { createDeckController, engineStore, type DeckController } from '../audio/deckController';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
@@ -100,14 +99,12 @@ export default function DrycellPage() {
   function playRegion(r: Region) {
     if (!controller) return;
     if (soloing === r.id) {
-      controller.audio.stopLoop(r.id);
+      controller.soloStop(r.id);
       setSoloing(null);
       return;
     }
-    if (soloing) controller.audio.stopLoop(soloing);
-    const when = getCtx().currentTime + 0.05;
-    if (r.type === 'oneshot') controller.audio.playOnce(r, when);
-    else controller.audio.startLoop(r, when);
+    if (soloing) controller.soloStop(soloing);
+    controller.soloStart(r);
     setSoloing(r.id);
   }
 

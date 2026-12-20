@@ -10,7 +10,7 @@ import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
 import { audioUrl } from '../data/client';
 import type { DeckAction } from './deckActions';
 import type { DeckState, EngineState, SceneGroupState } from './deckState';
-import type { Drycell, PerformParam } from '../data/types';
+import type { Drycell, PerformParam, Region } from '../data/types';
 
 interface DeckRuntime {
   id: string;
@@ -141,6 +141,8 @@ function triggerDeck(deck: DeckRuntime): void {
     deck.deckPlaying = true;
     deck.playingScenes = { ...deck.selectedScenes };
     reconcile(deck, when);
+    // schedule the first copies now instead of waiting for the next tick
+    for (const d of decks.values()) d.audio.tick(ctx.currentTime, HORIZON_SEC);
     startScheduler(onTick);
   }
   updateStore();
@@ -175,23 +177,25 @@ function applyTransitions(deck: DeckRuntime, when: number): void {
 
 function onTick(): void {
   const now = getCtx().currentTime;
-  if (!transportRunning) return;
 
-  const beat = nowBeat(clock, now);
-  const phrase = globalPhrase();
-  const boundary = nextBoundary(beat, phrase);
-  const boundaryTime = beatToTime(clock, boundary);
-
-  if (now >= boundaryTime) {
-    for (const deck of decks.values()) applyTransitions(deck, boundaryTime);
+  if (transportRunning) {
+    const beat = nowBeat(clock, now);
+    const phrase = globalPhrase();
+    const boundary = nextBoundary(beat, phrase);
+    const boundaryTime = beatToTime(clock, boundary);
+    if (now >= boundaryTime) {
+      for (const deck of decks.values()) applyTransitions(deck, boundaryTime);
+    }
   }
 
+  // schedule loop copies for every deck — including solo loops (no transport)
   for (const deck of decks.values()) deck.audio.tick(now, HORIZON_SEC);
 
   const anyPlaying = [...decks.values()].some((d) => d.deckPlaying);
   if (!anyPlaying) {
     transportRunning = false;
-    stopScheduler();
+    const anyLoops = [...decks.values()].some((d) => d.audio.activeRegionIds().length > 0);
+    if (!anyLoops) stopScheduler();
   }
 
   updateStore();
@@ -223,6 +227,8 @@ export interface DeckController {
   dispatch: (action: DeckAction) => void;
   dispose: () => void;
   audio: DeckAudio;
+  soloStart: (region: Region) => void;
+  soloStop: (regionId: string) => void;
 }
 
 export function createDeckController(config: {
@@ -261,5 +267,19 @@ export function createDeckController(config: {
       updateStore();
     },
     audio: deck.audio,
+    soloStart(region: Region) {
+      const when = getCtx().currentTime + 0.05;
+      if (region.type === 'oneshot') {
+        deck.audio.playOnce(region, when);
+      } else {
+        deck.audio.startLoop(region, when);
+        // schedule the first copy now, then keep the tick running for the rest
+        deck.audio.tick(getCtx().currentTime, HORIZON_SEC);
+        startScheduler(onTick);
+      }
+    },
+    soloStop(regionId: string) {
+      deck.audio.stopLoop(regionId);
+    },
   };
 }
