@@ -111,21 +111,6 @@ export default function Deck({
             ? (categoryColor(categoryConfig, r.category) ?? '#8b8270')
             : '#8b8270';
         drawCols(c0, c1, color);
-
-        // tail: a triangle extending past the loop point
-        const tailBeats = r.tail ?? 0;
-        if (tailBeats > 0) {
-          const tailEndSec = secOfBeat(r.start + r.length + tailBeats);
-          const x0 = (endSec / dur) * w;
-          const x1 = Math.min(w, (tailEndSec / dur) * w);
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(x0, 0);
-          ctx.lineTo(x1, mid);
-          ctx.lineTo(x0, h);
-          ctx.closePath();
-          ctx.fill();
-        }
       }
     }
 
@@ -190,6 +175,12 @@ export default function Deck({
                   {r.id}
                   {soloing === r.id && <Volume2 size={10} />}
                 </span>
+                {active && (r.tail ?? 0) > 0 && r.length > 0 && (
+                  <span
+                    className="Deck-region-tail"
+                    style={{ width: `${((r.tail ?? 0) / r.length) * 100}%` }}
+                  />
+                )}
               </button>
             );
           })}

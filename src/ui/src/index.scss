@@ -304,6 +304,17 @@ audio {
   }
 }
 
+// tail triangle on the right of the selected region's rect
+.Deck-region-tail {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  bottom: 0;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  pointer-events: none;
+}
+
 .Deck-transport {
   display: flex;
   align-items: center;
