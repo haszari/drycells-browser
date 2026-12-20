@@ -1,12 +1,15 @@
 # Todos
 
+### IN PROGRESS / current
+- Synched playback & triggering - within deck: start/stop deck, switch scenes on phrase.
+- Synched playback of 2 decks - tempo sync, trigger/untriggers follow common phrase boundary.
+- Trigger / untrigger each part individually, incl show hierarchy with scene groups, and hierarchy within drums, synth etc. Consider hardware mapping convention/defaults vs perform buttons (i.e. trigger groups) vs edit/author per region.
 
 ## To triage
 
 
 ## Song / deck
 
-- Synched playback & triggering - within deck.
 - Waveform view flattened to "loop", somehow combine multiple regions overlapped without mush.
 - Playback + editing coexist — rename/relabel while playing must not stop audio; fx param tweaks update live; topology changes rebuild chains and reconnect (verify no glitches).
 - Simple mix controls - part levels.
@@ -18,6 +21,7 @@
 - Consistent/conventional fx param order, e.g. mix last.
 - Pick up notes / loop start/stop not on start/end boundary.
 - Region hierarchy — region list in file order is proving wrong; visual hierarchy + drag & drop still useful for e.g. effects.
+- Conventional order for part categories (instruments) e.g. drums bass chord lead pad texture.
 - Shared send effects - send effects on bus, send stab button(s) configurable per drycell. (Or within drycell but common mix bus)
 - Key & tempo — editable in UI, so not 100% reliant on convention
 - Play head(s) on waveform (subtle).
