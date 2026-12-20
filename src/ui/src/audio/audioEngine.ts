@@ -180,24 +180,34 @@ export class DeckAudio {
     const fadeSec = STOP_FADE_BEATS * (60 / this.bpm);
     for (const c of loop.copies) {
       if (c.start >= when) {
-        try {
-          c.src.stop(now);
-        } catch {
-          // already stopped
+        if (c.start <= now) {
+          // already started: fade out now (no abrupt cut)
+          this.fadeCopy(c, now, fadeSec);
+        } else {
+          // not started yet: prevent it from starting
+          try {
+            c.src.stop(now);
+          } catch {
+            // already stopped
+          }
         }
       } else if (when < c.start + loop.bodySec) {
         // mid-body: fade out starting at the boundary (lookahead-safe)
-        const fadeStart = Math.max(when, now);
-        try {
-          c.gain.gain.cancelScheduledValues(fadeStart);
-          c.gain.gain.setValueAtTime(REGION_GAIN, fadeStart);
-          c.gain.gain.linearRampToValueAtTime(0, fadeStart + fadeSec);
-        } catch {
-          // already stopped
-        }
+        this.fadeCopy(c, Math.max(when, now), fadeSec);
       }
+      // else: in tail — let it ring out
     }
     this.loops.delete(regionId);
+  }
+
+  private fadeCopy(c: Copy, from: number, dur: number): void {
+    try {
+      c.gain.gain.cancelScheduledValues(from);
+      c.gain.gain.setValueAtTime(c.gain.gain.value, from);
+      c.gain.gain.linearRampToValueAtTime(0, from + dur);
+    } catch {
+      // already stopped
+    }
   }
 
   // Stop a loop immediately (cut, no tail) — for edit-mode solo.
