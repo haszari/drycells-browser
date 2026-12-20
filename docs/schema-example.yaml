@@ -78,7 +78,7 @@ perform:                  # song-level macros (knobs 0–1)
 - `id` unique within each list. fx has no id — keyed by kind.
 - Import drops legacy `channel` region values, the `channels` block and channel-targeted effect units; export never writes them.
 - effects target a category (independent effect units).
-- Scene scope is derived at play time: categories sharing a scene value collapse into one scope, transitively.
+- A scene group is derived at play time: categories sharing a scene value collapse into one scene group, transitively.
 - Un-scened region = always plays.
 - Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last).
 - Strings quoted only when required; booleans literal; numbers for time/params.

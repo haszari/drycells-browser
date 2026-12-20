@@ -188,7 +188,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Deck = player unit: playing or paused (main Play button). Play/pause is a deck-level trigger toggle, quantized to the next phrase boundary; cold start (transport stopped) is immediate. No immediate stop this iteration (unmount/dispose stays immediate).
 - Trigger model: every triggerable unit (deck, scene, future part) has two booleans — `triggered` (requested) and `playing` (sounding). Each phrase boundary applies `playing := triggered`. Four derived UI states: idle, armed (pulsing, will play), playing (lit), stopping (pulsing dim, will stop). Untrigger before the boundary cancels silently.
 - Transitions are diffs, not restarts: at a boundary only newly-in-scene regions start and newly-out-of-scene regions stop; shared regions keep looping (no re-attack of the drums on a scene change).
-- Trigger units are a general abstraction (deck ⊃ scope/scene ⊃ region); only deck and scene units are instantiated this iteration. Instrument/part on-off, pickup notes, stop-pos, one-shot hits and playheads are deferred.
+- Trigger units are a general abstraction (deck ⊃ scene group/scene ⊃ region); only deck and scene units are instantiated this iteration. Instrument/part on-off, pickup notes, stop-pos, one-shot hits and playheads are deferred.
 
 ## D30: Audio engine scheduler — lookahead, overlapping copies
 - Lookahead scheduler (kytaime-style): worker `setInterval` 200 ms tick, ~100 ms lookahead (schedule to `now + 300 ms`); audio scheduled at exact `AudioContext.currentTime`. Each tick recomputes beat from the clock, so it re-syncs to external tempo and self-corrects drift (the Ableton Link seam).
@@ -201,3 +201,6 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Commands enter as a typed `EngineAction` discriminated union via `engine.dispatch(action)` (actions-as-data): one choke point, serializable for future worker/MIDI/Link routing, loggable. State out via `getState()`/`subscribe()`; a component re-renders only when its own slice changes.
 - Two command classes: discrete triggers (play/scene/stop, quantized) vs live params (perform knobs, immediate). Knobs dispatch on the fast path — drag value stays component-local, the engine sets the `AudioParam` synchronously, knob position never enters the polled snapshot.
 - Multiple decks are the target shape (`{ transport, decks[] }`); a single deck is the MVP.
+
+## D32: Rename scene scope → scene group
+- The derived grouping of categories that share scene values is now a "scene group" (was "scene scope"); its identifier is `sceneGroupId`. Musically it reads as a group of parts that switch together via scenes. Internal code/markup term; not UI-facing yet.

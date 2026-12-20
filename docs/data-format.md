@@ -78,8 +78,8 @@ phrase:
 - A loop region's `tail` (beats) rings past its loop point (`start + length`) and is played as an overlapping copy, not the buffer's native loop; absent = 0.
 - Phrase (trigger grid) = longest loop `length`, clamped by `phrase.min`/`phrase.max` from `drycells.config.yml` (defaults 4/64 beats).
 - Scenes are plain strings; un-scened regions always play.
-- Scene scope is derived at play time, never written: categories sharing a scene value collapse into one scope, transitively.
-- Categories with disjoint scene values form independent scopes, each with one selected scene (default first in file order).
+- A scene group is derived at play time, never written: categories sharing a scene value collapse into one scene group, transitively.
+- Categories with disjoint scene values form independent scene groups, each with one selected scene (default first in file order).
 - Effects target a category (all regions of that category), in list order.
 - `disabled: true` regions are skipped by Play but can still be auditioned.
 - Old `channel` region values and the `channels` block are ignored on import and dropped on save.

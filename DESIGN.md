@@ -21,8 +21,8 @@ The app runs locally: a Node server owns the audio folder and its sidecar YAML f
 - tail: optional beats of a loop region past its loop point (`start + length`) that ring out once instead of looping; absent means 0. Region span is `length + tail`; the engine applies its fade.
 - phrase: the trigger-quantization grid; boundaries where scene/part trigger and stop requests land. Derived from the longest loop (max `length`), clamped to a minimum (4 beats) and maximum (64 beats, overridable in `drycells.config.yml`).
 - category: metadata category, configured in the drycells folder `drycells.config.yml` with colours; defaults drums, bass, lead, chords, sfx, hit, sample. Colour and effects target; unknown values kept at runtime with a UI fallback colour.
-- scene: optional string on a region; picks that region when its scope selects the same scene. Un-scened regions always play.
-- scene scope: derived at play time, never authored or serialized. Categories sharing a scene value collapse into one scope, transitively; disjoint scene values form independent scopes.
+- scene: optional string on a region; picks that region when its scene group selects the same scene. Un-scened regions always play.
+- scene group: derived at play time, never authored or serialized. Categories sharing a scene value collapse into one scene group, transitively; disjoint scene values form independent scene groups.
 - effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category.
 - perform param: song-level macro knob (0-1) driving effect params via segment, range and curve.
 - transport: the shared tempo clock. Runs while at least one deck is playing; stops when all decks stop. Beat 0 anchors at a cold start.
@@ -46,9 +46,9 @@ region span = length + tail   # tail defaults to 0
 
 Scenes are the only authored playback grouping. A region's `scene` is a plain string; a region with no scene always plays. Disabled and one-shot regions contribute no scenes.
 
-Scope is derived, never authored: categories that share a scene value collapse into one scope, transitively. Categories with disjoint scene values form independent scopes. Each scope has one selected scene (default: first in file/timeline order).
+A scene group is derived, never authored: categories that share a scene value collapse into one scene group, transitively. Categories with disjoint scene values form independent scene groups. Each scene group has one selected scene (default: first in file/timeline order).
 
-When a scene is selected for a scope, regions in that scope with that scene play; other scened regions in that scope do not. Scopes combine independently. Regions with the same scene in a scope play together.
+When a scene is selected for a scene group, regions in that scene group with that scene play; other scened regions in that scene group do not. Scene groups combine independently. Regions with the same scene in a scene group play together.
 
 ### Effects
 
@@ -64,11 +64,11 @@ The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect 
 
 ### Transport
 
-The deck is the player unit, playing or paused via the main Play button. Playing the deck runs the shared transport clock and plays its enabled loops: un-scened loops always, scened loops matching their scope's selected scene. Disabled and one-shot regions are skipped by Play but remain auditionable in edit (solo).
+The deck is the player unit, playing or paused via the main Play button. Playing the deck runs the shared transport clock and plays its enabled loops: un-scened loops always, scened loops matching their scene group's selected scene. Disabled and one-shot regions are skipped by Play but remain auditionable in edit (solo).
 
 Play, scene changes and (future) instrument toggles are triggers, not instant edits. A trigger sets a request that lands at the next phrase boundary (the derived longest-loop grid); a cold start (transport stopped) is immediate. Between request and boundary the control shows its pending state. Every control has four derived states — idle, armed (pulsing, will play), playing (lit), stopping (pulsing dim, will stop) — and untriggering before the boundary cancels. Transitions are diffs: at the boundary only newly-selected regions start and newly-deselected regions stop; shared regions keep looping with their tails intact.
 
-Scene controls sit inline with Play: one segmented pill per scope with 4px outer corner rounding, each scene segment lit (accent) or dormant (surface); scope label on the left only when more than one scope. Play and Edit use the same on/off colouring.
+Scene controls sit inline with Play: one segmented pill per scene group with 4px outer corner rounding, each scene segment lit (accent) or dormant (surface); scene-group label on the left only when more than one scene group. Play and Edit use the same on/off colouring.
 
 ## Data and metadata
 
