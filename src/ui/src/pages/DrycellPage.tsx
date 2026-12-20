@@ -219,7 +219,7 @@ export default function DrycellPage() {
           hover={hoverRating}
           onHover={editMode ? setHoverRating : undefined}
         />
-        {editMode && (
+        {editMode ? (
           <TagField
             value={tags}
             suggestions={categoryConfig.tags}
@@ -228,6 +228,8 @@ export default function DrycellPage() {
               setDirty(true);
             }}
           />
+        ) : (
+          <span className="Drycell-sub">{meta.tags.join(' ') || '—'}</span>
         )}
         {editMode && (
           <span className="Drycell-actions">

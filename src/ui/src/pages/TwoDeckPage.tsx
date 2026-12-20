@@ -84,8 +84,8 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
           </span>
         )}
         {meta && <RatingStars value={meta.rating} size={12} ariaLabel={`${meta.rating} stars`} />}
-        {meta && meta.tags.length > 0 && (
-          <span className="DeckSlot-header-tags">{meta.tags.join(' ')}</span>
+        {meta && (
+          <span className="DeckSlot-header-tags">{meta.tags.join(' ') || '—'}</span>
         )}
       </div>
       {controller && drycell && (
