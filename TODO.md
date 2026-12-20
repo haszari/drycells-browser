@@ -15,7 +15,8 @@
 ## Edit screen
 
 - Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
-- Consistent/conventional param order, e.g. mix last.
+- Consistent/conventional fx param order, e.g. mix last.
+- Pick up notes / loop start/stop not on start/end boundary.
 - Region hierarchy — region list in file order is proving wrong; visual hierarchy + drag & drop still useful for e.g. effects.
 - Shared send effects - send effects on bus, send stab button(s) configurable per drycell. (Or within drycell but common mix bus)
 - Key & tempo — editable in UI, so not 100% reliant on convention
