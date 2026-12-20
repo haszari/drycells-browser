@@ -209,5 +209,5 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Functional core, imperative shell: pure scheduling decisions (`transport.ts`, `loopScheduler.ts`) separated from Web Audio side effects (`audioEngine.ts`). Tests drive the core headlessly.
 - Loops stop by marking a `stopAt` boundary; the scheduler never schedules a copy at/after it. No "schedule-then-cancel" — avoids `AudioBufferSourceNode.stop()` semantics and tick-ordering fragility.
 - Lookahead scheduling (worker tick + horizon) with a captured `pendingBoundary` per trigger; boundaries apply when the beat reaches them, never recomputed per tick (a tick overshoots and skips them).
-- Trigger hierarchy: deck > scene > part; a subordinate trigger gates on the parent's `triggered` state and the UI derives from the same booleans.
+- Trigger hierarchy: deck > scene > part; a subordinate trigger gates on the parent's `triggered` state. Derived state (deck and scene `visual`) is computed once in the engine and exposed pre-computed — the UI never re-derives from raw flags.
 - Time is injected (`now()`, `ctx`) so scheduling is deterministic and testable under a virtual clock (`src/ui/test/`).

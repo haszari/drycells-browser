@@ -85,8 +85,6 @@ function buildDeckState(deck: DeckRuntime): DeckState {
   return {
     id: deck.id,
     loaded: deck.loaded,
-    triggered: deck.deckTriggered,
-    playing: deck.deckPlaying,
     visual: deckVisual(deck),
     sceneGroups: groups,
   };

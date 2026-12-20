@@ -22,8 +22,6 @@ export interface SceneGroupState {
 export interface DeckState {
   id: string;
   loaded: boolean;
-  triggered: boolean;
-  playing: boolean;
   visual: DeckVisual;
   sceneGroups: SceneGroupState[];
 }

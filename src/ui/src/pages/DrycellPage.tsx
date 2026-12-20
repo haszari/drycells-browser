@@ -109,8 +109,9 @@ export default function DrycellPage() {
   }
 
   function togglePlay() {
-    const playing = engineStore.getState().decks[id]?.playing ?? false;
-    controller?.dispatch({ type: playing ? 'untriggerDeck' : 'triggerDeck', deckId: id });
+    const visual = engineStore.getState().decks[id]?.visual ?? 'idle';
+    const stop = visual === 'playing' || visual === 'armed';
+    controller?.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId: id });
   }
 
   function onSceneChange(sceneGroupId: string, scene: string) {
