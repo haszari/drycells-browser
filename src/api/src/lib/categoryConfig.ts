@@ -4,10 +4,16 @@ import { parseSidecar, stringifySidecar } from './yamlSidecar';
 
 export const CONFIG_FILENAME = 'drycells.config.yml';
 
+export interface Phrase {
+  min: number;
+  max: number;
+}
+
 export interface CategoryConfig {
   colours: Record<string, string>;
   categories: { name: string; colour: string; color: string }[];
   tags: string[];
+  phrase: Phrase;
 }
 
 // UI fallback for unknown categories; not a config/theme entry.
@@ -18,6 +24,15 @@ const DEFAULTS_FILE = path.join(__dirname, '..', 'config', CONFIG_FILENAME);
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+const DEFAULT_PHRASE: Phrase = { min: 4, max: 64 };
+
+function parsePhrase(raw: unknown): Phrase {
+  const rec = asRecord(raw);
+  const min = rec && typeof rec.min === 'number' ? rec.min : DEFAULT_PHRASE.min;
+  const max = rec && typeof rec.max === 'number' ? rec.max : DEFAULT_PHRASE.max;
+  return { min, max };
 }
 
 function readConfigFile(file: string): Record<string, unknown> | null {
@@ -32,7 +47,14 @@ function userFile(dir: string): string {
   return path.join(dir, CONFIG_FILENAME);
 }
 
-function parseRaw(raw: Record<string, unknown>): { colours: Record<string, string>; categories: { name: string; colour: string }[]; tags: string[] } {
+interface RawConfig {
+  colours: Record<string, string>;
+  categories: { name: string; colour: string }[];
+  tags: string[];
+  phrase: Phrase;
+}
+
+function parseRaw(raw: Record<string, unknown>): RawConfig {
   const colours: Record<string, string> = {};
   const rawColours = asRecord(raw.colours);
   if (rawColours) {
@@ -54,16 +76,16 @@ function parseRaw(raw: Record<string, unknown>): { colours: Record<string, strin
     const tag = t.trim();
     if (tag && !tags.includes(tag)) tags.push(tag);
   }
-  return { colours, categories, tags };
+  return { colours, categories, tags, phrase: parsePhrase(raw.phrase) };
 }
 
-function readRaw(dir: string): { colours: Record<string, string>; categories: { name: string; colour: string }[]; tags: string[] } {
+function readRaw(dir: string): RawConfig {
   const file = userFile(dir);
   const raw = (fs.existsSync(file) ? readConfigFile(file) : null) ?? readConfigFile(DEFAULTS_FILE) ?? {};
   return parseRaw(raw);
 }
 
-function resolve(raw: { colours: Record<string, string>; categories: { name: string; colour: string }[]; tags: string[] }): CategoryConfig {
+function resolve(raw: RawConfig): CategoryConfig {
   return {
     colours: raw.colours,
     categories: raw.categories.map((c) => ({
@@ -72,6 +94,7 @@ function resolve(raw: { colours: Record<string, string>; categories: { name: str
       color: raw.colours[c.colour] ?? FALLBACK_COLOR,
     })),
     tags: raw.tags,
+    phrase: raw.phrase,
   };
 }
 
@@ -134,7 +157,9 @@ export function saveCategoryConfig(dir: string, input: unknown): CategoryConfig 
     tags.push(...current.tags);
   }
 
-  const out = { colours, categories, tags };
+  const phrase = parsePhrase(asRecord(body.phrase) ?? current.phrase);
+
+  const out = { colours, categories, tags, phrase };
   fs.writeFileSync(userFile(dir), stringifySidecar(out) + '\n', 'utf8');
   return loadCategoryConfig(dir);
 }

@@ -20,3 +20,7 @@ categories:
   sample: yellow
 
 tags: []
+
+phrase:
+  min: 4      # beats; trigger-grid minimum
+  max: 64     # beats; trigger-grid maximum

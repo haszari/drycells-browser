@@ -13,6 +13,16 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
 }
 
+// Trigger-quantization grid: longest loop body in the drycell, clamped to limits.
+// Disabled and one-shot regions are ignored. A control boundary, not a render boundary.
+export function phraseBeats(d: Drycell, limits: { min: number; max: number }): number {
+  const longest = d.regions.reduce(
+    (m, r) => (r.type !== 'oneshot' && !r.disabled ? Math.max(m, r.length) : m),
+    0
+  );
+  return clamp(longest, limits.min, limits.max);
+}
+
 // Map a 0–1 knob value through a segment + range + curve (D7).
 export function mapKnob(
   v: number,

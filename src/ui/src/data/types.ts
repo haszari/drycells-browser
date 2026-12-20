@@ -76,6 +76,7 @@ export interface CategoryConfig {
   colours: Record<string, string>;
   categories: { name: string; colour: string; color: string }[];
   tags: string[];
+  phrase: { min: number; max: number };
 }
 
 export interface CategoryConfigInput {
