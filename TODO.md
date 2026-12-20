@@ -28,10 +28,10 @@
 
 ## Global / general
 
+- Multiple decks - perform with 2+ songs
 - Filled icon set — preference for filled, not outline icons; may need a new icon set (parked).
 - Keyboard shortcuts — play/stop, nav.
 - Empty/loading states polish across screens.
-- Multiple decks - perform with 2+ songs
 
 ## Playback / audio engine / performance
 
@@ -43,3 +43,8 @@
 
 - Production build + serve — API serves the built UI, one process (self-contained webapp).
 - `.asd` (Ableton) parsing as a segmentation hint (Live 12 format unsupported by known libs; mixed ages).
+
+## Bugs / minor
+
+- Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
+- Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 

@@ -1,0 +1,129 @@
+# Plan: synced loop triggering & playback
+
+## Goal
+
+Robust, phrase-quantized looping with triggered/playing states, an isolated audio engine, and region tails. Implements the "Synched playback & triggering - within deck" TODO. Decisions recorded in `docs/decisions.md` D29–D31; terms in `DESIGN.md` Vocabulary.
+
+## Playback model
+
+- A loop region's `length` is the loop body; optional `tail` (beats) rings past the loop point (`start + length`). Absent = 0.
+- Phrase = trigger grid: longest loop `length` in the drycell, clamped to `phrase.min`/`phrase.max` from `drycells.config.yml` (defaults 4/64). A control boundary only, never used to slice or restart audio.
+- Transport = shared beat clock; runs while at least one deck is playing; stops when all stop; beat 0 anchors at cold start.
+- Deck = player unit, playing or paused via Play. Play/pause is a deck-level trigger toggle, quantized to the next phrase boundary; cold start (transport stopped) is immediate.
+- Every triggerable unit (deck, scene, future part) has two booleans, `triggered` (requested) and `playing` (sounding). At each phrase boundary `playing := triggered`, applied as a diff: start newly-selected regions, stop newly-deselected regions; shared regions keep looping. Four UI states derive from the pair: idle, armed (pulse), playing (lit), stopping (pulse dim).
+- Loops are overlapping copies, never `AudioBufferSourceNode.loop`; 5 ms body fade-in, tail-end fade (50 ms / 15% / 1 beat), 15 ms stop fade.
+
+## Architecture
+
+Two layers: the audio engine is dumb, the drycell-aware logic sits above it.
+
+Audio engine (dumb): beats↔seconds, the lookahead scheduler, and per-deck audio (buffer, sources, fx, master gain). Knows nothing about scenes, phrases, triggers or the drycell model. Its inputs are "loop this region from this exact time, with this tail" and "stop this region at this exact time".
+
+Deck controller (smart): owns the drycell, derived scopes, phrase and the triggered/playing state machine. Turns UI actions into engine calls at phrase boundaries.
+
+```
+src/ui/src/audio/
+  transport.ts          shared beat clock (dumb)
+  scheduler.ts          worker lookahead tick (dumb)
+  audio-engine.ts       AudioContext, buffer cache, per-deck handles, fx chains (dumb)
+  loop-scheduler.ts     overlapping body+tail copies + fade envelope (dumb)
+  deck-controller.ts    drycell + scopes + phrase + trigger state (zustand vanilla store)
+  deck-actions.ts       DeckAction union
+  deck-state.ts         snapshot types
+```
+
+Existing `engine.ts` helpers split: fx chain (`buildUnitChain`, `applyDrycell`, `mapKnob`) into `audio-engine.ts`; scene helpers (`sceneScopes`, `sceneSelection`, `scenesToPlay`) into `deck-controller.ts`.
+
+## Commands
+
+Two surfaces, one hierarchy.
+
+Deck actions (UI → deck controller, drycell-aware, deckId-scoped, dispatched as data):
+
+```typescript
+type DeckAction =
+  | { type: 'applyDeckDrycell';   deckId: string; d: Drycell }
+  | { type: 'triggerDeck';        deckId: string }
+  | { type: 'untriggerDeck';      deckId: string }
+  | { type: 'triggerDeckScene';   deckId: string; scopeKey: string; scene: string }
+  | { type: 'untriggerDeckScene'; deckId: string; scopeKey: string }
+  | { type: 'moveDeckMacroKnob';  deckId: string; knobId: string; value: number }
+  | { type: 'disposeDeck';        deckId: string }
+```
+
+Engine ops (deck controller → audio engine, per-deck handle, no deckId):
+
+```typescript
+interface DeckHandle {
+  load(url: string): Promise<void>
+  scheduleLoop(region: Region, when: number): void   // overlapping body+tail copies from `when`
+  stopLoop(region: Region, when: number): void       // last copy plays its tail, then stops
+  applyFx(effects: EffectUnit[]): void
+  setMacroParam(target: string, value: number): void
+  dispose(): void
+}
+```
+
+Phrase limits are not an action. They are read once from `/api/config` and passed to the deck controller at init; the controller computes `phrase = clamp(longest loop length, min, max)`.
+
+## State
+
+Snapshot, read via selector subscriptions:
+
+```typescript
+{
+  transport: {
+    beat: number,
+    phrase: number,
+    running: boolean,
+  },
+  decks: [
+    {
+      id: string,
+      triggered: boolean,
+      playing: boolean,
+      scopes: [
+        {
+          key: string,
+          scenes: [
+            {
+              scene: string,
+              triggered: boolean,
+              playing: boolean,
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
+```
+
+## deckId, scopeKey, multi-deck
+
+- `deckId` is an opaque string — the drycell slug, supplied by the UI, used only to route deck actions and key engine handles. The engine never reads drycell fields; it treats `deckId` as a map key. The deck controller is the only drycell-aware layer.
+- `scopeKey` is the derived scope identifier `sceneScopes()` already emits: the sorted category names joined by `|` (e.g. `bass|chords`). Stable per drycell, never authored; the UI uses it to say which scope a scene action targets.
+- Engine PoV (multi-deck): one `AudioContext`, one `Transport`, one `Scheduler`; N deck handles on the shared clock. Transport runs while any deck is sounding. The engine has no notion of a "drycell".
+- UI PoV (multi-deck): one deck widget per drycell, each with its own Play + scene pills and its own deck controller. All share tempo and phrase grid; decks play/pause independently. Future: global phrase = max longest-loop across active decks (kytaime `getPhraseLoop`); this iteration is single-deck, phrase from its own drycell.
+
+## Schema / YAML
+
+- Region gains `tail?: number` (beats); canonical order `id, type, start, length, tail, category, scene, label, disabled`; omitted when absent.
+- `drycells.config.yml` gains `phrase: { min: 4, max: 64 }`, read via `/api/config`.
+
+## Implementation
+
+One commit each.
+
+1. `tail` in schema: add to `Region` in `src/api/src/types.ts` and `src/ui/src/data/types.ts`; `REGION_ORDER` after `length` in `drycellStore.ts`. Headless `tsx` round-trip check.
+2. Phrase config: built-in `drycells.config.yml`, `categoryConfig.ts`, `GET /api/config`, `CategoryConfig` mirror; `phraseBeats(d, limits)` pure helper (headless-tested).
+3. `transport.ts`: beat↔seconds and `nextPhraseBoundary()` from `ctx.currentTime`; pure parts headless-tested.
+4. `scheduler.ts`: worker `setInterval` 200 ms tick, schedule to `now + 300 ms`; hardcoded + env override.
+5. `audio-engine.ts` + `loop-scheduler.ts`: overlapping body+tail copies, 5 ms body fade-in, tail-end fade, per-deck handles. Reuse existing fx-chain code.
+6. `deck-controller.ts` + `deck-actions.ts` + `deck-state.ts`: zustand vanilla store, `triggered`/`playing`, `dispatch`, diff transitions at phrase boundaries.
+7. Rewire `Deck.tsx`/`DrycellPage.tsx`: dispatch actions, read via `useStore` selectors, render idle/armed/lit/stopping; knob keeps `moveDeckMacroKnob` with component-local drag value; solo audition via the copy scheduler (immediate, non-quantized).
+8. Verify: `npx tsc --noEmit` in `src/api` and `src/ui`; `npm run build` in `src/ui`; headless checks (`canonicalize` tail, `phraseBeats`, transport math); manual browser validation of audio quality, click-free loops/tails, and feel.
+
+## Deferred
+
+Instrument/part on-off, pickup notes and custom start/stop beats, stop-pos (cymbal-on-1), one-shot hits, playheads, Ableton Link, multi-deck, per-region tail fade envelope, immediate "stop now".
