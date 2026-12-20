@@ -41,6 +41,8 @@
 
 ## Engineering / build
 
+- Standard tooling - tslint/eslint etc etc. Dedicated separate PR since will touch many files.
+- Basic e2e tests and architecture docs so system is robust to changes.
 - Production build + serve — API serves the built UI, one process (self-contained webapp).
 - `.asd` (Ableton) parsing as a segmentation hint (Live 12 format unsupported by known libs; mixed ages).
 
