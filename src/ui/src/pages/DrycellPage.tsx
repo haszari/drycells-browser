@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
-import { Pencil, Save, Star } from 'lucide-react';
+import { Pencil, Save } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
@@ -10,6 +10,7 @@ import { configureEngine, createDeckController, engineStore, setTransportTempo, 
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
+import RatingStars from '../components/RatingStars';
 import TagField from '../components/TagField';
 import type { CategoryName, Drycell, Region } from '../data/types';
 
@@ -206,35 +207,28 @@ export default function DrycellPage() {
           {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
         </span>
         {editMode && (
-          <span
-            className="Drycell-rating"
-            aria-label="rating"
-            onMouseLeave={() => setHoverRating(null)}
-          >
-            {[1, 2, 3, 4, 5].map((n) => {
-              const off = n > rating;
-              const preview = hoverRating !== null && n > rating && n <= hoverRating;
-              const cls = preview ? ' RatingStar--preview' : off ? ' RatingStar--off' : '';
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  className={`RatingStar${cls}`}
-                  aria-label={`${n} stars`}
-                  aria-pressed={n === rating}
-                  title={`${n} stars`}
-                  onMouseEnter={() => setHoverRating(n)}
-                  onClick={() => {
-                    setRating(n === rating ? 0 : n);
-                    setDirty(true);
-                  }}
-                >
-                  <Star size={14} fill="currentColor" />
-                </button>
-              );
-            })}
-          </span>
+          <TagField
+            value={tags}
+            suggestions={categoryConfig.tags}
+            onChange={(next) => {
+              setTags(next);
+              setDirty(true);
+            }}
+          />
         )}
+        <RatingStars
+          value={rating}
+          onChange={
+            editMode
+              ? (n) => {
+                  setRating(n);
+                  setDirty(true);
+                }
+              : undefined
+          }
+          hover={hoverRating}
+          onHover={editMode ? setHoverRating : undefined}
+        />
         {editMode && (
           <span className="Drycell-actions">
             <Button size="xs" variant="subtle" onClick={done}>
@@ -261,18 +255,6 @@ export default function DrycellPage() {
           controller={controller}
           soloEnabled={editMode}
           soloing={soloing}
-          transportEnd={
-            editMode ? (
-              <TagField
-                value={tags}
-                suggestions={categoryConfig.tags}
-                onChange={(next) => {
-                  setTags(next);
-                  setDirty(true);
-                }}
-              />
-            ) : undefined
-          }
           onPlayRegion={playRegion}
           onTogglePlay={togglePlay}
           onSceneChange={onSceneChange}

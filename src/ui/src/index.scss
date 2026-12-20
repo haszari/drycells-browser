@@ -264,6 +264,10 @@ th.IndexCol--center {
   color: var(--pale-grey);
 }
 
+.RatingStar--static {
+  cursor: default;
+}
+
 .RatingStar:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -509,7 +513,8 @@ audio {
   font-weight: 700;
 }
 
-.DeckSlot-header-meta {
+.DeckSlot-header-meta,
+.DeckSlot-header-tags {
   font-size: 0.8em;
   white-space: nowrap;
 }
@@ -534,7 +539,9 @@ audio {
 
 .TagField {
   position: relative;
-  width: 100%;
+  // room to type, capped at 2-3 tags; pills wrap inside beyond that
+  min-width: 12em;
+  max-width: 26em;
 }
 
 .TagField-box {

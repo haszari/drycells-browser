@@ -10,8 +10,10 @@ import {
 } from '../audio/deckController';
 import Deck from '../components/Deck';
 import Knob from '../components/Knob';
+import RatingStars from '../components/RatingStars';
 import SelectField from '../components/SelectField';
 import { fetchConfig, fetchDrycell, fetchIndex } from '../data/client';
+import { usePageTitle } from '../data/usePageTitle';
 import type { CategoryConfig, Drycell } from '../data/types';
 
 interface SlotProps {
@@ -81,6 +83,10 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
             {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
           </span>
         )}
+        {meta && meta.tags.length > 0 && (
+          <span className="DeckSlot-header-tags">{meta.tags.join(' ')}</span>
+        )}
+        {meta && <RatingStars value={meta.rating} size={12} ariaLabel={`${meta.rating} stars`} />}
       </div>
       {controller && drycell && (
         <Deck
@@ -110,6 +116,8 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
 }
 
 export default function TwoDeckPage() {
+  usePageTitle('Decks · Drycells');
+
   const { data: index } = useQuery({ queryKey: ['drycells'], queryFn: fetchIndex });
   const { data: categoryConfig } = useQuery({ queryKey: ['config'], queryFn: fetchConfig });
   const transport = useStore(engineStore, (s) => s.transport);
