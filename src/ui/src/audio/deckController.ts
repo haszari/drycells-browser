@@ -34,6 +34,8 @@ interface DeckRuntime {
   flipAt: number | null; // boundary beat to flip state at (after audio is scheduled)
   pendingSourceTempo: { bpm: number; boundary: number } | null; // deck source-tempo change pending
   level: number; // per-deck master gain (0–1)
+  dirtyState: boolean; // snapshot inputs changed — recompute lazily
+  cachedState: DeckState | null;
 }
 
 // Engine singleton state — one transport, one store, per app; decks come and go.
@@ -115,16 +117,11 @@ function partVisual(deck: DeckRuntime, pkey: string, regions: Region[], catOn: b
 }
 
 // Toggling this unit has no audible effect in the current scene selection.
-function inert(
-  deck: DeckRuntime,
-  unit: 'category' | 'part',
-  category: string,
-  regions: Region[]
-): boolean {
-  if (unit === 'part') return !deck.triggeredCategories.has(category);
+function inert(deck: DeckRuntime, category: string, regions: Region[], kind: 'category' | 'part'): boolean {
   const d = deck.drycell;
-  if (!d) return false;
-  return !regions.some((r) => regionInSelectedScene(d, deck.selectedScenes, r));
+  const inScene = !!d && regions.some((r) => regionInSelectedScene(d, deck.selectedScenes, r));
+  if (kind === 'category') return !inScene;
+  return !deck.triggeredCategories.has(category) || !inScene;
 }
 
 function buildDeckState(deck: DeckRuntime): DeckState {
@@ -160,16 +157,14 @@ function buildDeckState(deck: DeckRuntime): DeckState {
         key: cat,
         label: cat === '~' ? 'other' : cat,
         visual: categoryVisual(deck, cat, regions),
-        inert: inert(deck, 'category', cat, regions),
+        inert: inert(deck, cat, regions, 'category'),
         parts: [...byPart.entries()].map(([pkey, rs]) => ({
           key: pkey,
           label: pkey,
           scenes: rs.map((r) => r.scene ?? null),
           triggerable: !(rs.length === 1 && rs[0].scene),
           visual: partVisual(deck, pkey, rs, deck.triggeredCategories.has(cat), catPlaying),
-          inert:
-            inert(deck, 'part', cat, rs) ||
-            !(deck.drycell && rs.some((r) => regionInSelectedScene(deck.drycell!, deck.selectedScenes, r))),
+          inert: inert(deck, cat, rs, 'part'),
         })),
       });
     }
@@ -188,7 +183,13 @@ function buildDeckState(deck: DeckRuntime): DeckState {
 function updateStore(): void {
   const beat = transportRunning ? nowBeat(clock, nowFn()) : 0;
   const deckStates: Record<string, DeckState> = {};
-  for (const deck of decks.values()) deckStates[deck.id] = buildDeckState(deck);
+  for (const deck of decks.values()) {
+    if (deck.dirtyState || !deck.cachedState) {
+      deck.cachedState = buildDeckState(deck);
+      deck.dirtyState = false;
+    }
+    deckStates[deck.id] = deck.cachedState;
+  }
   engineStore.setState({
     transport: {
       beat,
@@ -215,7 +216,8 @@ function applyPerform(deck: DeckRuntime): void {
 }
 
 // Schedule the audio for a transition at an exact boundary time (lookahead).
-// Reads the requested state (deckTriggered + selectedScenes), not the current.
+// Reads the requested state (deckTriggered + selectedScenes + category/part
+// toggles), not the current.
 function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
   if (!deck.drycell) return;
   const target = deck.deckTriggered
@@ -237,12 +239,28 @@ function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
   }
 }
 
+// What is actually scheduled to sound under the current requested state — the
+// truthful sounding sets, scene-filtered. These back `playing` in the snapshot.
+function soundingSets(deck: DeckRuntime): { cats: Set<string>; parts: Set<string> } {
+  if (!deck.drycell) return { cats: new Set(), parts: new Set() };
+  const sounding = regionsToPlay(deck.drycell, deck.selectedScenes, deck.triggeredCategories, deck.triggeredParts);
+  const cats = new Set<string>();
+  const parts = new Set<string>();
+  for (const r of sounding) {
+    cats.add(categoryKey(r));
+    parts.add(partKey(r));
+  }
+  return { cats, parts };
+}
+
 // Flip the observable state at the boundary (the audio was already scheduled ahead).
 function flipTransitionState(deck: DeckRuntime): void {
   deck.deckPlaying = deck.deckTriggered;
   deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
-  deck.playingCategories = deck.deckPlaying ? new Set(deck.triggeredCategories) : new Set();
-  deck.playingParts = deck.deckPlaying ? new Set(deck.triggeredParts) : new Set();
+  const sounding = deck.deckPlaying ? soundingSets(deck) : { cats: new Set<string>(), parts: new Set<string>() };
+  deck.playingCategories = sounding.cats;
+  deck.playingParts = sounding.parts;
+  deck.dirtyState = true;
   debugLog('flip', deck.id, 'playing', deck.deckPlaying, 'scenes', deck.playingScenes);
 }
 
@@ -258,6 +276,7 @@ function stopDeckImmediate(deck: DeckRuntime): void {
   deck.pendingBoundary = null;
   deck.flipAt = null;
   deck.pendingSourceTempo = null;
+  deck.dirtyState = true;
   pendingTempo = null;
   transportRunning = false;
 }
@@ -320,15 +339,18 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
       .load(audioUrl(d.drycell.slug)) // the drycell slug, not the deck id
       .then(() => {
         deck.loaded = true;
+        deck.dirtyState = true;
         updateStore();
       })
       .catch((e) => console.error(e));
   }
+  deck.dirtyState = true;
   updateStore();
 }
 
 function triggerDeck(deck: DeckRuntime): void {
   deck.deckTriggered = true;
+  deck.dirtyState = true;
   if (!transportRunning) {
     // cold start: anchor beat 0 now (small lookahead) and start immediately
     const ctx = getCtx();
@@ -338,8 +360,9 @@ function triggerDeck(deck: DeckRuntime): void {
     transportRunning = true;
     deck.deckPlaying = true;
     deck.playingScenes = { ...deck.selectedScenes };
-    deck.playingCategories = new Set(deck.triggeredCategories);
-    deck.playingParts = new Set(deck.triggeredParts);
+    const sounding = soundingSets(deck);
+    deck.playingCategories = sounding.cats;
+    deck.playingParts = sounding.parts;
     deck.pendingBoundary = null;
     deck.flipAt = null;
     deck.audio.setTargetTempo(clock.tempo);
@@ -361,6 +384,7 @@ function markPending(deck: DeckRuntime): void {
 
 function untriggerDeck(deck: DeckRuntime): void {
   deck.deckTriggered = false;
+  deck.dirtyState = true;
   // Cancel any pending scene trigger — a stop wins over a scene change.
   deck.selectedScenes = { ...deck.playingScenes };
   markPending(deck);
@@ -372,6 +396,7 @@ function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): vo
   // stop is pending (deck untriggered but still playing).
   if (!deck.deckTriggered && deck.deckPlaying) return;
   deck.selectedScenes[sceneGroupId] = scene;
+  deck.dirtyState = true;
   if (deck.deckTriggered) markPending(deck);
   updateStore();
 }
@@ -379,6 +404,7 @@ function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): vo
 function toggleCategory(deck: DeckRuntime, category: string, on: boolean): void {
   if (on) deck.triggeredCategories.add(category);
   else deck.triggeredCategories.delete(category);
+  deck.dirtyState = true;
   markPending(deck);
   updateStore();
 }
@@ -386,6 +412,7 @@ function toggleCategory(deck: DeckRuntime, category: string, on: boolean): void 
 function togglePart(deck: DeckRuntime, partId: string, on: boolean): void {
   if (on) deck.triggeredParts.add(partId);
   else deck.triggeredParts.delete(partId);
+  deck.dirtyState = true;
   markPending(deck);
   updateStore();
 }
@@ -397,6 +424,7 @@ function moveKnob(deck: DeckRuntime, knobId: string, value: number): void {
 
 function setDeckSourceTempo(deck: DeckRuntime, bpm: number): void {
   const tempo = Math.min(200, Math.max(50, bpm));
+  deck.dirtyState = true;
   if (!deck.deckPlaying) {
     deck.tempo = tempo;
     deck.audio.setSourceTempo(tempo);
@@ -409,6 +437,7 @@ function setDeckSourceTempo(deck: DeckRuntime, bpm: number): void {
 
 function setDeckLevel(deck: DeckRuntime, level: number): void {
   deck.level = Math.min(1, Math.max(0, level));
+  deck.dirtyState = true;
   deck.audio.setLevel(deck.level);
   updateStore();
 }
@@ -580,6 +609,8 @@ export function createDeckController(config: { deckId: string }): DeckController
       flipAt: null,
       pendingSourceTempo: null,
       level: 1,
+      dirtyState: true,
+      cachedState: null,
     };
     decks.set(config.deckId, deck);
   }

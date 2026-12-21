@@ -119,6 +119,7 @@ function tick(sec: number): void {
   assert(part('hats')?.visual === 'selected', 'part on, dormant');
   assert(cat('drums')?.inert === false, 'category not inert (parts in verse)');
   assert(part('hats')?.inert === true, 'hats inert (chorus not selected)');
+  assert(part('hats')?.visual === 'selected', 'scene-mismatched part shows dormant on, not playing');
   assert(part('kick')?.triggerable === false, 'single-scene part is not triggerable (scene is boss)');
   assert(part('bass')?.triggerable === true, 'un-scened part is triggerable');
 
@@ -135,6 +136,7 @@ function tick(sec: number): void {
   assert(active().includes('kick') && !active().includes('snare'), 'cold start honours part mute');
   assert(!active().includes('bass'), 'cold start honours category mute');
   assert(part('snare')?.inert === false, 'snare not inert when its scene plays');
+  assert(part('hats')?.visual === 'selected', 'sounding sets exclude scene-mismatched parts');
 
   // category off cascades: its parts show inert
   a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-a', category: 'drums', on: false });
