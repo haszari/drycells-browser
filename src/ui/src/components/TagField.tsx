@@ -29,6 +29,20 @@ export default function TagField({ value, suggestions, onChange }: Props) {
   return (
     <div className="TagField">
       <div className="TagField-box">
+        <div className="TagField-pills">
+          {value.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              className="TagField-pill TagPill"
+              onClick={() => remove(tag)}
+              aria-label={`remove ${tag}`}
+            >
+              <X size={12} />
+              {tag}
+            </button>
+          ))}
+        </div>
         <input
           className="TagField-input"
           aria-label="style tags"
@@ -50,20 +64,6 @@ export default function TagField({ value, suggestions, onChange }: Props) {
             }
           }}
         />
-        <div className="TagField-pills">
-          {value.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              className="TagField-pill"
-              onClick={() => remove(tag)}
-              aria-label={`remove ${tag}`}
-            >
-              <X size={12} />
-              {tag}
-            </button>
-          ))}
-        </div>
         <Tag size={13} className="TagField-hint" aria-hidden="true" />
       </div>
       {open && filtered.length > 0 && (

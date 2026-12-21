@@ -14,6 +14,7 @@ import {
 import { fetchIndex } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import type { DrycellIndexItem } from '../data/types';
+import TagPills from '../components/TagPills';
 
 type SortKey = 'title' | 'bpm' | 'key' | 'yml' | 'rating' | 'tags';
 
@@ -23,7 +24,7 @@ const COLUMNS: { key: SortKey; label: string; icon?: typeof Drum; className?: st
   { key: 'key', label: 'Key', icon: Piano, className: 'IndexCol--center' },
   { key: 'yml', label: 'YML', icon: FileCheck, className: 'IndexCol--center', defaultDir: 'desc' },
   { key: 'rating', label: 'Rating', icon: Star, className: 'IndexCol--center', defaultDir: 'desc' },
-  { key: 'tags', label: 'Style tags', icon: Tag, className: 'IndexCol--center', defaultDir: 'desc' },
+  { key: 'tags', label: 'Style tags', icon: Tag, defaultDir: 'desc' },
 ];
 
 function sortValue(d: DrycellIndexItem, key: SortKey): string | number | boolean | null {
@@ -180,7 +181,9 @@ export default function IndexPage() {
                 {d.yml && <Check size={14} aria-label="yml" />}
               </td>
               <td className="IndexCol--center">{d.rating > 0 ? d.rating : ''}</td>
-              <td className="IndexCol--center">{d.tags.join(' · ')}</td>
+              <td>
+                <TagPills tags={d.tags} />
+              </td>
             </tr>
           ))}
         </tbody>

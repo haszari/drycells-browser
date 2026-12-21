@@ -12,6 +12,7 @@ import Deck from '../components/Deck';
 import Knob from '../components/Knob';
 import RatingStars from '../components/RatingStars';
 import SelectField from '../components/SelectField';
+import TagPills from '../components/TagPills';
 import { fetchConfig, fetchDrycell, fetchIndex } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import type { CategoryConfig, Drycell } from '../data/types';
@@ -78,15 +79,13 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
           disabled={visual !== 'idle'}
           searchable
         />
-        {meta && (
+        {meta && (meta.bpm !== null || meta.key !== null) && (
           <span className="DeckSlot-header-meta">
-            {meta.bpm ?? '—'} bpm {meta.key ?? '—'}
+            {[meta.bpm !== null ? `${meta.bpm} bpm` : '', meta.key ?? ''].filter(Boolean).join(' ')}
           </span>
         )}
-        {meta && <RatingStars value={meta.rating} size={12} ariaLabel={`${meta.rating} stars`} />}
-        {meta && (
-          <span className="DeckSlot-header-tags">{meta.tags.join(' ') || '—'}</span>
-        )}
+        {meta && meta.rating > 0 && <RatingStars value={meta.rating} size={12} ariaLabel={`${meta.rating} stars`} />}
+        {meta && <TagPills tags={meta.tags} />}
       </div>
       {controller && drycell && (
         <Deck

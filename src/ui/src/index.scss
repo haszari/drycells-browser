@@ -208,19 +208,13 @@ th.IndexCol--center {
 
 .TagCloud-tag {
   border: none;
-  border-radius: 3px;
-  background: var(--surface);
-  color: var(--ink);
   font: inherit;
-  font-size: 0.8em;
-  font-weight: 600;
-  padding: 0.15em 0.45em;
   cursor: pointer;
 }
 
 .TagCloud-tag--active {
-  background: var(--accent);
-  color: var(--surface);
+  background: var(--accent-ink);
+  color: var(--bg);
 }
 
 // ---- song page ----
@@ -513,8 +507,7 @@ audio {
   font-weight: 700;
 }
 
-.DeckSlot-header-meta,
-.DeckSlot-header-tags {
+.DeckSlot-header-meta {
   font-size: 0.8em;
   white-space: nowrap;
 }
@@ -584,20 +577,31 @@ audio {
   gap: 0.3em;
 }
 
-.TagField-pill {
+.TagPills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em;
+}
+
+// filled pill for style tags: dark fill, light text (static span,
+// editable TagField button, and index tag-cloud buttons)
+.TagPill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.2em;
-  border: none;
-  background: var(--pale-grey);
-  color: var(--ink);
   border-radius: 3px;
-  font: inherit;
+  background: var(--accent);
+  color: var(--bg);
   font-size: 0.8em;
   font-weight: 600;
   line-height: 1.2;
   padding: 0.15em 0.35em;
+}
+
+.TagField-pill {
+  gap: 0.2em;
+  border: none;
+  font: inherit;
   cursor: pointer;
 }
 
