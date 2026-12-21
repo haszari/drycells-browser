@@ -31,7 +31,7 @@ interface DeckRuntime {
   deckTriggered: boolean;
   deckPlaying: boolean;
   pendingBoundary: number | null; // phrase boundary beat for the pending transition
-  flipAt: number | null; // boundary beat to flip state at (after audio is scheduled)
+  flipAt: number | null; // wall-clock time to flip state at (audio was scheduled ahead)
   pendingSourceTempo: { bpm: number; boundary: number; scheduled: boolean } | null; // deck source-tempo change pending
   level: number; // per-deck master gain (0–1)
   dirtyState: boolean; // snapshot inputs changed — recompute lazily
@@ -494,17 +494,18 @@ function onTick(): void {
           deck.pendingSourceTempo = null;
         }
       }
-      // schedule the audio transition ahead of the boundary (lookahead)
+      // schedule the audio transition ahead of the boundary (lookahead); the
+      // flip is a wall-clock time so a tempo re-anchor cannot shift it
       if (deck.pendingBoundary !== null) {
         const boundaryTime = beatToTime(clock, deck.pendingBoundary);
         if (boundaryTime <= now + HORIZON_SEC) {
           scheduleTransition(deck, boundaryTime);
-          deck.flipAt = deck.pendingBoundary;
+          deck.flipAt = boundaryTime;
           deck.pendingBoundary = null;
         }
       }
-      // flip the observable state once the boundary has passed
-      if (deck.flipAt !== null && beat >= deck.flipAt) {
+      // flip the observable state once the boundary time has passed
+      if (deck.flipAt !== null && now >= deck.flipAt) {
         flipTransitionState(deck);
         deck.flipAt = null;
       }

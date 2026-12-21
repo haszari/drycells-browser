@@ -99,6 +99,20 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   );
 }
 
+// regression: retempo never resurrects a loop that is already stopping
+{
+  const clock5 = makeClock(0);
+  const ctx5 = new FakeAudioContext();
+  const deck5 = new DeckAudio({ now: clock5.now, ctx: ctx5 as unknown as AudioContext });
+  deck5.buffer = {} as AudioBuffer;
+  deck5.setTiming(120, 0);
+  deck5.startLoop(region, 8);
+  deck5.tick(7.8, 0.3); // copy at 8
+  deck5.stopLoop('b', 16); // stop marked
+  deck5.retempo(20); // a tempo change lands later — the stop must win
+  assert(deck5.activeRegionIds().length === 0, 'stopping loop not restarted by retempo');
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);
