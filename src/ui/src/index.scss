@@ -577,7 +577,8 @@ audio {
   white-space: nowrap;
 }
 
-// tempo value pulses while a change is pending (until the phrase boundary)
+// tempo value flashes while a change is pending — it keeps showing the current
+// tempo until the change applies at the phrase boundary
 @keyframes TwoDeckTempoPulse {
   0%, 100% {
     color: var(--ink);
@@ -585,6 +586,16 @@ audio {
   50% {
     color: var(--muted);
   }
+}
+
+// large pill around the knob and the live tempo readout
+.TwoDeckPage-tempo-box {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  padding: 0.4em 1.1em;
 }
 
 .TwoDeckPage-tempo-value {

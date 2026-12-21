@@ -130,23 +130,26 @@ export default function TwoDeckPage() {
   if (!index || !categoryConfig) return <p>Loading…</p>;
 
   const pending = transport.pendingTempo !== null;
-  const displayTempo = pending ? (transport.pendingTempo as number) : transport.tempo;
+  const formatTempo = (b: number) => (Number.isInteger(b) ? b.toFixed(0) : b.toFixed(1));
 
   return (
     <div className="TwoDeckPage">
       <div className="TwoDeckPage-tempo">
-        <Knob
-          label="tempo"
-          min={50}
-          max={200}
-          step={1}
-          value={transport.tempo}
-          unit="bpm"
-          onChange={(v) => setTransportTempo(v)}
-        />
-        <span className={`TwoDeckPage-tempo-value${pending ? ' TwoDeckPage-tempo-value--pending' : ''}`}>
-          {displayTempo} bpm
-        </span>
+        <div className="TwoDeckPage-tempo-box">
+          <Knob
+            label="tempo"
+            min={50}
+            max={200}
+            step={0.5}
+            value={transport.tempo}
+            mode="value"
+            format={formatTempo}
+            onChange={(v) => setTransportTempo(v)}
+          />
+          <span className={`TwoDeckPage-tempo-value${pending ? ' TwoDeckPage-tempo-value--pending' : ''}`}>
+            {formatTempo(transport.tempo)} bpm
+          </span>
+        </div>
       </div>
       <div className="TwoDeckPage-decks">
         <DeckSlot deckId="deck-a" index={index.items} categoryConfig={categoryConfig} />
