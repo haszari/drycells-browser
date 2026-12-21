@@ -2,7 +2,7 @@
 // the stop-before-boundary path must not schedule the copy at the boundary.
 // Run: npx tsx test/deckAudio.test.ts
 import { DeckAudio } from '../src/audio/audioEngine';
-import { FakeAudioContext, makeClock } from './fakeAudio';
+import { FakeAudioContext, FakeGain, makeClock } from './fakeAudio';
 import type { Region } from '../src/data/types';
 
 let failures = 0;
@@ -51,6 +51,33 @@ assert(ctx2.sources[0].playbackRate.value === 1.25, 'copy stretches 120 → 150 
 deck2.tick(14.2, 0.3);
 const second = ctx2.sources[1]?.started?.when ?? -1;
 assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop period uses the target tempo');
+
+// regression: a copy scheduled after the stop plan, starting just below the
+// boundary, must fade at the boundary — not play its full body past the stop
+{
+  const clock3 = makeClock(0);
+  const ctx3 = new FakeAudioContext();
+  const deck3 = new DeckAudio({ now: clock3.now, ctx: ctx3 as unknown as AudioContext });
+  deck3.buffer = {} as AudioBuffer;
+  deck3.setTiming(120, 0);
+  deck3.startLoop(region, 8);
+  deck3.tick(7.8, 0.3); // copy at 8 (ends 16)
+  deck3.tick(15.8, 0.3); // copy at 16 (ends 24); next copy due at 24
+  deck3.stopLoop('b', 24.25); // stop lands mid-body of the next copy
+  deck3.tick(23.95, 0.3); // schedules the copy at 24 (24 < stopAt)
+  const copy = ctx3.sources[2];
+  assert(copy?.started?.when === 24, 'spanning copy scheduled below the boundary');
+  const gain = (copy?.connectedTo as FakeGain | undefined)?.events ?? [];
+  const fadeSec = 0.25 * 0.5; // STOP_FADE_BEATS at 120 bpm
+  assert(
+    gain.some((e) => e.method === 'set' && Math.abs(e.time - 24.25) < 0.001),
+    'stop fade holds the gain at the boundary'
+  );
+  assert(
+    gain.some((e) => e.method === 'ramp' && e.value === 0 && Math.abs(e.time - (24.25 + fadeSec)) < 0.001),
+    'stop fade ramps to silence at the boundary'
+  );
+}
 
 if (failures) {
   console.error(`${failures} test(s) failed`);

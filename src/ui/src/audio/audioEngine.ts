@@ -296,11 +296,26 @@ export class DeckAudio {
     gain.gain.setValueAtTime(0, when);
     gain.gain.linearRampToValueAtTime(REGION_GAIN, when + FADE_IN_SEC);
 
-    // tail-end fade-out: de-click the ring-out end (only when there is a tail)
-    if (loop.state.tailFadeSec > 0) {
+    // A copy scheduled after the stop was marked can still start just below
+    // the boundary (advanceCopies allows start < stopAt). If the stop lands
+    // in its body, bake the stop fade into its envelope — it must not play on.
+    // (Stop in the tail = the deliberate ring-out; no fade, like planned stops.)
+    const stopAt = loop.state.stopAt;
+    const stopFades =
+      stopAt !== null && when < stopAt && stopAt < when + loop.state.bodySec;
+
+    // tail-end fade-out: de-click the ring-out end (only when there is a tail
+    // and no stop fade overrides it — its later events would reset the gain)
+    if (loop.state.tailFadeSec > 0 && !stopFades) {
       const fadeStart = when + dur - loop.state.tailFadeSec;
       gain.gain.setValueAtTime(REGION_GAIN, fadeStart);
       gain.gain.linearRampToValueAtTime(0, when + dur);
+    }
+
+    if (stopFades) {
+      const fadeSec = STOP_FADE_BEATS * (60 / this.targetBpm);
+      gain.gain.setValueAtTime(REGION_GAIN, stopAt as number);
+      gain.gain.linearRampToValueAtTime(0, (stopAt as number) + fadeSec);
     }
 
     src.connect(gain);

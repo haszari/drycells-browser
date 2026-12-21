@@ -6,6 +6,7 @@ export class FakeSource {
   buffer: unknown = null;
   started: { when: number; offset: number } | null = null;
   stopped: number | null = null;
+  connectedTo: unknown = null;
   playbackRate = { value: 1 };
   start(when: number, offset: number): void {
     this.started = { when, offset };
@@ -13,16 +14,21 @@ export class FakeSource {
   stop(when: number): void {
     this.stopped = when;
   }
-  connect(): void {}
+  connect(node: unknown): void {
+    this.connectedTo = node;
+  }
 }
 
 export class FakeGain {
+  events: { method: 'set' | 'ramp'; time: number; value: number }[] = [];
   gain = {
     value: 1,
-    setValueAtTime: (v: number) => {
-      this.value = v;
+    setValueAtTime: (v: number, t = 0) => {
+      this.events.push({ method: 'set', time: t, value: v });
     },
-    linearRampToValueAtTime: () => {},
+    linearRampToValueAtTime: (v: number, t = 0) => {
+      this.events.push({ method: 'ramp', time: t, value: v });
+    },
     cancelScheduledValues: () => {},
   };
   connect(): void {}
