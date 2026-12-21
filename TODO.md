@@ -3,6 +3,10 @@
 ### IN PROGRESS / current
 - [x] Synched playback & triggering - within deck: start/stop deck, switch scenes on phrase.
 - [x] Trigger / untrigger each part individually, incl show hierarchy with scene groups, and hierarchy within drums, synth etc. Consider hardware mapping convention/defaults vs perform buttons (i.e. trigger groups) vs edit/author per region.
+- [ ] test these a lot!
+
+#### lil bugs
+
 
 ## To triage
 

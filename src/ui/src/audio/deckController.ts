@@ -31,7 +31,7 @@ interface DeckRuntime {
   deckTriggered: boolean;
   deckPlaying: boolean;
   pendingBoundary: number | null; // phrase boundary beat for the pending transition
-  flipAt: number | null; // wall-clock time to flip state at (audio was scheduled ahead)
+  applyAt: number | null; // wall-clock time to apply the transition (audio was scheduled ahead)
   pendingSourceTempo: { bpm: number; boundary: number; scheduled: boolean } | null; // deck source-tempo change pending
   level: number; // per-deck master gain (0–1)
   dirtyState: boolean; // snapshot inputs changed — recompute lazily
@@ -253,15 +253,16 @@ function soundingUnits(deck: DeckRuntime): { categories: Set<string>; parts: Set
   return { categories, parts };
 }
 
-// Flip the observable state at the boundary (the audio was already scheduled ahead).
-function flipTransitionState(deck: DeckRuntime): void {
+// Apply the transition at the boundary: playing := triggered (the audio
+// was already scheduled ahead).
+function applyTransition(deck: DeckRuntime): void {
   deck.deckPlaying = deck.deckTriggered;
   deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
   const sounding = deck.deckPlaying ? soundingUnits(deck) : { categories: new Set<string>(), parts: new Set<string>() };
   deck.playingCategories = sounding.categories;
   deck.playingParts = sounding.parts;
   deck.dirtyState = true;
-  debugLog('flip', deck.id, 'playing', deck.deckPlaying, 'scenes', deck.playingScenes);
+  debugLog('apply', deck.id, 'playing', deck.deckPlaying, 'scenes', deck.playingScenes);
 }
 
 // Stop a deck immediately (no quantization) — for edit-mode solo taking over.
@@ -274,7 +275,7 @@ function stopDeckImmediate(deck: DeckRuntime): void {
   deck.playingCategories = new Set();
   deck.playingParts = new Set();
   deck.pendingBoundary = null;
-  deck.flipAt = null;
+  deck.applyAt = null;
   deck.pendingSourceTempo = null;
   deck.dirtyState = true;
   pendingTempo = null;
@@ -364,7 +365,7 @@ function triggerDeck(deck: DeckRuntime): void {
     deck.playingCategories = sounding.categories;
     deck.playingParts = sounding.parts;
     deck.pendingBoundary = null;
-    deck.flipAt = null;
+    deck.applyAt = null;
     deck.audio.setTargetTempo(clock.tempo);
     scheduleTransition(deck, when);
     // schedule the first copies now instead of waiting for the next tick
@@ -495,19 +496,19 @@ function onTick(): void {
         }
       }
       // schedule the audio transition ahead of the boundary (lookahead); the
-      // flip is a wall-clock time so a tempo re-anchor cannot shift it
+      // the apply is a wall-clock time so a tempo re-anchor cannot shift it
       if (deck.pendingBoundary !== null) {
         const boundaryTime = beatToTime(clock, deck.pendingBoundary);
         if (boundaryTime <= now + HORIZON_SEC) {
           scheduleTransition(deck, boundaryTime);
-          deck.flipAt = boundaryTime;
+          deck.applyAt = boundaryTime;
           deck.pendingBoundary = null;
         }
       }
-      // flip the observable state once the boundary time has passed
-      if (deck.flipAt !== null && now >= deck.flipAt) {
-        flipTransitionState(deck);
-        deck.flipAt = null;
+      // apply the transition once the boundary time has passed
+      if (deck.applyAt !== null && now >= deck.applyAt) {
+        applyTransition(deck);
+        deck.applyAt = null;
       }
     }
   }
@@ -622,7 +623,7 @@ export function createDeckController(config: { deckId: string }): DeckController
       deckTriggered: false,
       deckPlaying: false,
       pendingBoundary: null,
-      flipAt: null,
+      applyAt: null,
       pendingSourceTempo: null,
       level: 1,
       dirtyState: true,
