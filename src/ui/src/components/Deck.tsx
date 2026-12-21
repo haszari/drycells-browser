@@ -321,6 +321,7 @@ export default function Deck({
               >
                 {cat.label}
               </button>
+              <div className="Deck-trigger-parts">
               {cat.parts.length === 1 ? (
                 <button
                   type="button"
@@ -358,6 +359,7 @@ export default function Deck({
                   </Fragment>
                 ))
               )}
+              </div>
             </div>
           ))}
         </div>
