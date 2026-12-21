@@ -373,10 +373,11 @@ audio {
   padding: 0.2em 0.7em;
 }
 
-// single-part category: the region label is informational (the category pill
-// is the trigger) and scene sub-captions group multi-part rows
-.Deck-trigger-label {
-  font-size: 0.85em;
+// single-part category / scene-confined part: a pill that shows state but is
+// not a trigger — lighter shade, no pointer
+.Deck-trigger-pill--static {
+  cursor: default;
+  opacity: 0.75;
 }
 
 .Deck-trigger-scene-label {
@@ -395,7 +396,7 @@ audio {
 
 .Deck-trigger-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 0.35em;
 }

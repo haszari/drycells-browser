@@ -322,7 +322,11 @@ export default function Deck({
                 {cat.label}
               </button>
               {cat.parts.length === 1 ? (
-                <span className="Deck-trigger-label">{cat.parts[0].label}</span>
+                <span
+                  className={`Deck-trigger-pill Deck-trigger-pill--static${unitCls(cat.parts[0].visual, cat.parts[0].inert)}`}
+                >
+                  {cat.parts[0].label}
+                </span>
               ) : (
                 sceneSegments(cat.parts).map((seg) => (
                   <Fragment key={seg.scene ?? 'unscened'}>
@@ -339,7 +343,10 @@ export default function Deck({
                           {p.label}
                         </button>
                       ) : (
-                        <span key={p.key} className="Deck-trigger-label">
+                        <span
+                          key={p.key}
+                          className={`Deck-trigger-pill Deck-trigger-pill--static${unitCls(p.visual, p.inert)}`}
+                        >
                           {p.label}
                         </span>
                       )
