@@ -411,6 +411,12 @@ audio {
   gap: 0.35em;
 }
 
+// part pills are subordinate to the category — smaller than category/scene
+.Deck-trigger-parts .Deck-trigger-pill {
+  font-size: 0.78em;
+  padding: 0.22em 0.6em;
+}
+
 .Deck-trigger-pill {
   border: none;
   border-radius: 4px;
