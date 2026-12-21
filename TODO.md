@@ -1,8 +1,8 @@
 # Todos
 
 ### IN PROGRESS / current
-- Synched playback & triggering - within deck: start/stop deck, switch scenes on phrase.
-- Trigger / untrigger each part individually, incl show hierarchy with scene groups, and hierarchy within drums, synth etc. Consider hardware mapping convention/defaults vs perform buttons (i.e. trigger groups) vs edit/author per region.
+- [x] Synched playback & triggering - within deck: start/stop deck, switch scenes on phrase.
+- [x] Trigger / untrigger each part individually, incl show hierarchy with scene groups, and hierarchy within drums, synth etc. Consider hardware mapping convention/defaults vs perform buttons (i.e. trigger groups) vs edit/author per region.
 
 ## To triage
 
@@ -13,6 +13,7 @@
 - Playback + editing coexist — rename/relabel while playing must not stop audio; fx param tweaks update live; topology changes rebuild chains and reconnect (verify no glitches).
 - Simple mix controls - part levels.
 - MIDI control of performance params.
+- Faders pre-effects. Maybe via buses for effects vs. main loop.
 
 ## Edit screen
 
@@ -51,5 +52,13 @@
 
 ## Bugs / minor
 
+- Responsive layout - reasonable on wide range of sizes.
+- Touch friendly - large/reasonable hit targets.
 - Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
 - Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 
+
+## Big picture, wild, long term, aspirational
+
+- Ableton 13 js plugin to load drycell meta => channel with drum rack, samplers, effects. (good test for routing model being "standard")
+- Native macOS app in Swift + cpp / audio processing best practice core (JUCE?).
+- Plugin - use this inside DAW.

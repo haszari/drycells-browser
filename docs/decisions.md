@@ -218,3 +218,10 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Decks are always synced to the clock. A free-running deck (own speed + sync toggle) would need per-deck grids and a sync state — deliberately avoided.
 - Tempo changes (global or source) are quantized like triggers: pending until the next phrase boundary, where the clock re-anchors (beat preserved) and decks re-schedule (`retempo`).
 - Link-compatible: the transport clock is the seam; under Ableton Link it is driven externally and the global tempo control reflects Link's tempo. Fully dynamic (ramped/continuous) tempo is deferred — it needs more complex audio processing.
+
+## D35: Part triggering — category/part toggles as a command layer
+- A part is a playable loop region (`type != oneshot`, not disabled), grouped by `category`; display label is `region.label ?? id`. Hierarchy: deck → scene group → category → part, plus un-scened categories as their own rows.
+- The panel shows all parts of a category, across scenes: commands map independent of scene data — "trigger hats" must exist even when the current scene has no hats. Parts that cannot sound now (scene not selected, category off) are dimmed (`inert`) but still toggleable.
+- Toggles are always applicable: dormant while the deck is stopped (mute-map pre-configuration for the standard build-up flow — start with a subset, add parts live), quantized to the phrase boundary while playing.
+- On load every category/part is triggered; re-applies reconcile (existing keys keep the performer's choice, new keys default on). `willPlay` shows only when the unit would actually sound at the boundary — a gated part shows `selected` + inert instead.
+- Visual states renamed armed→`willPlay`, stopping→`willStop` (they mean "definitely plays/stops at the boundary"). Future: editor-time mapping of which triggers the deck exposes (hardware mapping).

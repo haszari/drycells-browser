@@ -130,3 +130,17 @@ One commit each.
 2. Controller state/actions/visuals + controller tests.
 3. Trigger panel UI in Deck.
 4. Docs: architecture, USAGE, decisions (D35).
+
+## Post-implementation notes
+
+- Implemented across commits `4acff96` (filter + tests), `6ffa567` (controller
+  state/actions/visuals + willPlay/willStop rename), `df8694a` (grid UI),
+  docs commit (D35).
+- Deviation from the plan table: `willPlay` derives only when the unit would
+  actually sound at the next boundary (category on, part's scene selected) —
+  a gated unit shows `selected` + inert instead of pulsing a start that will
+  not sound. Recorded in D35.
+- The trigger grid is flat (one row per category), not scene-group sections:
+  scene pills stay in the transport row; scene membership shows via the
+  inert dim. Smart cell hiding and hierarchy labels are follow-up iterations
+  after playing with it.
