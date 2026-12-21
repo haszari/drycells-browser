@@ -141,7 +141,7 @@ export default function TwoDeckPage() {
             min={50}
             max={200}
             step={0.5}
-            value={transport.tempo}
+            value={transport.pendingTempo ?? transport.tempo}
             unit="bpm"
             mode="value"
             format={formatTempo}
