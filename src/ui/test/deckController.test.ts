@@ -156,6 +156,28 @@ function tick(sec: number): void {
   a.dispose();
 }
 
+// test 4: label part identity — regions sharing a label are one unit across scenes
+{
+  const d: Drycell = {
+    ...drycell,
+    regions: [
+      { id: 'bl-v', label: 'bassline', type: 'loop', category: 'synth', scene: 'verse', start: 0, length: 16 },
+      { id: 'bl-c', label: 'bassline', type: 'loop', category: 'synth', scene: 'chorus', start: 0, length: 16 },
+    ],
+  };
+  const a = createDeckController({ deckId: 'deck-a' });
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-a', d });
+  const synth = engineStore.getState().decks['deck-a'].categories.find((c) => c.key === 'synth');
+  assert(synth?.parts.length === 1 && synth.parts[0].key === 'bassline', 'same label collapses to one part unit');
+  assert(synth?.parts[0].inert === false, 'multi-scene part is not inert');
+
+  // one toggle gates the part in every scene
+  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partId: 'bassline', on: false });
+  assert(engineStore.getState().decks['deck-a'].categories.find((c) => c.key === 'synth')?.parts[0].visual === 'idle', 'label part off shows idle');
+
+  a.dispose();
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

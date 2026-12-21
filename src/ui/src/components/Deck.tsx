@@ -48,13 +48,15 @@ function unitCls(visual: SceneVisual, inert: boolean): string {
 const unitOn = (visual: SceneVisual): boolean =>
   visual === 'playing' || visual === 'willPlay' || visual === 'selected';
 
-// Group parts by scene for sub-captions; un-scened first, then first-appearance order.
+// Group parts by scene for sub-captions: a part confined to one scene goes
+// under that scene's caption; un-scened or multi-scene parts stay uncaptioned.
 function sceneSegments(parts: PartState[]): { scene: string | null; parts: PartState[] }[] {
   const segments: { scene: string | null; parts: PartState[] }[] = [];
   for (const p of parts) {
-    let seg = segments.find((s) => s.scene === p.scene);
+    const segScene = p.scenes.length === 1 ? p.scenes[0] : null;
+    let seg = segments.find((s) => s.scene === segScene);
     if (!seg) {
-      seg = { scene: p.scene, parts: [] };
+      seg = { scene: segScene, parts: [] };
       segments.push(seg);
     }
     seg.parts.push(p);

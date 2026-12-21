@@ -18,7 +18,7 @@ export interface TriggerUnitState {
 }
 
 export interface PartState extends TriggerUnitState {
-  scene: string | null; // region's scene, for sub-grouping in the grid
+  scenes: (string | null)[]; // scenes this part spans (region-level); empty = un-scened
 }
 
 export interface CategoryState extends TriggerUnitState {

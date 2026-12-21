@@ -30,6 +30,8 @@ const snare = { id: 'snare', type: 'loop' as const, category: 'drums' as const, 
 const hats = { id: 'hats', type: 'loop' as const, category: 'drums' as const, scene: 'verse', start: 0, length: 16 };
 const hatsChorus = { id: 'hats-chorus', type: 'loop' as const, category: 'drums' as const, scene: 'chorus', start: 0, length: 16 };
 const bass = { id: 'bass', type: 'loop' as const, category: 'bass' as const, start: 0, length: 16 };
+const basslineV = { id: 'bassline-v', label: 'bassline', type: 'loop' as const, category: 'synth' as const, scene: 'verse', start: 0, length: 16 };
+const basslineC = { id: 'bassline-c', label: 'bassline', type: 'loop' as const, category: 'synth' as const, scene: 'chorus', start: 0, length: 16 };
 const stab = { id: 'stab', type: 'oneshot' as const, category: 'fx' as const, start: 0, length: 1 };
 const off = { id: 'off', type: 'loop' as const, category: 'drums' as const, scene: 'verse', start: 0, length: 16, disabled: true };
 
@@ -89,6 +91,25 @@ function all(d: Drycell): { cats: Set<string>; parts: Set<string> } {
   t.cats.delete('drums');
   const ids = regionsToPlay(d, { drums: 'chorus' }, t.cats, t.parts).map((r) => r.id);
   assert(!ids.includes('hats-chorus'), 'category off wins over matching scene and part on');
+}
+
+// same label across scenes = one part: one toggle gates all its regions,
+// scene selection picks which region sounds
+{
+  const d = mkDrycell([basslineV, basslineC]);
+  const t = all(d);
+  // part set uses the part identity (label), not region ids
+  t.parts = new Set(['bassline']);
+  assert(
+    regionsToPlay(d, { synth: 'verse' }, t.cats, t.parts).map((r) => r.id).join() === 'bassline-v',
+    'label part: verse selection sounds the verse region'
+  );
+  assert(
+    regionsToPlay(d, { synth: 'chorus' }, t.cats, t.parts).map((r) => r.id).join() === 'bassline-c',
+    'label part: chorus selection sounds the chorus region'
+  );
+  t.parts.delete('bassline');
+  assert(regionsToPlay(d, { synth: 'verse' }, t.cats, t.parts).length === 0, 'label part off silences every region');
 }
 
 if (failures) {

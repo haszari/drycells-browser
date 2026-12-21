@@ -177,7 +177,6 @@ Open questions — resolved:
 - Q3 inert parts stay clickable (command layer, D35).
 
 ### Part naming (rev 1)
-
 Play-test found raw region ids (`r1`, `r2`) in the grid are meaningless when
 the region also has a label and a scene. Decided:
 
@@ -187,6 +186,15 @@ the region also has a label and a scene. Decided:
 - Correction: the editor already has a label column in RegionEditor — no bug.
   The id-noise came from data authored without labels, so the grid is what
   needed the scene/label context (N2 above).
+
+### Part identity (rev 2)
+
+Play-test: a musical part that exists as one region per scene showed as
+multiple scene-gated pills — clickable but inert ones felt broken. Decided:
+parts are keyed by `label ?? id`, not region id. Regions sharing a label are
+one part across scenes: one toggle gates all of them, the scene selection
+picks which region sounds. Unlabeled regions are each their own part (label
+them in the editor to unify).
 
 ## Implementation
 

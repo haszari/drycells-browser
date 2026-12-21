@@ -4,7 +4,7 @@
 
 import { createStore } from 'zustand/vanilla';
 import { DeckAudio } from './audioEngine';
-import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob, regionsToPlay, playableLoops, regionInSelectedScene, categoryKey } from './engine';
+import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob, regionsToPlay, playableLoops, regionInSelectedScene, categoryKey, partKey } from './engine';
 import { nowBeat, beatToTime, nextBoundary, type Transport } from './transport';
 import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
 import { debugLog } from './debug';
@@ -94,20 +94,21 @@ function categoryVisual(deck: DeckRuntime, cat: string, regions: Region[]): Scen
     !!d &&
     regions.some(
       (r) =>
-        deck.triggeredParts.has(r.id) && regionInSelectedScene(d, deck.selectedScenes, r)
+        deck.triggeredParts.has(partKey(r)) && regionInSelectedScene(d, deck.selectedScenes, r)
     );
   if (triggered && deck.deckTriggered && canSound) return 'willPlay';
   if (triggered) return 'selected';
   return 'idle';
 }
 
-function partVisual(deck: DeckRuntime, r: Region, catOn: boolean, catPlaying: boolean): SceneVisual {
-  const triggered = deck.triggeredParts.has(r.id);
-  const playing = catPlaying && deck.playingParts.has(r.id);
+function partVisual(deck: DeckRuntime, pkey: string, regions: Region[], catOn: boolean, catPlaying: boolean): SceneVisual {
+  const triggered = deck.triggeredParts.has(pkey);
+  const playing = catPlaying && deck.playingParts.has(pkey);
   if (playing && triggered) return 'playing';
   if (playing) return 'willStop';
   const d = deck.drycell;
-  const canSound = catOn && !!d && regionInSelectedScene(d, deck.selectedScenes, r);
+  const canSound =
+    catOn && !!d && regions.some((r) => regionInSelectedScene(d, deck.selectedScenes, r));
   if (triggered && deck.deckTriggered && canSound) return 'willPlay';
   if (triggered) return 'selected';
   return 'idle';
@@ -148,19 +149,26 @@ function buildDeckState(deck: DeckRuntime): DeckState {
     }
     for (const [cat, regions] of byCat) {
       const catPlaying = deck.deckPlaying && deck.playingCategories.has(cat);
+      const byPart = new Map<string, Region[]>();
+      for (const r of regions) {
+        const p = partKey(r);
+        const list = byPart.get(p) ?? [];
+        list.push(r);
+        byPart.set(p, list);
+      }
       categories.push({
         key: cat,
         label: cat === '~' ? 'other' : cat,
         visual: categoryVisual(deck, cat, regions),
         inert: inert(deck, 'category', cat, regions),
-        parts: regions.map((r) => ({
-          key: r.id,
-          label: r.label ?? r.id,
-          scene: r.scene ?? null,
-          visual: partVisual(deck, r, deck.triggeredCategories.has(cat), catPlaying),
+        parts: [...byPart.entries()].map(([pkey, rs]) => ({
+          key: pkey,
+          label: pkey,
+          scenes: rs.map((r) => r.scene ?? null),
+          visual: partVisual(deck, pkey, rs, deck.triggeredCategories.has(cat), catPlaying),
           inert:
-            inert(deck, 'part', cat, [r]) ||
-            !(deck.drycell && regionInSelectedScene(deck.drycell, deck.selectedScenes, r)),
+            inert(deck, 'part', cat, rs) ||
+            !(deck.drycell && rs.some((r) => regionInSelectedScene(deck.drycell!, deck.selectedScenes, r))),
         })),
       });
     }
@@ -254,14 +262,18 @@ function stopDeckImmediate(deck: DeckRuntime): void {
 }
 
 // Trigger sets for a drycell: category names (first-region order) and part ids.
+// Part trigger sets: keys are part identities (label ?? id), not region ids.
 function triggerKeys(d: Drycell): { cats: string[]; parts: string[] } {
   const loops = playableLoops(d);
   const cats: string[] = [];
+  const parts: string[] = [];
   for (const r of loops) {
     const c = categoryKey(r);
     if (!cats.includes(c)) cats.push(c);
+    const p = partKey(r);
+    if (!parts.includes(p)) parts.push(p);
   }
-  return { cats, parts: loops.map((r) => r.id) };
+  return { cats, parts: parts };
 }
 
 // Keep the performer's toggles for keys that still exist; new keys default on.

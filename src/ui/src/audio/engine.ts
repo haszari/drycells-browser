@@ -242,6 +242,13 @@ export function categoryKey(r: Region): string {
   return r.category ?? '~';
 }
 
+// Part identity for triggering: regions with the same label are one musical
+// part across scenes (one toggle gates all its regions; the scene selection
+// picks which region supplies the audio). Unlabeled regions are each a part.
+export function partKey(r: Region): string {
+  return r.label ?? r.id;
+}
+
 export function sceneGroups(d: Drycell): SceneGroup[] {  const parent = new Map<string, string>();
   const find = (x: string): string => {
     const p = parent.get(x);
@@ -371,7 +378,7 @@ export function regionsToPlay(
   for (const r of playableLoops(d)) {
     const cat = categoryKey(r);
     if (!categories.has(cat)) continue;
-    if (!parts.has(r.id)) continue;
+    if (!parts.has(partKey(r))) continue;
     if (!r.scene) {
       toPlay.push(r);
       continue;
