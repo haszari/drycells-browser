@@ -62,20 +62,14 @@ a {
 }
 
 .mantine-Input-section {
-  display: none;
+  // sections are controlled semantically per component: SelectField passes
+  // rightSection (chevron) per usage; NumberInputs pass hideControls
 }
 
-// but selects keep their chevron as the picker affordance
-.mantine-Select-section {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink);
-}
-
-.mantine-Select-input {
-  // clear the absolutely-positioned chevron section
-  padding-right: var(--input-right-section-size, 2em);
+// Mantine pads the input when a right section exists — the flat theme's
+// fixed padding overrides it, so restore it for inputs that have a section
+.mantine-Input-input[data-with-right-section] {
+  padding-right: var(--input-right-section-size);
 }
 
 .mantine-Select-dropdown,
