@@ -796,16 +796,13 @@ audio {
   text-align: center;
 }
 
-.Knob--active .Knob-caption-label {
+// the label↔value crossfade applies only in label mode; value mode's caption
+// is the value itself and never fades out
+.Knob--label.Knob--active .Knob-caption-label {
   opacity: 0;
 }
 
-.Knob--active .Knob-caption-value {
-  opacity: 1;
-}
-
-// value mode: the caption is the value itself — never crossfade it out
-.Knob--value .Knob-caption-label {
+.Knob--label.Knob--active .Knob-caption-value {
   opacity: 1;
 }
 

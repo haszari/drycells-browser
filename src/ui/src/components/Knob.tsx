@@ -187,9 +187,7 @@ export default function Knob({
 
   return (
     <div
-      className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'}${
-        mode === 'value' ? ' Knob--value' : ''
-      }`}
+      className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'} Knob--${mode}`}
     >
       <div
         role="slider"

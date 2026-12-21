@@ -142,6 +142,7 @@ export default function TwoDeckPage() {
             max={200}
             step={0.5}
             value={transport.tempo}
+            unit="bpm"
             mode="value"
             format={formatTempo}
             onChange={(v) => setTransportTempo(v)}
