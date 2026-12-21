@@ -373,9 +373,9 @@ audio {
   padding: 0.2em 0.7em;
 }
 
-// single-part category / scene-confined part: a pill that shows state but is
-// not a trigger — lighter shade, no pointer
-.Deck-trigger-pill--static {
+// scene-confined / single-part units: real disabled buttons — lighter shade,
+// default cursor, not clickable, not focusable
+.Deck-trigger-pill:disabled {
   cursor: default;
   opacity: 0.75;
 }
