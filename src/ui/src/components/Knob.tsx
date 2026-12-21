@@ -186,7 +186,11 @@ export default function Knob({
   const shown = format ? format(value) : value.toFixed(decimals);
 
   return (
-    <div className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'}`}>
+    <div
+      className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'}${
+        mode === 'value' ? ' Knob--value' : ''
+      }`}
+    >
       <div
         role="slider"
         tabIndex={0}
