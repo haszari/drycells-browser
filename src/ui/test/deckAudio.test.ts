@@ -79,6 +79,26 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   );
 }
 
+// regression: a copy scheduled before the stop, starting at the boundary,
+// must be muted outright — no transient, no level jump
+{
+  const clock4 = makeClock(0);
+  const ctx4 = new FakeAudioContext();
+  const deck4 = new DeckAudio({ now: clock4.now, ctx: ctx4 as unknown as AudioContext });
+  deck4.buffer = {} as AudioBuffer;
+  deck4.setTiming(120, 0);
+  deck4.startLoop(region, 8);
+  deck4.tick(7.8, 0.3); // copy at 8 (ends 16)
+  deck4.tick(15.8, 0.3); // copy at 16, scheduled before the stop is known
+  deck4.stopLoop('b', 16); // boundary exactly at the next copy start
+  const copy = ctx4.sources[1];
+  const gain = (copy?.connectedTo as FakeGain | undefined)?.events ?? [];
+  assert(
+    gain.filter((e) => e.time >= 16).every((e) => e.value === 0),
+    'boundary copy is muted — no gain, no transient'
+  );
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

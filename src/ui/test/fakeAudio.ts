@@ -29,7 +29,10 @@ export class FakeGain {
     linearRampToValueAtTime: (v: number, t = 0) => {
       this.events.push({ method: 'ramp', time: t, value: v });
     },
-    cancelScheduledValues: () => {},
+    cancelScheduledValues: (t: number) => {
+      // real semantics: drop events at/after t, keep earlier ones
+      this.events = this.events.filter((e) => e.time < t);
+    },
   };
   connect(): void {}
   disconnect(): void {}

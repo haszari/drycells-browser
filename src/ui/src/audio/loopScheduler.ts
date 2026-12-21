@@ -46,19 +46,20 @@ export function advanceCopies(
   return scheduled;
 }
 
-// Mark a stop at `when` (earliest stop wins). Returns the copies that need a
-// gain fade: mid-body copies (fade at the boundary) and copies already
-// scheduled to start at/after it (they must never play). Copies in their tail
-// at the boundary ring out — deliberate lenient stop, no fade. Nothing is
-// "cancelled".
-export function stopLoop(state: LoopState, when: number, now: number, fadeSec: number): { copy: LoopCopy; from: number }[] {
+// Mark a stop at `when` (earliest stop wins). Returns the copies that must not
+// play on: mid-body copies fade from the region level at the boundary
+// (`mute: false`), copies already scheduled to start at/after it are muted
+// outright (`mute: true` — a source starting past the boundary must never be
+// heard). Copies in their tail at the boundary ring out — deliberate lenient
+// stop, no fade. Nothing is "cancelled".
+export function stopLoop(state: LoopState, when: number, now: number, fadeSec: number): { copy: LoopCopy; from: number; mute: boolean }[] {
   if (state.stopAt === null || when < state.stopAt) state.stopAt = when;
-  const fades: { copy: LoopCopy; from: number }[] = [];
+  const fades: { copy: LoopCopy; from: number; mute: boolean }[] = [];
   for (const c of state.copies) {
     if (c.start < when && when < c.start + state.bodySec) {
-      fades.push({ copy: c, from: Math.max(when, now) });
+      fades.push({ copy: c, from: Math.max(when, now), mute: false });
     } else if (c.start >= when) {
-      fades.push({ copy: c, from: Math.max(when, now) });
+      fades.push({ copy: c, from: Math.max(when, now), mute: true });
     }
   }
   return fades;

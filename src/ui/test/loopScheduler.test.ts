@@ -82,17 +82,23 @@ function makeLoop(stopAt: number | null = null): LoopState {
   assert(fades.some((f) => f.copy.start === 8 && f.from === 15), 'mid-body copy fades at the boundary');
 }
 
-// 7. a copy already scheduled to start at/after the boundary must fade too
+// 7. a copy already scheduled to start at/after the boundary must mute
 {
   const s = makeLoop();
   advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8
   advanceCopies(s, 15.9, 0.3, 0.015); // copy at 16, scheduled before the stop is known
   const fades = planStop(s, 16, 15.95, 0.125);
-  assert(
-    fades.some((f) => f.copy.start === 16 && f.from === 16),
-    'ahead-scheduled copy starting at the boundary fades'
-  );
+  const f = fades.find((x) => x.copy.start === 16);
+  assert(f !== undefined && f.from === 16 && f.mute === true, 'ahead-scheduled copy at the boundary mutes');
   assert(!advanceCopies(s, 16.05, 0.3, 0.015).length, 'nothing scheduled after the stop');
+}
+
+// 7b. a mid-body copy fades from the region level, not muted
+{
+  const s = makeLoop();
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8, body 8–16
+  const f = planStop(s, 15, 14.5, 0.125).find((x) => x.copy.start === 8);
+  assert(f !== undefined && f.mute === false, 'spanning copy fades, not mutes');
 }
 
 // 8. a copy whose body spans the stop carries its fade from scheduling time

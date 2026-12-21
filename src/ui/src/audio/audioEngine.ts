@@ -38,10 +38,12 @@ interface RegionChain {
   liveByUnitId: Record<string, Record<string, FxLive>>;
 }
 
-function fadeNode(gain: GainNode, from: number, dur: number): void {
+function fadeNode(gain: GainNode, from: number, dur: number, level: number): void {
   try {
     gain.gain.cancelScheduledValues(from);
-    gain.gain.setValueAtTime(gain.gain.value, from);
+    // never read gain.value: a not-yet-started source reads 1 (its intrinsic
+    // value), not the envelope level — always set the intended level
+    gain.gain.setValueAtTime(level, from);
     gain.gain.linearRampToValueAtTime(0, from + dur);
   } catch {
     // already stopped
@@ -125,7 +127,7 @@ class PlayingLoop {
     const fades = planStop(this.state, when, now, fadeDur);
     for (const f of fades) {
       const node = this.nodes.get(f.copy.start);
-      if (node) fadeNode(node.gain, f.from, fadeDur);
+      if (node) fadeNode(node.gain, f.from, fadeDur, f.mute ? 0 : REGION_GAIN);
     }
     debugLog('stopLoop', this.region.id, 'when', when.toFixed(3), 'fades', fades.length);
   }
@@ -308,7 +310,7 @@ export class DeckAudio {
     const fadeSec = STOP_FADE_BEATS * (60 / this.targetBpm);
     const regions = [...this.loops.values()].map((l) => l.region);
     for (const loop of this.loops.values()) {
-      for (const node of loop.nodes.values()) fadeNode(node.gain, now, fadeSec);
+      for (const node of loop.nodes.values()) fadeNode(node.gain, now, fadeSec, REGION_GAIN);
     }
     this.loops.clear();
     for (const region of regions) this.startLoop(region, when);
