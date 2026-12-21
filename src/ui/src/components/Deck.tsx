@@ -1,48 +1,96 @@
-import { useEffect, useRef, useState } from 'react';
-import type { MutableRefObject, ReactNode } from 'react';
-import { Button, Group } from '@mantine/core';
+import { useEffect, useRef, useState, Fragment } from 'react';
+import type { ReactNode } from 'react';
 import { Play, Volume2 } from 'lucide-react';
-import { DrycellDeck, sceneScopes, sceneSelection } from '../audio/engine';
-import { audioUrl } from '../data/client';
+import { useStore } from 'zustand';
+import { engineStore, getTransportBeat, type DeckController } from '../audio/deckController';
 import type { CategoryConfig, Drycell, Region } from '../data/types';
+import type { SceneVisual, PartState } from '../audio/deckState';
 import { categoryColor } from '../data/categories';
 import Knob from './Knob';
+
+// Mix two #rrggbb colours; t=0 → a, t=1 → b.
+function mixHex(a: string, b: string, t: number): string {
+  const chan = (s: string, o: number) => parseInt(s.slice(o + 1, o + 3), 16);
+  const mix = (o: number) => Math.round(chan(a, o) + (chan(b, o) - chan(a, o)) * t);
+  return `#${[0, 2, 4].map((o) => mix(o).toString(16).padStart(2, '0')).join('')}`;
+}
+
+// Internal config: pulse length in beats (one bar).
+// Tempo-synced via the transport beat.
+const PULSE_BAR_BEATS = 4;
 
 interface DeckProps {
   id: string;
   drycell: Drycell;
   categoryConfig: CategoryConfig;
-  deckRef: MutableRefObject<DrycellDeck | null>;
-  playing: 'all' | string | null;
+  controller: DeckController;
   soloEnabled: boolean;
-  selectedScenes: Record<string, string>;
+  soloing: string | null;
   transportEnd?: ReactNode;
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
-  onSceneChange: (scopeKey: string, scene: string) => void;
+  onSceneChange: (sceneGroupId: string, scene: string) => void;
+  onToggleCategory: (category: string, on: boolean) => void;
+  onTogglePart: (partName: string, on: boolean) => void;
+}
+
+// State→class mapping shared by scene tags and trigger pills.
+function unitCls(visual: SceneVisual, inert: boolean): string {
+  let cls = '';
+  if (visual === 'playing') cls = ' Deck-unit--active';
+  else if (visual === 'willPlay') cls = ' Deck-unit--willPlay';
+  else if (visual === 'willStop') cls = ' Deck-unit--willStop';
+  else if (visual === 'selected') cls = ' Deck-unit--selected';
+  if (inert) cls += ' Deck-unit--inert';
+  return cls;
+}
+
+const unitOn = (visual: SceneVisual): boolean =>
+  visual === 'playing' || visual === 'willPlay' || visual === 'selected';
+
+// Group parts by scene for sub-captions: a part confined to one scene goes
+// under that scene's caption; un-scened or multi-scene parts stay uncaptioned.
+function sceneSegments(parts: PartState[]): { scene: string | null; parts: PartState[] }[] {
+  const segments: { scene: string | null; parts: PartState[] }[] = [];
+  for (const p of parts) {
+    const segScene = p.scenes.length === 1 ? p.scenes[0] : null;
+    let seg = segments.find((s) => s.scene === segScene);
+    if (!seg) {
+      seg = { scene: segScene, parts: [] };
+      segments.push(seg);
+    }
+    seg.parts.push(p);
+  }
+  return segments.sort((a, b) => (a.scene === null ? -1 : b.scene === null ? 1 : 0));
 }
 
 export default function Deck({
   id,
   drycell,
   categoryConfig,
-  deckRef,
-  playing,
+  controller,
   soloEnabled,
-  selectedScenes,
+  soloing,
   transportEnd,
   onPlayRegion,
   onTogglePlay,
   onSceneChange,
+  onToggleCategory,
+  onTogglePart,
 }: DeckProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const deckRootRef = useRef<HTMLDivElement | null>(null);
   const knobRef = useRef<Record<string, number>>({});
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [knob, setKnob] = useState<Record<string, number>>(() => {
     const init = Object.fromEntries(drycell.perform.map((p) => [p.id, p.default ?? 0.5]));
     knobRef.current = init;
     return init;
   });
+
+  const deckState = useStore(engineStore, (s) => s.decks[id]);
+  const loaded = deckState?.loaded ?? false;
+  const deckVisual = deckState?.visual ?? 'idle';
+  const sceneGroups = deckState?.sceneGroups ?? [];
 
   const bpm = drycell.drycell.bpm ?? 120;
   const firstBeatSec = drycell.drycell.firstBeatSec ?? 0;
@@ -51,65 +99,38 @@ export default function Deck({
     return firstBeatSec + b * (60 / bpm);
   }
 
-  // Rebuild fx (topology-aware) + apply perform defaults. Never stops playback.
-  function applyAndSync(deck: DrycellDeck, d: Drycell) {
-    deck.applyDrycell(d);
-    const base = { ...knobRef.current };
-    for (const p of d.perform) {
-      if (base[p.id] == null) base[p.id] = p.default ?? 0.5;
-    }
-    knobRef.current = base;
-    deck.setPerform(d.perform, base);
-  }
-
-  // load audio once per drycell
+  // draw once the audio is decoded; redraw on resize and on drycell edits
   useEffect(() => {
-    let cancelled = false;
-    const deck = new DrycellDeck();
-    deckRef.current = deck;
-    setStatus('loading');
-    deck
-      .load(audioUrl(id))
-      .then(() => {
-        if (cancelled) return;
-        applyAndSync(deck, drycell);
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('error');
-      });
-    return () => {
-      cancelled = true;
-      deck.dispose();
-      deckRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  // draw once the canvas is actually mounted (status flips to ready); redraw on resize
-  useEffect(() => {
-    if (status !== 'ready') return;
+    if (!loaded) return;
     draw();
     const onResize = () => draw();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+  }, [loaded, drycell]);
 
-  // live-apply fx + redraw when metadata changes (edit mode) — no stop
+  // drive the pulse from the transport beat so every button shares one phase
   useEffect(() => {
-    const deck = deckRef.current;
-    if (deck && status === 'ready') {
-      applyAndSync(deck, drycell);
-      draw();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drycell]);
+    if (deckVisual === 'idle') return;
+    let raf = 0;
+    const el = deckRootRef.current;
+    const loop = () => {
+      if (el) {
+        const beat = getTransportBeat();
+        const phase = (beat % PULSE_BAR_BEATS) / PULSE_BAR_BEATS;
+        const level = 0.5 - 0.5 * Math.cos(phase * 2 * Math.PI);
+        el.style.setProperty('--pulse-level', level.toFixed(3));
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, [deckVisual]);
 
   function draw() {
     const canvas = canvasRef.current;
-    const deck = deckRef.current;
-    if (!canvas || !deck?.peaks) return;
+    const audio = controller.audio;
+    if (!canvas || !audio.peaks) return;
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -120,11 +141,11 @@ export default function Deck({
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
-    const peaks = deck.peaks;
+    const peaks = audio.peaks;
     const n = peaks.length;
     const mid = h / 2;
     const colW = w / n;
-    const dur = deck.duration;
+    const dur = audio.duration;
     const spb = 60 / bpm;
 
     const drawCols = (c0: number, c1: number, color: string) => {
@@ -152,6 +173,15 @@ export default function Deck({
             ? (categoryColor(categoryConfig, r.category) ?? '#8b8270')
             : '#8b8270';
         drawCols(c0, c1, color);
+
+        // tail: fade the region colour over the ring-out range
+        const tailBeats = r.tail ?? 0;
+        if (tailBeats > 0) {
+          const tailEndSec = secOfBeat(r.start + r.length + tailBeats);
+          const t0 = Math.max(0, Math.floor((endSec / dur) * n));
+          const t1 = Math.min(n, Math.ceil((tailEndSec / dur) * n));
+          if (t1 > t0) drawCols(t0, t1, mixHex(color, '#8b8270', 0.5));
+        }
       }
     }
 
@@ -171,30 +201,33 @@ export default function Deck({
     }
   }
 
-  const duration = deckRef.current?.duration ?? 0;
+  const duration = controller.audio.duration;
 
-  function onKnob(id: string, v: number) {
-    const next = { ...knobRef.current, [id]: v };
+  function onKnob(knobId: string, v: number) {
+    const next = { ...knobRef.current, [knobId]: v };
     knobRef.current = next;
     setKnob(next);
-    deckRef.current?.setPerform(drycell.perform, next);
+    controller.dispatch({ type: 'moveDeckMacroKnob', deckId: id, knobId, value: v });
   }
 
-  if (status === 'loading') return <p>Decoding…</p>;
-  if (status === 'error') return <p>Failed to decode audio.</p>;
-
-  const scopes = sceneScopes(drycell);
-  const selection = sceneSelection(drycell, selectedScenes);
+  const playCls = deckVisual === 'playing'
+    ? ' Deck-play--lit'
+    : deckVisual === 'willPlay'
+      ? ' Deck-play--willPlay'
+      : deckVisual === 'willStop'
+        ? ' Deck-play--willStop'
+        : '';
 
   return (
-    <div className="Deck">
+    <div className="Deck" ref={deckRootRef}>
       <div className="Deck-waveform" style={{ position: 'relative', height: 120 }}>
         <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />
         {duration > 0 &&
           drycell.regions.map((r) => {
             const left = (secOfBeat(r.start) / duration) * 100;
             const width = ((r.length * (60 / bpm)) / duration) * 100;
-            const active = playing === r.id;
+            const active = soloing === r.id;
+            const tailPct = r.length > 0 ? ((r.tail ?? 0) / r.length) * 100 : 0;
             const color = r.disabled
               ? 'var(--ink)'
               : r.category
@@ -209,54 +242,65 @@ export default function Deck({
                 style={{
                   left: `${left}%`,
                   width: `${Math.max(width, 0.5)}%`,
-                  outline: active ? '2px solid var(--ink)' : 'none',
                 }}
                 onClick={() => onPlayRegion(r)}
               >
                 <span className="Deck-region-label" style={{ color }}>
                   {r.id}
-                  {playing === r.id && <Volume2 size={10} />}
+                  {soloing === r.id && <Volume2 size={10} />}
                 </span>
+                {active && (
+                  <svg
+                    className="Deck-region-outline"
+                    preserveAspectRatio="none"
+                    viewBox={`0 0 ${100 + tailPct} 100`}
+                    style={{ width: `${100 + tailPct}%` }}
+                  >
+                    <polygon points={`0,0 ${100},0 ${100 + tailPct},50 ${100},100 0,100`} />
+                  </svg>
+                )}
               </button>
             );
           })}
       </div>
 
       <div className="Deck-transport">
-        <Button
-          size="xs"
-          variant="subtle"
-          className="StateToggle"
-          aria-pressed={!!playing}
-          leftSection={<Play size={14} />}
+        <button
+          type="button"
+          className={`Deck-play${playCls}`}
+          aria-pressed={deckVisual !== 'idle'}
           onClick={onTogglePlay}
         >
+          <Play size={14} />
           Play
-        </Button>
+        </button>
 
         <div className="Deck-scene-groups">
-          {scopes.map((scope) => {
-            const selected = selection[scope.key];
-            const label = scope.categories.filter((c) => c !== '~').join(', ');
+          {sceneGroups.map((group) => {
+            const label = group.categories.filter((c) => c !== '~').join(', ');
             return (
-              <div key={scope.key} className="Deck-scene-group">
-                {scopes.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
-                <span className="Deck-scene-pill">
-                  {scope.scenes.map((s) => {
-                    const active = selected === s;
+              <div key={group.id} className="Deck-scene-group">
+                {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
+                {group.scenes.length === 1 ? (
+                  <span className="Deck-scene-single">{group.scenes[0].scene}</span>
+                ) : (
+                  <span className="Deck-scene-pill">
+                  {group.scenes.map((s) => {
+                    const on = unitOn(s.visual);
                     return (
                       <button
-                        key={s}
+                        key={s.scene}
                         type="button"
-                        className={`Deck-scene-tag${active ? ' Deck-scene-tag--active' : ''}`}
-                        aria-pressed={active}
-                        onClick={() => onSceneChange(scope.key, s)}
+                        className={`Deck-scene-tag${unitCls(s.visual, false)}`}
+                        aria-pressed={on}
+                        onClick={() => onSceneChange(group.id, s.scene)}
                       >
-                        {s}
+                        {s.scene}
                       </button>
                     );
                   })}
-                </span>
+                  </span>
+                )}
               </div>
             );
           })}
@@ -264,6 +308,62 @@ export default function Deck({
 
         {transportEnd && <div className="Deck-transport-end">{transportEnd}</div>}
       </div>
+
+      {deckState && deckState.categories.length > 0 && (
+        <div className="Deck-triggers">
+          {deckState.categories.map((cat) => (
+            <div key={cat.name} className="Deck-trigger-row">
+              <button
+                type="button"
+                className={`Deck-trigger-pill${unitCls(cat.visual, cat.inert)}`}
+                aria-pressed={unitOn(cat.visual)}
+                onClick={() => onToggleCategory(cat.name, !unitOn(cat.visual))}
+              >
+                {cat.label}
+              </button>
+              <div className="Deck-trigger-parts">
+              {cat.parts.length === 1 ? (
+                <button
+                  type="button"
+                  disabled
+                  className={`Deck-trigger-pill${unitCls(cat.parts[0].visual, cat.parts[0].inert)}`}
+                >
+                  {cat.parts[0].label}
+                </button>
+              ) : (
+                sceneSegments(cat.parts).map((seg) => (
+                  <Fragment key={seg.scene ?? 'unscened'}>
+                    {seg.scene && <span className="Deck-trigger-scene-label">{seg.scene}</span>}
+                    {seg.parts.map((p) =>
+                      p.triggerable ? (
+                        <button
+                          key={p.name}
+                          type="button"
+                          className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
+                          aria-pressed={unitOn(p.visual)}
+                          onClick={() => onTogglePart(p.name, !unitOn(p.visual))}
+                        >
+                          {p.label}
+                        </button>
+                      ) : (
+                        <button
+                          key={p.name}
+                          type="button"
+                          disabled
+                          className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
+                        >
+                          {p.label}
+                        </button>
+                      )
+                    )}
+                  </Fragment>
+                ))
+              )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {drycell.perform.length > 0 && (
         <div className="Deck-perform">

@@ -52,14 +52,24 @@ a {
   &::placeholder {
     color: var(--muted);
   }
-}
 
-.mantine-Select-input {
-  text-align: right;
+  // flat theme drops Mantine's ring; restore a lightweight one for focus
+  &:focus,
+  &:focus-visible {
+    outline: 1px solid var(--muted);
+    outline-offset: -1px;
+  }
 }
 
 .mantine-Input-section {
-  display: none;
+  // sections are controlled semantically per component: SelectField passes
+  // rightSection (chevron) per usage; NumberInputs pass hideControls
+}
+
+// Mantine pads the input when a right section exists — the flat theme's
+// fixed padding overrides it, so restore it for inputs that have a section
+.mantine-Input-input[data-with-right-section] {
+  padding-right: var(--input-right-section-size);
 }
 
 .mantine-Select-dropdown,
@@ -192,19 +202,13 @@ th.IndexCol--center {
 
 .TagCloud-tag {
   border: none;
-  border-radius: 3px;
-  background: var(--surface);
-  color: var(--ink);
   font: inherit;
-  font-size: 0.8em;
-  font-weight: 600;
-  padding: 0.15em 0.45em;
   cursor: pointer;
 }
 
 .TagCloud-tag--active {
-  background: var(--accent);
-  color: var(--surface);
+  background: var(--accent-ink);
+  color: var(--bg);
 }
 
 // ---- song page ----
@@ -246,6 +250,10 @@ th.IndexCol--center {
 
 .RatingStar--off {
   color: var(--pale-grey);
+}
+
+.RatingStar--static {
+  cursor: default;
 }
 
 .RatingStar:focus-visible {
@@ -304,6 +312,22 @@ audio {
   }
 }
 
+// selected region outline: rect border + tail pushed out as a ">" (SVG polygon)
+.Deck-region-outline {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+.Deck-region-outline polygon {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
 .Deck-transport {
   display: flex;
   align-items: center;
@@ -336,6 +360,75 @@ audio {
   margin-right: 0.5em;
 }
 
+// single-scene group: nothing to choose — the name is informational
+.Deck-scene-single {
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.2em 0.7em;
+}
+
+// scene-confined / single-part units: real disabled buttons — lighter shade,
+// default cursor, not clickable, not focusable
+.Deck-trigger-pill:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.Deck-trigger-scene-label {
+  font-size: 0.78em;
+  font-weight: 600;
+  margin: 0 0.15em 0 0.25em;
+}
+
+// trigger grid: table-style columns — category label column, parts column.
+// Category pills keep their natural width, left-aligned in the cell.
+.Deck-triggers {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 1.25em;
+  row-gap: 0.3em;
+  align-items: baseline;
+  margin-top: 0.75em;
+}
+
+.Deck-trigger-row {
+  display: contents;
+}
+
+.Deck-trigger-row > .Deck-trigger-pill {
+  justify-self: start;
+}
+
+.Deck-trigger-parts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+// part pills are subordinate to the category — smaller than category/scene
+.Deck-trigger-parts .Deck-trigger-pill {
+  font-size: 0.78em;
+  padding: 0.22em 0.6em;
+}
+
+.Deck-trigger-pill {
+  border: none;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.32em 0.8em;
+  cursor: pointer;
+}
+
+// no audible effect in the current scene — dim, still toggleable
+.Deck-unit--inert {
+  opacity: 0.45;
+}
+
 .Deck-scene-tag {
   border: none;
   border-radius: 0;
@@ -344,16 +437,42 @@ audio {
   font: inherit;
   font-size: 0.85em;
   font-weight: 600;
-  padding: 0.2em 0.7em;
+  padding: 0.32em 0.8em;
   cursor: pointer;
 }
 
-.Deck-scene-tag--active {
+// on/off state colouring for toggle pills (scene tags, trigger grid).
+.Deck-unit--active {
   background: var(--accent);
   color: var(--bg);
 }
 
-// on/off state colouring: dormancy uses surface (the hover fill), on = accent
+// selected but deck stopped — a dormant radio choice, distinct from playing
+.Deck-unit--selected {
+  background: var(--muted);
+  color: var(--surface);
+}
+
+// Default pulse level, before the rAF first fires.
+.Deck {
+  --pulse-level: 0.5;
+}
+
+// Pending trigger states, driven by --pulse-level (0..1) from the transport
+// beat, so every button shares one phase.
+// willPlay (incoming) pulses off↔grey; willStop (outgoing) pulses grey↔black.
+.Deck-unit--willPlay {
+  background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
+  color: var(--ink);
+}
+
+.Deck-unit--willStop {
+  background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
+  color: var(--bg);
+}
+
+// on/off state colouring for Mantine buttons (e.g. the Edit toggle):
+// dormancy uses surface, on = accent.
 .mantine-Button-root.StateToggle,
 .mantine-Button-root.StateToggle[data-variant] {
   background: var(--surface);
@@ -366,18 +485,135 @@ audio {
   color: var(--bg);
 }
 
+// The deck Play button is a raw <button> (like the scene tags), so its
+// appearance is fully ours and the pulse applies without fighting Mantine.
+.Deck-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border: none;
+  border-radius: 4px;
+  height: 1.875rem;
+  padding-inline: 0.875rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.Deck-play--lit {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+// the deck Play button uses the same state colouring (base look differs)
+.Deck-play--willPlay {
+  background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
+  color: var(--ink);
+}
+
+.Deck-play--willStop {
+  background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
+  color: var(--bg);
+}
+
 .Deck-transport-end {
   margin-left: auto;
   display: flex;
   align-items: center;
-  flex: 1 1 11em;
-  min-width: 9em;
-  max-width: 22em;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+}
+
+// two-deck page
+.TwoDeckPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5em;
+}
+
+.TwoDeckPage-tempo {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.TwoDeckPage-decks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5em;
+  align-items: start;
+}
+
+.DeckSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+}
+
+// header line mirrors the drycell view: picker (title) + key/bpm
+.DeckSlot-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75em;
+  cursor: pointer;
+}
+
+// picker styled as a heading, content-sized on the left
+.DeckSlot-header-select {
+  flex: 0 1 auto;
+}
+
+.DeckSlot-header-select input {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.DeckSlot-header-meta {
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+// tempo value flashes while a change is pending — it keeps showing the current
+// tempo until the change applies at the phrase boundary
+@keyframes TwoDeckTempoPulse {
+  0%, 100% {
+    color: var(--ink);
+  }
+  50% {
+    color: var(--muted);
+  }
+}
+
+// large pill around the knob and the live tempo readout — the standard flat
+// pill: surface fill, 4px radius, no border line
+.TwoDeckPage-tempo-box {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 0.4em 1.1em;
+}
+
+.TwoDeckPage-tempo-value {
+  font-size: 1.6em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.TwoDeckPage-tempo-value--pending {
+  animation: TwoDeckTempoPulse 0.8s ease-in-out infinite;
 }
 
 .TagField {
   position: relative;
-  width: 100%;
+  // room to type, capped at 2-3 tags; pills wrap inside beyond that
+  min-width: 12em;
+  max-width: 26em;
 }
 
 .TagField-box {
@@ -389,6 +625,13 @@ audio {
   background: var(--surface);
   border-radius: 3px;
   min-height: 2em;
+}
+
+// tag hint at the right, like a search-field icon
+.TagField-hint {
+  margin-left: auto;
+  color: var(--muted);
+  flex: none;
 }
 
 .TagField-input {
@@ -413,20 +656,31 @@ audio {
   gap: 0.3em;
 }
 
-.TagField-pill {
+.TagPills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em;
+}
+
+// filled pill for style tags: dark fill, light text (static span,
+// editable TagField button, and index tag-cloud buttons)
+.TagPill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.2em;
-  border: none;
-  background: var(--pale-grey);
-  color: var(--ink);
   border-radius: 3px;
-  font: inherit;
+  background: var(--accent);
+  color: var(--bg);
   font-size: 0.8em;
   font-weight: 600;
   line-height: 1.2;
   padding: 0.15em 0.35em;
+}
+
+.TagField-pill {
+  gap: 0.2em;
+  border: none;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -526,11 +780,31 @@ audio {
   opacity: 0;
 }
 
-.Knob--active .Knob-caption-label {
+// value entry on double-click: same box as the caption, no layout shift
+.Knob-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 3.5em;
+  margin: 0;
+  padding: 0 0.1em;
+  border: none;
+  border-bottom: 1px solid var(--muted);
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: 0.72em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+// the label↔value crossfade applies only in label mode; value mode's caption
+// is the value itself and never fades out
+.Knob--label.Knob--active .Knob-caption-label {
   opacity: 0;
 }
 
-.Knob--active .Knob-caption-value {
+.Knob--label.Knob--active .Knob-caption-value {
   opacity: 1;
 }
 
@@ -582,7 +856,7 @@ audio {
 .RegionEditor-row,
 .RegionEditor-head {
   display: grid;
-  grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 70px minmax(80px, 1fr) 28px;
+  grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 56px 70px minmax(80px, 1fr) 28px;
   gap: 0.4em;
   align-items: center;
   padding: 0.2em 0.5em;
@@ -641,6 +915,10 @@ audio {
 }
 
 .RegionEditor-group--length input {
+  text-align: right;
+}
+
+.RegionEditor-tail input {
   text-align: right;
 }
 

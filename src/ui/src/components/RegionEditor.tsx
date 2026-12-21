@@ -1,7 +1,8 @@
-import { ActionIcon, Autocomplete, Button, Checkbox, Group, NumberInput, Select, TextInput } from '@mantine/core';
+import { ActionIcon, Autocomplete, Button, Checkbox, Group, NumberInput, TextInput } from '@mantine/core';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, Region, RegionType } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
+import SelectField from './SelectField';
 
 interface Props {
   categoryConfig: CategoryConfig;
@@ -57,6 +58,7 @@ export default function RegionEditor({
           <span className="RegionEditor-th RegionEditor-th--right">category</span>
           <span className="RegionEditor-th RegionEditor-th--center">start</span>
           <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
+          <span className="RegionEditor-th RegionEditor-th--right">tail</span>
           <span className="RegionEditor-th">scene</span>
           <span className="RegionEditor-th">label</span>
           <span />
@@ -83,7 +85,7 @@ export default function RegionEditor({
             onChange={(e) => patch(i, { disabled: !e.currentTarget.checked })}
           />
           <TextInput size="xs" aria-label="id" value={r.id} onChange={(e) => patch(i, { id: e.target.value })} />
-          <Select
+          <SelectField
             size="xs"
             aria-label="type"
             data={[
@@ -92,8 +94,10 @@ export default function RegionEditor({
             ]}
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
+            align="right"
+            chevron={false}
           />
-          <Select size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} />
+          <SelectField size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} align="right" chevron={false} />
 
           <div className="RegionEditor-group RegionEditor-group--start">
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">
@@ -130,6 +134,16 @@ export default function RegionEditor({
               </ActionIcon>
             </div>
           </div>
+
+          <NumberInput
+            size="xs"
+            aria-label="tail"
+            className="RegionEditor-tail"
+            value={r.tail ?? 0}
+            onChange={(v) => patch(i, { tail: typeof v === 'number' ? v || undefined : undefined })}
+            hideControls
+            decimalScale={2}
+          />
 
           <Autocomplete size="xs" aria-label="scene" data={sceneSuggestions} value={r.scene ?? ''} onChange={(v) => patch(i, { scene: v || undefined })} />
           <TextInput size="xs" aria-label="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} />

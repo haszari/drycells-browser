@@ -22,6 +22,9 @@ interface KnobProps {
   decimals?: number;
   format?: (v: number) => string;
   editable?: boolean;
+  // caption mode: 'label' shows the name and flashes the value while
+  // adjusting (default); 'value' shows the formatted value permanently
+  mode?: 'label' | 'value';
 }
 
 const START_ANGLE = -135;
@@ -69,6 +72,7 @@ export default function Knob({
   decimals = 2,
   format,
   editable = true,
+  mode = 'label',
 }: KnobProps) {
   const dragRef = useRef<{ id: number; startY: number; startNorm: number } | null>(null);
   const flashTimer = useRef<number | null>(null);
@@ -182,7 +186,9 @@ export default function Knob({
   const shown = format ? format(value) : value.toFixed(decimals);
 
   return (
-    <div className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'}`}>
+    <div
+      className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'} Knob--${mode}`}
+    >
       <div
         role="slider"
         tabIndex={0}
@@ -207,7 +213,7 @@ export default function Knob({
           <circle cx={dot.x} cy={dot.y} r={dotR} className="Knob-dot" />
         </svg>
       </div>
-      {label &&
+      {(label || mode === 'value') &&
         (editing ? (
           <input
             className="Knob-input"
@@ -230,11 +236,15 @@ export default function Knob({
           />
         ) : (
           <div className="Knob-caption" onDoubleClick={editable ? startEdit : undefined}>
-            <span className="Knob-caption-label">{label}</span>
-            <span className="Knob-caption-value">
-              {shown}
-              {unit ? ` ${unit}` : ''}
+            <span className="Knob-caption-label">
+              {mode === 'value' ? `${shown}${unit ? ` ${unit}` : ''}` : label}
             </span>
+            {mode === 'label' && (
+              <span className="Knob-caption-value">
+                {shown}
+                {unit ? ` ${unit}` : ''}
+              </span>
+            )}
           </div>
         ))}
     </div>

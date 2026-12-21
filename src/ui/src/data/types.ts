@@ -26,6 +26,7 @@ export interface Region {
   disabled?: boolean;
   start: number;
   length: number;
+  tail?: number; // beats past the loop point (start + length); absent = 0
 }
 
 export type Curve = 'linear' | 'exp' | 'log' | 'invert';
@@ -75,6 +76,7 @@ export interface CategoryConfig {
   colours: Record<string, string>;
   categories: { name: string; colour: string; color: string }[];
   tags: string[];
+  phrase: { min: number; max: number };
 }
 
 export interface CategoryConfigInput {

@@ -8,16 +8,24 @@
 
 ## Song page
 
-- Waveform coloured per region category.
-- Play plays the enabled loops for the selected scenes, in sync. Click again to stop.
-- Scene tag pills switch each derived scope; scopes combine independently; a left label appears when there is more than one scope.
-- Turn perform knobs while playing.
+- Waveform coloured per region category; a region's tail shows as a faded continuation of the region colour, and a triangle on the selected region's outline.
+- Play plays the enabled loops for the selected scenes, in sync. Click again to stop; the stop lands on the next phrase boundary and the Play button pulses while pending. A cold start (nothing playing) is immediate.
+- Scene tag pills switch each derived scene group; changes land on the next phrase boundary — the incoming scene pulses (willPlay), the outgoing one pulses dim (willStop). Scene groups combine independently; a left label appears when there is more than one scene group. Scene triggers are ignored while a stop is pending.
+- The trigger grid under the transport row toggles each category (instrument) and its parts: category pill first, part pills after. Regions sharing a label are one part across scenes — the toggle gates all of them and the scene selection picks which region sounds; unlabeled regions are each their own part. Toggling while stopped pre-configures the mute map (the deck starts with the chosen subset); while playing, changes land on the next phrase boundary. Re-triggering a category with every part off enables one part automatically (the first that can sound in the current scene) so the toggle always does something. Parts that cannot sound in the current scene are dimmed but still toggleable — their scene is not selected, or their category is off.
+- Turn perform knobs while playing (applied immediately).
 - Edit mode: click stars next to bpm/key to rate (0–5); style tag field on the play row (right-aligned) with suggestions, pills and remove X.
 - Pencil icon next to the title enters edit mode (lit while editing).
 
+## Two decks
+
+- `/decks` shows two decks side by side. Each has a drycell picker (disabled while the deck is playing — stop the deck to load), the standard deck (waveform, Play, scene pills, perform knobs), a source-tempo control (the audio's bpm, default sidecar) and a level fader.
+- A global tempo control (50–200 bpm) sits above the decks. Both decks time-stretch to it (`playbackRate = global / source`), so they stay in sync on one beat grid.
+- Decks share one clock: the first to play anchors beat 0, the second joins at the next phrase boundary; the transport stops when the last deck stops.
+- Tempo changes (global or source) land on the next phrase boundary, like scene changes.
+
 ## Edit page
 
-- Regions table: id, type, category, start, length, scene, label.
+- Regions table: id, type, category, start, length, tail, scene, label.
 - Detect regions: segments the audio from the last region onward, or from the start when empty. Added disabled.
 - Add region: new loop after the last region.
 - Click a waveform region or its play button to audition it; click again to stop.

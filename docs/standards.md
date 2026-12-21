@@ -17,6 +17,15 @@ How the codebase is built and maintained.
 - UI principles and theme rules are defined in DESIGN.md; token values and component specifics are in docs/style-guide.md. Apply them through shared tokens and CSS; do not circumvent them per component.
 - Audio: do not re-decode buffers; do not regenerate reverb IRs unless decay or size change; rebuild effect chains only on topology change and reconnect playing sources; never stop playback for parameter edits.
 - Icons: filled preferred over outline (parked in TODO).
+- Every screen sets the browser tab title via `usePageTitle` — most specific first, then ancestors (`My drycell · edit · Drycells`). Never ship a screen without one.
+
+## Audio engine
+
+- Derived state is computed once in the engine and exposed pre-computed (deck and scene `visual`); the UI never re-derives from primitive flags — one derivation per state, one consumer.
+- Scheduling decisions are pure and deterministic (`transport.ts`, `loopScheduler.ts`); time is read via injectable `now()`/`ctx` so tests drive a virtual clock. See docs/architecture.md "Realtime scheduling".
+- "Internal config" values (pulse length, fade lengths) are named constants at the top of the module, with comments on their own lines, never end-of-line.
+- Fully custom controls use a raw `<button>` (or Mantine `UnstyledButton`); do not fight Mantine's `Button` styling with specificity hacks.
+- Verify pure logic with headless `tsx` tests (`npm test` in `src/ui`); audio and feel still need manual browser validation.
 
 ## Workflow
 

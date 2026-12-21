@@ -180,3 +180,50 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Config adds `tags` (known style tags, empty by default); unrecognised sidecar tags stay valid and are offered as suggestions; config page edits known tags and suggests unrecognised ones.
 - Edit screen tag field sits right of the deck play row: type-to-select suggestions, pills with X.
 - Home list columns are icon headers, sortable by any column; style tag cloud below filters by all selected tags.
+
+## D29: Loop playback model — tail, phrase, transport, triggering
+- Region `length` = loop body. New optional `tail` (beats) = ring-out past the loop point (`start + length`); absent = 0; region span = `length + tail`. Loops stop using `AudioBufferSourceNode.loop` because Web Audio skips audio past `loopEnd` on wrap — the tail is the reason.
+- Phrase = trigger-quantization grid: longest loop `length` in the drycell, clamped to min 4 beats (1 bar) / max 32 beats (8 bars); overridable per folder in `drycells.config.yml` (`phrase: { min, max }`). A control boundary, not a rendering boundary — never used to slice regions or add fades/restarts.
+- Transport = shared tempo clock, one per page (multiple decks in future). Runs while at least one deck is playing; stops when all decks stop; beat 0 anchors at cold start.
+- Deck = player unit: playing or paused (main Play button). Play/pause is a deck-level trigger toggle, quantized to the next phrase boundary; cold start (transport stopped) is immediate. No immediate stop this iteration (unmount/dispose stays immediate).
+- Trigger model: every triggerable unit (deck, scene, category, part) has two booleans — `triggered` (requested) and `playing` (sounding). Each phrase boundary applies `playing := triggered`. Five derived UI states: idle, willPlay (pulsing, definitely plays at the boundary), playing (lit), willStop (pulsing dim, definitely stops at the boundary), selected (dormant on for toggle units). Untrigger before the boundary cancels silently.
+- Transitions are diffs, not restarts: at a boundary only newly-in-scene regions start and newly-out-of-scene regions stop; shared regions keep looping (no re-attack of the drums on a scene change).
+- Trigger units are a general abstraction (deck ⊃ scene group/scene ⊃ category ⊃ part); deck, scene, category and part units are all instantiated. Pickup notes, stop-pos and playheads are deferred.
+
+## D30: Audio engine scheduler — lookahead, overlapping copies
+- Lookahead scheduler (kytaime-style): worker `setInterval` 200 ms tick, ~100 ms lookahead (schedule to `now + 300 ms`); audio scheduled at exact `AudioContext.currentTime`. Each tick recomputes beat from the clock, so it re-syncs to external tempo and self-corrects drift (the Ableton Link seam).
+- Loops are overlapping copies: each copy plays body `[start, start+length)` then tail `[start+length, start+length+tail)`, next copy starts at the loop point. No `AudioBufferSourceNode.loop`.
+- Fade envelope: 5 ms linear fade-in on each copy's body (anti-click at re-attack, transient-preserving); tail fades out at its end only, linear — 50 ms if tail < 1 beat, 15% of tail if 1 beat–1 bar, 1 beat if > 1 bar — hardcoded now, per-region authored later; 15 ms linear fade-out for immediate stop/dispose.
+- Engineering timing values (tick, lookahead, fade lengths) are hardcoded defaults with env override, not in the drycell config. Domain params (phrase min/max) go in `drycells.config.yml`.
+
+## D31: Engine↔UI contract — Zustand, actions-as-data
+- Engine is framework-agnostic and isolated from React: a Zustand vanilla `createStore` holds transport and deck state; React observes through selector subscriptions.
+- Commands enter as a typed `EngineAction` discriminated union via `engine.dispatch(action)` (actions-as-data): one choke point, serializable for future worker/MIDI/Link routing, loggable. State out via `getState()`/`subscribe()`; a component re-renders only when its own slice changes.
+- Two command classes: discrete triggers (play/scene/stop, quantized) vs live params (perform knobs, immediate). Knobs dispatch on the fast path — drag value stays component-local, the engine sets the `AudioParam` synchronously, knob position never enters the polled snapshot.
+- Multiple decks are the target shape (`{ transport, decks[] }`); a single deck is the MVP.
+
+## D32: Rename scene scope → scene group
+- The derived grouping of categories that share scene values is now a "scene group" (was "scene scope"); its identifier is `sceneGroupId`. Musically it reads as a group of parts that switch together via scenes. Internal code/markup term; not UI-facing yet.
+
+## D33: Realtime scheduling principles
+- Functional core, imperative shell: pure scheduling decisions (`transport.ts`, `loopScheduler.ts`) separated from Web Audio side effects (`audioEngine.ts`). Tests drive the core headlessly.
+- Loops stop by marking a `stopAt` boundary; the scheduler never schedules a copy at/after it. No "schedule-then-cancel" — avoids `AudioBufferSourceNode.stop()` semantics and tick-ordering fragility.
+- Lookahead scheduling (worker tick + horizon) with a captured `pendingBoundary` per trigger; boundaries apply when the beat reaches them, never recomputed per tick (a tick overshoots and skips them).
+- Trigger hierarchy: deck > scene > part; a subordinate trigger gates on the parent's `triggered` state. Derived state (deck and scene `visual`) is computed once in the engine and exposed pre-computed — the UI never re-derives from raw flags.
+- Time is injected (`now()`, `ctx`) so scheduling is deterministic and testable under a virtual clock (`src/ui/test/`).
+
+## D34: Two-deck tempo model — global tempo + source tempo (always synced)
+- Global tempo = the transport clock tempo (50–200 bpm); the one speed control. Every deck time-stretches to it.
+- Per-deck source tempo = the audio's recorded bpm (default sidecar, editable); drives the stretch ratio (`playbackRate = global / source`). Buffer offsets use source; wall durations use global.
+- Decks are always synced to the clock. A free-running deck (own speed + sync toggle) would need per-deck grids and a sync state — deliberately avoided.
+- Tempo changes (global or source) are quantized like triggers: pending until the next phrase boundary, where the clock re-anchors (beat preserved) and decks re-schedule (`retempo`).
+- Link-compatible: the transport clock is the seam; under Ableton Link it is driven externally and the global tempo control reflects Link's tempo. Fully dynamic (ramped/continuous) tempo is deferred — it needs more complex audio processing.
+
+## D35: Part triggering — category/part toggles as a command layer
+- A part is a playable loop region (`type != oneshot`, not disabled), grouped by `category`; display label is `region.label ?? id`. Hierarchy: deck → scene group → category → part, plus un-scened categories as their own rows.
+- The panel shows all parts of a category, across scenes: commands map independent of scene data — "trigger hats" must exist even when the current scene has no hats. Parts that cannot sound now (scene not selected, category off) are dimmed (`inert`) but still toggleable.
+- Toggles are always applicable: dormant while the deck is stopped (mute-map pre-configuration for the standard build-up flow — start with a subset, add parts live), quantized to the phrase boundary while playing.
+- On load every category/part is triggered; re-applies reconcile (existing keys keep the performer's choice, new keys default on). `willPlay` shows only when the unit would actually sound at the boundary — a gated part shows `selected` + inert instead.
+- Visual states renamed armed→`willPlay`, stopping→`willStop` (they mean "definitely plays/stops at the boundary"). Future: editor-time mapping of which triggers the deck exposes (hardware mapping).
+- Part identity (rev 1 play-test): parts are keyed by `label ?? id`, not region id. Regions sharing a label are one musical part across scenes — one toggle gates all of them, the scene selection picks which region sounds. Unlabeled regions are each their own part (label them in the editor to unify).
+- Rev 2 (play-test, overrides the D35 "inert parts stay clickable" rule): parts confined to a single scene are not triggers — they render as informational labels and the scene pill is the boss. Clicking such a part while another scene plays only edits a mute map entry that cannot sound, which read as broken. Scene-independent parts (un-scened, or label-spanning) stay clickable; category toggles always work across scenes. Fully synced part+scene clicks (part click also selects its scene) were considered and rejected as too stateful.

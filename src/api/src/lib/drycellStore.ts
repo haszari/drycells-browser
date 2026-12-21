@@ -156,7 +156,7 @@ export function canonicalize(raw: unknown): Drycell {
 
   // canonical region key order: required/standard first, optional/custom later.
   // Unknown (custom) keys are preserved, after the known ones.
-  const REGION_ORDER = ['id', 'type', 'start', 'length', 'category', 'scene', 'label', 'disabled'];
+  const REGION_ORDER = ['id', 'type', 'start', 'length', 'tail', 'category', 'scene', 'label', 'disabled'];
   const rawRegions = Array.isArray(r.regions) ? r.regions : [];
   const regions: Region[] = rawRegions.map((rr) => {
     const rec = asRecord(rr);
