@@ -366,6 +366,25 @@ audio {
   margin-right: 0.5em;
 }
 
+// single-scene group: nothing to choose — the name is informational
+.Deck-scene-single {
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.2em 0.7em;
+}
+
+// single-part category: the region label is informational (the category pill
+// is the trigger) and scene sub-captions group multi-part rows
+.Deck-trigger-label {
+  font-size: 0.85em;
+}
+
+.Deck-trigger-scene-label {
+  font-size: 0.78em;
+  font-weight: 600;
+  margin: 0 0.15em 0 0.25em;
+}
+
 // trigger grid: one row per category, category toggle first, part pills after
 .Deck-triggers {
   display: flex;

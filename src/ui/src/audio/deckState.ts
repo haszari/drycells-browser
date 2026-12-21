@@ -17,8 +17,12 @@ export interface TriggerUnitState {
   inert: boolean;
 }
 
+export interface PartState extends TriggerUnitState {
+  scene: string | null; // region's scene, for sub-grouping in the grid
+}
+
 export interface CategoryState extends TriggerUnitState {
-  parts: TriggerUnitState[];
+  parts: PartState[];
 }
 
 export interface SceneUnitState {

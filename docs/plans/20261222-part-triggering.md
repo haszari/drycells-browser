@@ -184,9 +184,9 @@ the region also has a label and a scene. Decided:
 - N2. Scene sub-groups inside the category row: un-scened parts first, then
   a small scene caption per group (`drums [kick][snare] · verse · [hats] ·
   chorus`). Pill text `label ?? id`.
-- The id-noise root cause: the editor has no label field (regression — the
-  schema supports `label` but the editor only edits `id`). Fixed as an
-  unrelated bug: a label column in RegionEditor.
+- Correction: the editor already has a label column in RegionEditor — no bug.
+  The id-noise came from data authored without labels, so the grid is what
+  needed the scene/label context (N2 above).
 
 ## Implementation
 

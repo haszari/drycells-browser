@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { Play, Volume2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import { engineStore, getTransportBeat, type DeckController } from '../audio/deckController';
 import type { CategoryConfig, Drycell, Region } from '../data/types';
-import type { SceneVisual } from '../audio/deckState';
+import type { SceneVisual, PartState } from '../audio/deckState';
 import { categoryColor } from '../data/categories';
 import Knob from './Knob';
 
@@ -47,6 +47,20 @@ function unitCls(visual: SceneVisual, inert: boolean): string {
 
 const unitOn = (visual: SceneVisual): boolean =>
   visual === 'playing' || visual === 'willPlay' || visual === 'selected';
+
+// Group parts by scene for sub-captions; un-scened first, then first-appearance order.
+function sceneSegments(parts: PartState[]): { scene: string | null; parts: PartState[] }[] {
+  const segments: { scene: string | null; parts: PartState[] }[] = [];
+  for (const p of parts) {
+    let seg = segments.find((s) => s.scene === p.scene);
+    if (!seg) {
+      seg = { scene: p.scene, parts: [] };
+      segments.push(seg);
+    }
+    seg.parts.push(p);
+  }
+  return segments.sort((a, b) => (a.scene === null ? -1 : b.scene === null ? 1 : 0));
+}
 
 export default function Deck({
   id,
@@ -265,7 +279,10 @@ export default function Deck({
             return (
               <div key={group.id} className="Deck-scene-group">
                 {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
-                <span className="Deck-scene-pill">
+                {group.scenes.length === 1 ? (
+                  <span className="Deck-scene-single">{group.scenes[0].scene}</span>
+                ) : (
+                  <span className="Deck-scene-pill">
                   {group.scenes.map((s) => {
                     const on = unitOn(s.visual);
                     return (
@@ -280,7 +297,8 @@ export default function Deck({
                       </button>
                     );
                   })}
-                </span>
+                  </span>
+                )}
               </div>
             );
           })}
@@ -301,17 +319,26 @@ export default function Deck({
               >
                 {cat.label}
               </button>
-              {cat.parts.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
-                  aria-pressed={unitOn(p.visual)}
-                  onClick={() => onTogglePart(p.key, !unitOn(p.visual))}
-                >
-                  {p.label}
-                </button>
-              ))}
+              {cat.parts.length === 1 ? (
+                <span className="Deck-trigger-label">{cat.parts[0].label}</span>
+              ) : (
+                sceneSegments(cat.parts).map((seg) => (
+                  <Fragment key={seg.scene ?? 'unscened'}>
+                    {seg.scene && <span className="Deck-trigger-scene-label">{seg.scene}</span>}
+                    {seg.parts.map((p) => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
+                        aria-pressed={unitOn(p.visual)}
+                        onClick={() => onTogglePart(p.key, !unitOn(p.visual))}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </Fragment>
+                ))
+              )}
             </div>
           ))}
         </div>
