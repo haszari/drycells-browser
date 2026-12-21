@@ -33,7 +33,6 @@
 
 ## Global / general
 
-- Multiple decks - perform with 2+ songs
 - Filled icon set — preference for filled, not outline icons; may need a new icon set (parked).
 - Keyboard shortcuts — play/stop, nav.
 - Empty/loading states polish across screens.
@@ -56,6 +55,7 @@
 - Edit: Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
 - Edit: Effect params don't apply after adding if region is playing (typical scenario). Need to stop/start to adjust effects.
 - Edit: going in or out of edit screen should stop? Or … better support for "quick edit" while playing e.g. region rename, change rating/stars?
+- Components: keyboard selection in dropdowns (arrows).
 - Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 
 - Docs - document workflow in simple terms; wave file => edit => play/part trigger => mix/jam. `scene` is confusing (I forgot). TLDR set scene when multiple alternate regions of same category that aren't supposed to play together, e.g. `beat1` `beat2`.
 - Responsive layout - reasonable on wide range of sizes.
