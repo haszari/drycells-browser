@@ -1,14 +1,11 @@
 # Todos
 
-### IN PROGRESS / current
-- [x] Synched playback & triggering - within deck: start/stop deck, switch scenes on phrase.
-- [x] Trigger / untrigger each part individually, incl show hierarchy with scene groups, and hierarchy within drums, synth etc. Consider hardware mapping convention/defaults vs perform buttons (i.e. trigger groups) vs edit/author per region.
-- [ ] test these a lot!
+### Current priorities
+- Thorough testing - test with a wide range of material and log bugs.
+- Polish / bugfix pass.
+- Performance params.
 
-#### lil bugs
-
-
-## To triage
+### To triage
 
 
 ## Song / deck
@@ -21,11 +18,10 @@
 
 ## Edit screen
 
-- Region envelopes — fade in / fade out, including overlap tail (maybe outside region).
-- Consistent/conventional fx param order, e.g. mix last.
+- Consistent/conventional fx param knob order, e.g. mix last.
 - Pick up notes / loop start/stop not on start/end boundary.
-- Region hierarchy — region list in file order is proving wrong; visual hierarchy + drag & drop still useful for e.g. effects.
 - Conventional order for part categories (instruments) e.g. drums bass chord lead pad texture.
+- Visual region hierarchy - routing, conventional part order, effects inline (alongside file-based order), likely combine with part trigger customisation (trigger button "mapping").
 - Shared send effects - send effects on bus, send stab button(s) configurable per drycell. (Or within drycell but common mix bus)
 - Key & tempo — editable in UI, so not 100% reliant on convention
 - Play head(s) on waveform (subtle).
@@ -33,6 +29,7 @@
 - Edit autosave??
 - Padded landscape groups (auto/default by category) → generative playback mode.
 - Category guessing during segmentation (optional, AI).
+- Region envelopes — customise fade in / fade out.
 
 ## Global / general
 
@@ -45,7 +42,7 @@
 
 - Ableton Link sync.
 - Multichannel hardware routing - deck parts (layers) pre-fx, fx bus, for live mixing on USB audio devices.
-- MIDI clips.
+- MIDI clips/drycell using same playback UI.
 
 ## Engineering / build
 
@@ -56,10 +53,13 @@
 
 ## Bugs / minor
 
+- Edit: Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
+- Edit: Effect params don't apply after adding if region is playing (typical scenario). Need to stop/start to adjust effects.
+- Edit: going in or out of edit screen should stop? Or … better support for "quick edit" while playing e.g. region rename, change rating/stars?
+- Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 
+- Docs - document workflow in simple terms; wave file => edit => play/part trigger => mix/jam. `scene` is confusing (I forgot). TLDR set scene when multiple alternate regions of same category that aren't supposed to play together, e.g. `beat1` `beat2`.
 - Responsive layout - reasonable on wide range of sizes.
 - Touch friendly - large/reasonable hit targets.
-- Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
-- Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 
 
 ## Big picture, wild, long term, aspirational
 
