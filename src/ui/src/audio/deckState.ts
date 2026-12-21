@@ -19,6 +19,7 @@ export interface TriggerUnitState {
 
 export interface PartState extends TriggerUnitState {
   scenes: (string | null)[]; // scenes this part spans (region-level); empty = un-scened
+  triggerable: boolean; // false = confined to one scene — the scene pill is the control
 }
 
 export interface CategoryState extends TriggerUnitState {

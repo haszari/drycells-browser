@@ -119,6 +119,8 @@ function tick(sec: number): void {
   assert(part('hats')?.visual === 'selected', 'part on, dormant');
   assert(cat('drums')?.inert === false, 'category not inert (parts in verse)');
   assert(part('hats')?.inert === true, 'hats inert (chorus not selected)');
+  assert(part('kick')?.triggerable === false, 'single-scene part is not triggerable (scene is boss)');
+  assert(part('bass')?.triggerable === true, 'un-scened part is triggerable');
 
   // dormant toggles edit the mute map immediately
   a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partId: 'snare', on: false });
@@ -170,6 +172,7 @@ function tick(sec: number): void {
   const synth = engineStore.getState().decks['deck-a'].categories.find((c) => c.key === 'synth');
   assert(synth?.parts.length === 1 && synth.parts[0].key === 'bassline', 'same label collapses to one part unit');
   assert(synth?.parts[0].inert === false, 'multi-scene part is not inert');
+  assert(synth?.parts[0].triggerable === true, 'label part spanning scenes is triggerable');
 
   // one toggle gates the part in every scene
   a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partId: 'bassline', on: false });

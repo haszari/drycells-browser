@@ -165,6 +165,7 @@ function buildDeckState(deck: DeckRuntime): DeckState {
           key: pkey,
           label: pkey,
           scenes: rs.map((r) => r.scene ?? null),
+          triggerable: !(rs.length === 1 && rs[0].scene),
           visual: partVisual(deck, pkey, rs, deck.triggeredCategories.has(cat), catPlaying),
           inert:
             inert(deck, 'part', cat, rs) ||

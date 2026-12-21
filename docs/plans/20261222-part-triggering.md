@@ -196,6 +196,16 @@ one part across scenes: one toggle gates all of them, the scene selection
 picks which region sounds. Unlabeled regions are each their own part (label
 them in the editor to unify).
 
+### Demote scene-confined parts (rev 3)
+
+Still broken in play-test: parts confined to a single scene were clickable
+in other scenes — the click only edited a mute-map entry that cannot sound
+until the scene switches, which read as "does nothing". Decided: single-scene
+parts are informational labels (no button); the scene pill is the boss.
+Scene-independent parts (un-scened, label-spanning) stay clickable; category
+toggles always work across scenes. Rejected: part-click-also-selects-scene
+(full sync) as too stateful.
+
 ## Implementation
 
 One commit each.

@@ -327,17 +327,23 @@ export default function Deck({
                 sceneSegments(cat.parts).map((seg) => (
                   <Fragment key={seg.scene ?? 'unscened'}>
                     {seg.scene && <span className="Deck-trigger-scene-label">{seg.scene}</span>}
-                    {seg.parts.map((p) => (
-                      <button
-                        key={p.key}
-                        type="button"
-                        className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
-                        aria-pressed={unitOn(p.visual)}
-                        onClick={() => onTogglePart(p.key, !unitOn(p.visual))}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
+                    {seg.parts.map((p) =>
+                      p.triggerable ? (
+                        <button
+                          key={p.key}
+                          type="button"
+                          className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
+                          aria-pressed={unitOn(p.visual)}
+                          onClick={() => onTogglePart(p.key, !unitOn(p.visual))}
+                        >
+                          {p.label}
+                        </button>
+                      ) : (
+                        <span key={p.key} className="Deck-trigger-label">
+                          {p.label}
+                        </span>
+                      )
+                    )}
                   </Fragment>
                 ))
               )}
