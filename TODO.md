@@ -52,6 +52,7 @@
 
 ## Bugs / minor
 
+- List: tags at bottom use random different style/colours/
 - Edit: Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
 - Edit: Effect params don't apply after adding if region is playing (typical scenario). Need to stop/start to adjust effects.
 - Edit: going in or out of edit screen should stop? Or … better support for "quick edit" while playing e.g. region rename, change rating/stars?
@@ -64,5 +65,6 @@
 ## Big picture, wild, long term, aspirational
 
 - Ableton 13 js plugin to load drycell meta => channel with drum rack, samplers, effects. (good test for routing model being "standard")
+- Cover art image per drycell, harvest "theme colours" for trigger buttons (UI and hardware).
 - Native macOS app in Swift + cpp / audio processing best practice core (JUCE?).
 - Plugin - use this inside DAW.
