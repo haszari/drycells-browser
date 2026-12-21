@@ -95,6 +95,14 @@ function makeLoop(stopAt: number | null = null): LoopState {
   assert(!advanceCopies(s, 16.05, 0.3, 0.015).length, 'nothing scheduled after the stop');
 }
 
+// 8. a copy whose body spans the stop carries its fade from scheduling time
+{
+  const s = makeLoop(12); // stop mid-copy of the first body (8–16)
+  const scheduled = advanceCopies(s, 7.8, 0.3, 0.015);
+  assert(scheduled[0].stopFadeAt === 12, 'spanning copy carries stopFadeAt');
+  assert(!advanceCopies(s, 15.8, 0.3, 0.015).length, 'no copy scheduled at/after the stop');
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

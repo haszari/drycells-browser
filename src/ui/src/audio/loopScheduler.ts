@@ -5,6 +5,7 @@
 export interface LoopCopy {
   start: number; // AudioContext sec this copy starts
   end: number; // AudioContext sec this copy stops
+  stopFadeAt: number | null; // stop boundary inside this copy's body — fade there
 }
 
 export interface LoopState {
@@ -17,7 +18,8 @@ export interface LoopState {
 }
 
 // Prune finished copies and schedule new ones up to the horizon — but never at
-// or after `stopAt`. Returns the newly scheduled copies.
+// or after `stopAt`. A copy whose body spans the stop boundary carries its own
+// fade decision from scheduling time, so nothing is ever coordinated later.
 export function advanceCopies(
   state: LoopState,
   now: number,
@@ -32,7 +34,11 @@ export function advanceCopies(
   ) {
     const end =
       state.nextCopyTime + state.bodySec + state.tailSec + (state.tailFadeSec > 0 ? stopFadeSec : 0);
-    const copy = { start: state.nextCopyTime, end };
+    const stopFadeAt =
+      state.stopAt !== null && state.stopAt < state.nextCopyTime + state.bodySec
+        ? state.stopAt
+        : null;
+    const copy = { start: state.nextCopyTime, end, stopFadeAt };
     state.copies.push(copy);
     scheduled.push(copy);
     state.nextCopyTime += state.bodySec;
