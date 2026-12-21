@@ -239,9 +239,9 @@ function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
   }
 }
 
-// What is actually scheduled to sound under the current requested state — the
-// truthful sounding sets, scene-filtered. These back `playing` in the snapshot.
-function soundingSets(deck: DeckRuntime): { cats: Set<string>; parts: Set<string> } {
+// Which trigger units are actually scheduled to sound under the current
+// requested state — scene-filtered truth that backs `playing` in the snapshot.
+function soundingUnits(deck: DeckRuntime): { cats: Set<string>; parts: Set<string> } {
   if (!deck.drycell) return { cats: new Set(), parts: new Set() };
   const sounding = regionsToPlay(deck.drycell, deck.selectedScenes, deck.triggeredCategories, deck.triggeredParts);
   const cats = new Set<string>();
@@ -257,7 +257,7 @@ function soundingSets(deck: DeckRuntime): { cats: Set<string>; parts: Set<string
 function flipTransitionState(deck: DeckRuntime): void {
   deck.deckPlaying = deck.deckTriggered;
   deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
-  const sounding = deck.deckPlaying ? soundingSets(deck) : { cats: new Set<string>(), parts: new Set<string>() };
+  const sounding = deck.deckPlaying ? soundingUnits(deck) : { cats: new Set<string>(), parts: new Set<string>() };
   deck.playingCategories = sounding.cats;
   deck.playingParts = sounding.parts;
   deck.dirtyState = true;
@@ -360,7 +360,7 @@ function triggerDeck(deck: DeckRuntime): void {
     transportRunning = true;
     deck.deckPlaying = true;
     deck.playingScenes = { ...deck.selectedScenes };
-    const sounding = soundingSets(deck);
+    const sounding = soundingUnits(deck);
     deck.playingCategories = sounding.cats;
     deck.playingParts = sounding.parts;
     deck.pendingBoundary = null;
