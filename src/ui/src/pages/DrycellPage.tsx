@@ -259,6 +259,12 @@ export default function DrycellPage() {
           onPlayRegion={playRegion}
           onTogglePlay={togglePlay}
           onSceneChange={onSceneChange}
+          onToggleCategory={(category, on) =>
+            controller.dispatch({ type: 'toggleDeckCategory', deckId: id, category, on })
+          }
+          onTogglePart={(partId, on) =>
+            controller.dispatch({ type: 'toggleDeckPart', deckId: id, partId, on })
+          }
         />
       )}
 

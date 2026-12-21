@@ -366,6 +366,38 @@ audio {
   margin-right: 0.5em;
 }
 
+// trigger grid: one row per category, category toggle first, part pills after
+.Deck-triggers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  margin-top: 0.75em;
+}
+
+.Deck-trigger-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.Deck-trigger-pill {
+  border: none;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.2em 0.7em;
+  cursor: pointer;
+}
+
+// no audible effect in the current scene — dim, still toggleable
+.Deck-unit--inert {
+  opacity: 0.45;
+}
+
 .Deck-scene-tag {
   border: none;
   border-radius: 0;
@@ -378,13 +410,14 @@ audio {
   cursor: pointer;
 }
 
-.Deck-scene-tag--active {
+// on/off state colouring for toggle pills (scene tags, trigger grid).
+.Deck-unit--active {
   background: var(--accent);
   color: var(--bg);
 }
 
 // selected but deck stopped — a dormant radio choice, distinct from playing
-.Deck-scene-tag--selected {
+.Deck-unit--selected {
   background: var(--muted);
   color: var(--surface);
 }
@@ -397,12 +430,12 @@ audio {
 // Pending trigger states, driven by --pulse-level (0..1) from the transport
 // beat, so every button shares one phase.
 // willPlay (incoming) pulses off↔grey; willStop (outgoing) pulses grey↔black.
-.Deck-scene-tag--willPlay {
+.Deck-unit--willPlay {
   background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
   color: var(--ink);
 }
 
-.Deck-scene-tag--willStop {
+.Deck-unit--willStop {
   background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
   color: var(--bg);
 }
@@ -445,6 +478,7 @@ audio {
   color: var(--bg);
 }
 
+// the deck Play button uses the same state colouring (base look differs)
 .Deck-play--willPlay {
   background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
   color: var(--ink);

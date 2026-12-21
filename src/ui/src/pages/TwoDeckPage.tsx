@@ -108,6 +108,12 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
           onSceneChange={(sceneGroupId, scene) =>
             controller.dispatch({ type: 'triggerDeckScene', deckId, sceneGroupId, scene })
           }
+          onToggleCategory={(category, on) =>
+            controller.dispatch({ type: 'toggleDeckCategory', deckId, category, on })
+          }
+          onTogglePart={(partId, on) =>
+            controller.dispatch({ type: 'toggleDeckPart', deckId, partId, on })
+          }
         />
       )}
     </div>

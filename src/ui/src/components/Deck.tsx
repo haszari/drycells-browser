@@ -4,6 +4,7 @@ import { Play, Volume2 } from 'lucide-react';
 import { useStore } from 'zustand';
 import { engineStore, getTransportBeat, type DeckController } from '../audio/deckController';
 import type { CategoryConfig, Drycell, Region } from '../data/types';
+import type { SceneVisual } from '../audio/deckState';
 import { categoryColor } from '../data/categories';
 import Knob from './Knob';
 
@@ -29,7 +30,23 @@ interface DeckProps {
   onPlayRegion: (r: Region) => void;
   onTogglePlay: () => void;
   onSceneChange: (sceneGroupId: string, scene: string) => void;
+  onToggleCategory: (category: string, on: boolean) => void;
+  onTogglePart: (partId: string, on: boolean) => void;
 }
+
+// State→class mapping shared by scene tags and trigger pills.
+function unitCls(visual: SceneVisual, inert: boolean): string {
+  let cls = '';
+  if (visual === 'playing') cls = ' Deck-unit--active';
+  else if (visual === 'willPlay') cls = ' Deck-unit--willPlay';
+  else if (visual === 'willStop') cls = ' Deck-unit--willStop';
+  else if (visual === 'selected') cls = ' Deck-unit--selected';
+  if (inert) cls += ' Deck-unit--inert';
+  return cls;
+}
+
+const unitOn = (visual: SceneVisual): boolean =>
+  visual === 'playing' || visual === 'willPlay' || visual === 'selected';
 
 export default function Deck({
   id,
@@ -42,6 +59,8 @@ export default function Deck({
   onPlayRegion,
   onTogglePlay,
   onSceneChange,
+  onToggleCategory,
+  onTogglePart,
 }: DeckProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const deckRootRef = useRef<HTMLDivElement | null>(null);
@@ -248,22 +267,12 @@ export default function Deck({
                 {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
                 <span className="Deck-scene-pill">
                   {group.scenes.map((s) => {
-                    const cls =
-                      s.visual === 'playing'
-                        ? ' Deck-scene-tag--active'
-                        : s.visual === 'willPlay'
-                          ? ' Deck-scene-tag--willPlay'
-                          : s.visual === 'willStop'
-                            ? ' Deck-scene-tag--willStop'
-                            : s.visual === 'selected'
-                              ? ' Deck-scene-tag--selected'
-                              : '';
-                    const on = s.visual === 'playing' || s.visual === 'willPlay' || s.visual === 'selected';
+                    const on = unitOn(s.visual);
                     return (
                       <button
                         key={s.scene}
                         type="button"
-                        className={`Deck-scene-tag${cls}`}
+                        className={`Deck-scene-tag${unitCls(s.visual, false)}`}
                         aria-pressed={on}
                         onClick={() => onSceneChange(group.id, s.scene)}
                       >
@@ -279,6 +288,34 @@ export default function Deck({
 
         {transportEnd && <div className="Deck-transport-end">{transportEnd}</div>}
       </div>
+
+      {deckState && deckState.categories.length > 0 && (
+        <div className="Deck-triggers">
+          {deckState.categories.map((cat) => (
+            <div key={cat.key} className="Deck-trigger-row">
+              <button
+                type="button"
+                className={`Deck-trigger-pill${unitCls(cat.visual, cat.inert)}`}
+                aria-pressed={unitOn(cat.visual)}
+                onClick={() => onToggleCategory(cat.key, !unitOn(cat.visual))}
+              >
+                {cat.label}
+              </button>
+              {cat.parts.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
+                  aria-pressed={unitOn(p.visual)}
+                  onClick={() => onTogglePart(p.key, !unitOn(p.visual))}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
       {drycell.perform.length > 0 && (
         <div className="Deck-perform">
