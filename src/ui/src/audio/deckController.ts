@@ -404,6 +404,19 @@ function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): vo
 function toggleCategory(deck: DeckRuntime, category: string, on: boolean): void {
   if (on) deck.triggeredCategories.add(category);
   else deck.triggeredCategories.delete(category);
+  if (on && deck.drycell) {
+    // turning a category on with every part off would stay silent — enable
+    // one part transitively (first that can sound in the current scene, else
+    // first overall) so the re-trigger always does something audible
+    const parts = playableLoops(deck.drycell).filter((r) => categoryName(r) === category);
+    const anyOn = parts.some((r) => deck.triggeredParts.has(partName(r)));
+    if (!anyOn && parts.length > 0) {
+      const pick =
+        parts.find((r) => regionInSelectedScene(deck.drycell as Drycell, deck.selectedScenes, r)) ??
+        parts[0];
+      deck.triggeredParts.add(partName(pick));
+    }
+  }
   deck.dirtyState = true;
   markPending(deck);
   updateStore();

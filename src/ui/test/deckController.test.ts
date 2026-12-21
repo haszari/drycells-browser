@@ -183,6 +183,25 @@ function tick(sec: number): void {
   a.dispose();
 }
 
+// test 5: re-triggering a category with every part off enables one part
+{
+  const a = createDeckController({ deckId: 'deck-a' });
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-a', d: drycell });
+  const part = (name: string) =>
+    engineStore.getState().decks['deck-a'].categories.flatMap((c) => c.parts).find((p) => p.name === name);
+  for (const p of ['kick', 'snare', 'hats']) {
+    a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partName: p, on: false });
+  }
+  a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-a', category: 'drums', on: false });
+  assert(part('kick')?.visual === 'idle', 'all drums parts off');
+
+  a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-a', category: 'drums', on: true });
+  assert(part('kick')?.visual === 'selected', 're-trigger enables the first in-scene part');
+  assert(part('snare')?.visual === 'idle', 'other parts stay off');
+
+  a.dispose();
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

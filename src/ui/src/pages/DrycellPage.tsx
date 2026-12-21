@@ -82,6 +82,17 @@ export default function DrycellPage() {
     }
   }, [editMode, data, draft]);
 
+  // Leaving the editor kills any soloed region playback — the deck resets to
+  // the standard idle state; normal deck playback is not touched.
+  useEffect(() => {
+    if (editMode) return;
+    if (soloing) {
+      controller?.soloStop();
+      setSoloing(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editMode, controller]);
+
   if (isLoading || configLoading) return <p>Loading…</p>;
   if (isError || configError || !data || !categoryConfig) return <p>Failed to load drycell.</p>;
 
