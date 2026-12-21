@@ -177,10 +177,10 @@ export default function Deck({
 
   const playCls = deckVisual === 'playing'
     ? ' Deck-play--lit'
-    : deckVisual === 'armed'
-      ? ' Deck-play--armed'
-      : deckVisual === 'stopping'
-        ? ' Deck-play--stopping'
+    : deckVisual === 'willPlay'
+      ? ' Deck-play--willPlay'
+      : deckVisual === 'willStop'
+        ? ' Deck-play--willStop'
         : '';
 
   return (
@@ -251,14 +251,14 @@ export default function Deck({
                     const cls =
                       s.visual === 'playing'
                         ? ' Deck-scene-tag--active'
-                        : s.visual === 'armed'
-                          ? ' Deck-scene-tag--armed'
-                          : s.visual === 'stopping'
-                            ? ' Deck-scene-tag--stopping'
+                        : s.visual === 'willPlay'
+                          ? ' Deck-scene-tag--willPlay'
+                          : s.visual === 'willStop'
+                            ? ' Deck-scene-tag--willStop'
                             : s.visual === 'selected'
                               ? ' Deck-scene-tag--selected'
                               : '';
-                    const on = s.visual === 'playing' || s.visual === 'armed' || s.visual === 'selected';
+                    const on = s.visual === 'playing' || s.visual === 'willPlay' || s.visual === 'selected';
                     return (
                       <button
                         key={s.scene}

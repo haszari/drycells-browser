@@ -1,12 +1,25 @@
 // Observable engine state snapshot (read via selector subscriptions).
 
-// A scene's visual state, derived once in the engine so the UI just reflects it.
-// Radio-ness (one selected scene per group), the trigger hierarchy, and cancelable
-// triggeredness are encoded by `selectedScenes`/`playingScenes` + the deck flags.
-export type SceneVisual = 'playing' | 'armed' | 'stopping' | 'selected' | 'idle';
+// A unit's visual state, derived once in the engine so the UI just reflects it.
+// Radio-ness (one selected scene per group) and the trigger hierarchy are
+// encoded by the requested/sounding sets + the deck flags.
+export type SceneVisual = 'playing' | 'willPlay' | 'selected' | 'willStop' | 'idle';
 
 // A deck's visual state, derived once in the engine so the UI just reflects it.
-export type DeckVisual = 'playing' | 'armed' | 'stopping' | 'idle';
+export type DeckVisual = 'playing' | 'willPlay' | 'willStop' | 'idle';
+
+// A toggle unit (category or part): checkbox trigger state + an inert hint
+// (toggling has no audible effect right now).
+export interface TriggerUnitState {
+  key: string; // category name or region id
+  label: string; // category name, or region label ?? id
+  visual: SceneVisual;
+  inert: boolean;
+}
+
+export interface CategoryState extends TriggerUnitState {
+  parts: TriggerUnitState[];
+}
 
 export interface SceneUnitState {
   scene: string;
@@ -26,6 +39,7 @@ export interface DeckState {
   sourceTempo: number;
   level: number;
   sceneGroups: SceneGroupState[];
+  categories: CategoryState[]; // trigger grid rows, first-region order
 }
 
 export interface TransportState {

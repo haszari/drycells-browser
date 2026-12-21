@@ -4,13 +4,13 @@
 
 import { createStore } from 'zustand/vanilla';
 import { DeckAudio } from './audioEngine';
-import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob } from './engine';
+import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob, regionsToPlay, playableLoops, regionInSelectedScene, categoryKey } from './engine';
 import { nowBeat, beatToTime, nextBoundary, type Transport } from './transport';
 import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
 import { debugLog } from './debug';
 import { audioUrl } from '../data/client';
 import type { DeckAction } from './deckActions';
-import type { DeckState, DeckVisual, EngineState, SceneGroupState, SceneVisual } from './deckState';
+import type { DeckState, DeckVisual, EngineState, SceneGroupState, SceneVisual, CategoryState } from './deckState';
 import type { Drycell, PerformParam, Region } from '../data/types';
 
 interface DeckRuntime {
@@ -21,6 +21,10 @@ interface DeckRuntime {
   loaded: boolean;
   selectedScenes: Record<string, string>; // requested scene per scene group
   playingScenes: Record<string, string>; // sounding scene per scene group
+  triggeredCategories: Set<string>; // requested-on categories (mute map)
+  playingCategories: Set<string>; // sounding categories
+  triggeredParts: Set<string>; // requested-on parts (region ids)
+  playingParts: Set<string>; // sounding parts
   phrase: number;
   perform: PerformParam[];
   knob: Record<string, number>;
@@ -61,8 +65,8 @@ function globalPhrase(): number {
 // The deck's own visual state — the same four states as a scene unit.
 function deckVisual(deck: DeckRuntime): DeckVisual {
   if (deck.deckTriggered && deck.deckPlaying) return 'playing';
-  if (deck.deckTriggered) return 'armed';
-  if (deck.deckPlaying) return 'stopping';
+  if (deck.deckTriggered) return 'willPlay';
+  if (deck.deckPlaying) return 'willStop';
   return 'idle';
 }
 
@@ -70,10 +74,56 @@ function sceneVisual(deck: DeckRuntime, groupId: string, scene: string): SceneVi
   const selected = deck.selectedScenes[groupId] === scene;
   const playing = deck.playingScenes[groupId] === scene;
   if (playing && selected) return 'playing';
-  if (playing) return 'stopping'; // deselected but still sounding
-  if (selected && deck.deckTriggered) return 'armed'; // pending start
+  if (playing) return 'willStop'; // deselected but still sounding
+  if (selected && deck.deckTriggered) return 'willPlay'; // pending start
   if (selected) return 'selected'; // deck not triggered — dormant choice
   return 'idle';
+}
+
+// Toggle-unit visual (category/part): `triggered` plays the role `selected`
+// plays for scenes — a checkbox mute-map state instead of a radio choice.
+// `willPlay` only when the unit would actually sound at the next boundary.
+function categoryVisual(deck: DeckRuntime, cat: string, regions: Region[]): SceneVisual {
+  const triggered = deck.triggeredCategories.has(cat);
+  const playing = deck.deckPlaying && deck.playingCategories.has(cat);
+  if (playing && triggered) return 'playing';
+  if (playing) return 'willStop';
+  const d = deck.drycell;
+  const canSound =
+    triggered &&
+    !!d &&
+    regions.some(
+      (r) =>
+        deck.triggeredParts.has(r.id) && regionInSelectedScene(d, deck.selectedScenes, r)
+    );
+  if (triggered && deck.deckTriggered && canSound) return 'willPlay';
+  if (triggered) return 'selected';
+  return 'idle';
+}
+
+function partVisual(deck: DeckRuntime, r: Region, catOn: boolean, catPlaying: boolean): SceneVisual {
+  const triggered = deck.triggeredParts.has(r.id);
+  const playing = catPlaying && deck.playingParts.has(r.id);
+  if (playing && triggered) return 'playing';
+  if (playing) return 'willStop';
+  const d = deck.drycell;
+  const canSound = catOn && !!d && regionInSelectedScene(d, deck.selectedScenes, r);
+  if (triggered && deck.deckTriggered && canSound) return 'willPlay';
+  if (triggered) return 'selected';
+  return 'idle';
+}
+
+// Toggling this unit has no audible effect in the current scene selection.
+function inert(
+  deck: DeckRuntime,
+  unit: 'category' | 'part',
+  category: string,
+  regions: Region[]
+): boolean {
+  if (unit === 'part') return !deck.triggeredCategories.has(category);
+  const d = deck.drycell;
+  if (!d) return false;
+  return !regions.some((r) => regionInSelectedScene(d, deck.selectedScenes, r));
 }
 
 function buildDeckState(deck: DeckRuntime): DeckState {
@@ -87,6 +137,33 @@ function buildDeckState(deck: DeckRuntime): DeckState {
         })),
       }))
     : [];
+  const categories: CategoryState[] = [];
+  if (deck.drycell) {
+    const byCat = new Map<string, Region[]>();
+    for (const r of playableLoops(deck.drycell)) {
+      const cat = categoryKey(r);
+      const list = byCat.get(cat) ?? [];
+      list.push(r);
+      byCat.set(cat, list);
+    }
+    for (const [cat, regions] of byCat) {
+      const catPlaying = deck.deckPlaying && deck.playingCategories.has(cat);
+      categories.push({
+        key: cat,
+        label: cat === '~' ? 'other' : cat,
+        visual: categoryVisual(deck, cat, regions),
+        inert: inert(deck, 'category', cat, regions),
+        parts: regions.map((r) => ({
+          key: r.id,
+          label: r.label ?? r.id,
+          visual: partVisual(deck, r, deck.triggeredCategories.has(cat), catPlaying),
+          inert:
+            inert(deck, 'part', cat, [r]) ||
+            !(deck.drycell && regionInSelectedScene(deck.drycell, deck.selectedScenes, r)),
+        })),
+      });
+    }
+  }
   return {
     id: deck.id,
     loaded: deck.loaded,
@@ -94,6 +171,7 @@ function buildDeckState(deck: DeckRuntime): DeckState {
     sourceTempo: deck.tempo,
     level: deck.level,
     sceneGroups: groups,
+    categories,
   };
 }
 
@@ -130,7 +208,9 @@ function applyPerform(deck: DeckRuntime): void {
 // Reads the requested state (deckTriggered + selectedScenes), not the current.
 function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
   if (!deck.drycell) return;
-  const target = deck.deckTriggered ? scenesToPlay(deck.drycell, deck.selectedScenes) : [];
+  const target = deck.deckTriggered
+    ? regionsToPlay(deck.drycell, deck.selectedScenes, deck.triggeredCategories, deck.triggeredParts)
+    : [];
   const targetIds = new Set(target.map((r) => r.id));
   const active = new Set(deck.audio.activeRegionIds());
   debugLog('transition', {
@@ -151,6 +231,8 @@ function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
 function flipTransitionState(deck: DeckRuntime): void {
   deck.deckPlaying = deck.deckTriggered;
   deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
+  deck.playingCategories = deck.deckPlaying ? new Set(deck.triggeredCategories) : new Set();
+  deck.playingParts = deck.deckPlaying ? new Set(deck.triggeredParts) : new Set();
   debugLog('flip', deck.id, 'playing', deck.deckPlaying, 'scenes', deck.playingScenes);
 }
 
@@ -161,6 +243,8 @@ function stopDeckImmediate(deck: DeckRuntime): void {
   deck.deckTriggered = false;
   deck.deckPlaying = false;
   deck.playingScenes = {};
+  deck.playingCategories = new Set();
+  deck.playingParts = new Set();
   deck.pendingBoundary = null;
   deck.flipAt = null;
   deck.pendingSourceTempo = null;
@@ -168,9 +252,42 @@ function stopDeckImmediate(deck: DeckRuntime): void {
   transportRunning = false;
 }
 
+// Trigger sets for a drycell: category names (first-region order) and part ids.
+function triggerKeys(d: Drycell): { cats: string[]; parts: string[] } {
+  const loops = playableLoops(d);
+  const cats: string[] = [];
+  for (const r of loops) {
+    const c = categoryKey(r);
+    if (!cats.includes(c)) cats.push(c);
+  }
+  return { cats, parts: loops.map((r) => r.id) };
+}
+
+// Keep the performer's toggles for keys that still exist; new keys default on.
+function reconcileSet(current: Set<string>, nextKeys: string[], oldKeys: string[]): Set<string> {
+  const old = new Set(oldKeys);
+  const next = new Set<string>();
+  for (const k of nextKeys) {
+    if (current.has(k) || !old.has(k)) next.add(k);
+  }
+  return next;
+}
+
 function loadDeck(deck: DeckRuntime, d: Drycell): void {
   const isNew = deck.drycell === null;
+  const oldKeys = deck.drycell ? triggerKeys(deck.drycell) : null;
   deck.drycell = d;
+  const keys = triggerKeys(d);
+  if (isNew || !oldKeys) {
+    deck.triggeredCategories = new Set(keys.cats);
+    deck.triggeredParts = new Set(keys.parts);
+  } else {
+    deck.triggeredCategories = reconcileSet(deck.triggeredCategories, keys.cats, oldKeys.cats);
+    deck.triggeredParts = reconcileSet(deck.triggeredParts, keys.parts, oldKeys.parts);
+  }
+  // sounding sets only drop removed keys; new parts join at the next transition
+  deck.playingCategories = new Set([...deck.playingCategories].filter((k) => keys.cats.includes(k)));
+  deck.playingParts = new Set([...deck.playingParts].filter((k) => keys.parts.includes(k)));
   deck.tempo = d.drycell.bpm ?? 120;
   deck.phrase = phraseBeats(d, phraseLimits);
   deck.perform = d.perform ?? [];
@@ -207,6 +324,8 @@ function triggerDeck(deck: DeckRuntime): void {
     transportRunning = true;
     deck.deckPlaying = true;
     deck.playingScenes = { ...deck.selectedScenes };
+    deck.playingCategories = new Set(deck.triggeredCategories);
+    deck.playingParts = new Set(deck.triggeredParts);
     deck.pendingBoundary = null;
     deck.flipAt = null;
     deck.audio.setTargetTempo(clock.tempo);
@@ -240,6 +359,20 @@ function selectScene(deck: DeckRuntime, sceneGroupId: string, scene: string): vo
   if (!deck.deckTriggered && deck.deckPlaying) return;
   deck.selectedScenes[sceneGroupId] = scene;
   if (deck.deckTriggered) markPending(deck);
+  updateStore();
+}
+
+function toggleCategory(deck: DeckRuntime, category: string, on: boolean): void {
+  if (on) deck.triggeredCategories.add(category);
+  else deck.triggeredCategories.delete(category);
+  markPending(deck);
+  updateStore();
+}
+
+function togglePart(deck: DeckRuntime, partId: string, on: boolean): void {
+  if (on) deck.triggeredParts.add(partId);
+  else deck.triggeredParts.delete(partId);
+  markPending(deck);
   updateStore();
 }
 
@@ -349,6 +482,12 @@ function dispatchAction(action: DeckAction): void {
     case 'triggerDeckScene':
       selectScene(deck, action.sceneGroupId, action.scene);
       break;
+    case 'toggleDeckCategory':
+      toggleCategory(deck, action.category, action.on);
+      break;
+    case 'toggleDeckPart':
+      togglePart(deck, action.partId, action.on);
+      break;
     case 'moveDeckMacroKnob':
       moveKnob(deck, action.knobId, action.value);
       break;
@@ -414,6 +553,10 @@ export function createDeckController(config: { deckId: string }): DeckController
       loaded: false,
       selectedScenes: {},
       playingScenes: {},
+      triggeredCategories: new Set(),
+      playingCategories: new Set(),
+      triggeredParts: new Set(),
+      playingParts: new Set(),
       phrase: phraseLimits.min,
       perform: [],
       knob: {},

@@ -58,7 +58,7 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
 
   function togglePlay() {
     const v = engineStore.getState().decks[deckId]?.visual ?? 'idle';
-    const stop = v === 'playing' || v === 'armed';
+    const stop = v === 'playing' || v === 'willPlay';
     controller?.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId });
   }
 

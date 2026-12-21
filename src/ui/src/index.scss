@@ -396,13 +396,13 @@ audio {
 
 // Pending trigger states, driven by --pulse-level (0..1) from the transport
 // beat, so every button shares one phase.
-// Armed (incoming) pulses off↔grey; stopping (outgoing) pulses grey↔black.
-.Deck-scene-tag--armed {
+// willPlay (incoming) pulses off↔grey; willStop (outgoing) pulses grey↔black.
+.Deck-scene-tag--willPlay {
   background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
   color: var(--ink);
 }
 
-.Deck-scene-tag--stopping {
+.Deck-scene-tag--willStop {
   background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
   color: var(--bg);
 }
@@ -445,12 +445,12 @@ audio {
   color: var(--bg);
 }
 
-.Deck-play--armed {
+.Deck-play--willPlay {
   background: color-mix(in srgb, var(--muted) calc(var(--pulse-level) * 100%), var(--surface));
   color: var(--ink);
 }
 
-.Deck-play--stopping {
+.Deck-play--willStop {
   background: color-mix(in srgb, var(--accent) calc(var(--pulse-level) * 100%), var(--muted));
   color: var(--bg);
 }

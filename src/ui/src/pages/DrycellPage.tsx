@@ -105,7 +105,7 @@ export default function DrycellPage() {
 
   function togglePlay() {
     const visual = engineStore.getState().decks[id]?.visual ?? 'idle';
-    const stop = visual === 'playing' || visual === 'armed';
+    const stop = visual === 'playing' || visual === 'willPlay';
     controller?.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId: id });
   }
 

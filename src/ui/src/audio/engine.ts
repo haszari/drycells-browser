@@ -238,12 +238,11 @@ export interface SceneGroup {
   scenes: string[]; // distinct scenes, in file/timeline order
 }
 
-function categoryKey(r: Region): string {
+export function categoryKey(r: Region): string {
   return r.category ?? '~';
 }
 
-export function sceneGroups(d: Drycell): SceneGroup[] {
-  const parent = new Map<string, string>();
+export function sceneGroups(d: Drycell): SceneGroup[] {  const parent = new Map<string, string>();
   const find = (x: string): string => {
     const p = parent.get(x);
     if (p === undefined) {
@@ -299,6 +298,31 @@ export function sceneGroups(d: Drycell): SceneGroup[] {
   });
 }
 
+// group id per category (categories sharing scenes collapse transitively)
+export function sceneScopeByCategory(d: Drycell): Map<string, string> {
+  const scopeByCat = new Map<string, string>();
+  for (const s of sceneGroups(d)) {
+    for (const c of s.categories) scopeByCat.set(c, s.id);
+  }
+  return scopeByCat;
+}
+
+// Loops that can sound at all: not one-shots, not disabled.
+export function playableLoops(d: Drycell): Region[] {
+  return d.regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
+}
+
+// Is this region audible under the current scene selection (un-scened = yes)?
+export function regionInSelectedScene(
+  d: Drycell,
+  selectedScenes: Record<string, string>,
+  r: Region
+): boolean {
+  if (!r.scene) return true;
+  const key = sceneScopeByCategory(d).get(categoryKey(r));
+  return key !== undefined && sceneSelection(d, selectedScenes)[key] === r.scene;
+}
+
 // selected scene per scene group; falls back to the first scene if unset or stale
 export function sceneSelection(d: Drycell, selectedScenes: Record<string, string>): Record<string, string> {
   const sel: Record<string, string> = {};
@@ -317,14 +341,10 @@ export function defaultSelection(d: Drycell): Record<string, string> {
 // Loops to play: un-scened always play; scened regions play when their
 // scene group's selected scene matches. Disabled and one-shots are skipped.
 export function scenesToPlay(d: Drycell, selectedScenes: Record<string, string>): Region[] {
-  const loops = d.regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
   const selection = sceneSelection(d, selectedScenes);
-  const scopeByCat = new Map<string, string>();
-  for (const s of sceneGroups(d)) {
-    for (const c of s.categories) scopeByCat.set(c, s.id);
-  }
+  const scopeByCat = sceneScopeByCategory(d);
   const toPlay: Region[] = [];
-  for (const r of loops) {
+  for (const r of playableLoops(d)) {
     if (!r.scene) {
       toPlay.push(r);
       continue;
@@ -345,14 +365,10 @@ export function regionsToPlay(
   categories: Set<string>,
   parts: Set<string>
 ): Region[] {
-  const loops = d.regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
   const selection = sceneSelection(d, selectedScenes);
-  const scopeByCat = new Map<string, string>();
-  for (const s of sceneGroups(d)) {
-    for (const c of s.categories) scopeByCat.set(c, s.id);
-  }
+  const scopeByCat = sceneScopeByCategory(d);
   const toPlay: Region[] = [];
-  for (const r of loops) {
+  for (const r of playableLoops(d)) {
     const cat = categoryKey(r);
     if (!categories.has(cat)) continue;
     if (!parts.has(r.id)) continue;

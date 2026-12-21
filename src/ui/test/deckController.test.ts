@@ -29,7 +29,12 @@ const drycell: Drycell = {
   version: 3,
   drycell: { slug: 'x', title: 'x', bpm: 120, key: null, rating: 0, tags: [], firstBeatSec: 0 },
   effects: [],
-  regions: [{ id: 'r1', type: 'loop', start: 0, length: 16 }],
+  regions: [
+    { id: 'kick', type: 'loop', category: 'drums', scene: 'verse', start: 0, length: 16 },
+    { id: 'snare', type: 'loop', category: 'drums', scene: 'verse', start: 0, length: 16 },
+    { id: 'hats', type: 'loop', category: 'drums', scene: 'chorus', start: 0, length: 16 },
+    { id: 'bass', type: 'loop', category: 'bass', start: 0, length: 16 },
+  ],
   perform: [],
 };
 
@@ -62,9 +67,9 @@ function tick(sec: number): void {
   a.dispatch({ type: 'triggerDeck', deckId: 'deck-a' });
   assert(engineStore.getState().decks['deck-a'].visual === 'playing', 'deck-a cold-starts playing');
 
-  // deck-b joins the running clock: armed, then playing at the boundary
+  // deck-b joins the running clock: willPlay, then playing at the boundary
   b.dispatch({ type: 'triggerDeck', deckId: 'deck-b' });
-  assert(engineStore.getState().decks['deck-b'].visual === 'armed', 'deck-b armed (pending boundary)');
+  assert(engineStore.getState().decks['deck-b'].visual === 'willPlay', 'deck-b willPlay (pending boundary)');
   tick(0.1);
   assert(engineStore.getState().decks['deck-b'].visual === 'playing', 'deck-b joins at the boundary');
 
@@ -96,6 +101,57 @@ function tick(sec: number): void {
   assert(engineStore.getState().transport.pendingTempo === null, 'pendingTempo cleared after the boundary');
   const stretched = fakeCtx.sources.some((s) => s.playbackRate.value === 150 / 120);
   assert(stretched, 'copies re-stretched to the new tempo');
+
+  a.dispose();
+}
+
+// test 3: category and part toggles — dormant pre-config, quantized while playing
+{
+  const a = createDeckController({ deckId: 'deck-a' });
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-a', d: drycell });
+
+  const cats = () => engineStore.getState().decks['deck-a'].categories;
+  const cat = (key: string) => cats().find((c) => c.key === key);
+  const part = (key: string) => cats().flatMap((c) => c.parts).find((p) => p.key === key);
+
+  // default: everything triggered
+  assert(cat('drums')?.visual === 'selected', 'category on, dormant (deck stopped)');
+  assert(part('hats')?.visual === 'selected', 'part on, dormant');
+  assert(cat('drums')?.inert === false, 'category not inert (parts in verse)');
+  assert(part('hats')?.inert === true, 'hats inert (chorus not selected)');
+
+  // dormant toggles edit the mute map immediately
+  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partId: 'snare', on: false });
+  assert(part('snare')?.visual === 'idle', 'part off while stopped shows idle');
+  a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-a', category: 'bass', on: false });
+  assert(cat('bass')?.visual === 'idle', 'category off while stopped shows idle');
+
+  // cold start plays the pre-configured subset: kick only from drums
+  a.dispatch({ type: 'triggerDeck', deckId: 'deck-a' });
+  clock.advance(0.2); // past the cold-start anchor, so toggles land at beat 16
+  const active = () => a.audio.activeRegionIds();
+  assert(active().includes('kick') && !active().includes('snare'), 'cold start honours part mute');
+  assert(!active().includes('bass'), 'cold start honours category mute');
+  assert(part('snare')?.inert === false, 'snare not inert when its scene plays');
+
+  // category off cascades: its parts show inert
+  a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-a', category: 'drums', on: false });
+  assert(cat('drums')?.visual === 'willStop', 'category off while playing willStop');
+  assert(part('kick')?.inert === true, 'part inert under an off category');
+
+  // quantized: still sounding until the boundary
+  tick(0.05);
+  assert(cat('drums')?.visual === 'willStop', 'category still willStop before the boundary');
+  tick(8.2);
+  assert(cat('drums')?.visual === 'idle', 'category idle after the boundary');
+  assert(part('kick')?.visual === 'selected' && part('kick')?.inert, 'part dormant-on + inert under an off category');
+
+  // re-trigger the category while playing: willPlay until the boundary
+  a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-a', category: 'drums', on: true });
+  assert(cat('drums')?.visual === 'willPlay', 'category on while playing willPlay');
+  tick(8.2);
+  assert(cat('drums')?.visual === 'playing', 'category playing after the boundary');
+  assert(part('kick')?.visual === 'playing', 'part playing after the boundary');
 
   a.dispose();
 }
