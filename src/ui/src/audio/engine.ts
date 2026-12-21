@@ -334,3 +334,34 @@ export function scenesToPlay(d: Drycell, selectedScenes: Record<string, string>)
   }
   return toPlay;
 }
+
+// The full trigger filter (deck → category → part, with scene groups in
+// between): a region sounds iff it is a playable loop AND its category is
+// triggered AND its part is triggered AND (un-scened OR its group's selected
+// scene matches). `categories`/`parts` are the triggered (on) sets.
+export function regionsToPlay(
+  d: Drycell,
+  selectedScenes: Record<string, string>,
+  categories: Set<string>,
+  parts: Set<string>
+): Region[] {
+  const loops = d.regions.filter((r) => r.type !== 'oneshot' && !r.disabled);
+  const selection = sceneSelection(d, selectedScenes);
+  const scopeByCat = new Map<string, string>();
+  for (const s of sceneGroups(d)) {
+    for (const c of s.categories) scopeByCat.set(c, s.id);
+  }
+  const toPlay: Region[] = [];
+  for (const r of loops) {
+    const cat = categoryKey(r);
+    if (!categories.has(cat)) continue;
+    if (!parts.has(r.id)) continue;
+    if (!r.scene) {
+      toPlay.push(r);
+      continue;
+    }
+    const key = scopeByCat.get(cat);
+    if (key !== undefined && selection[key] === r.scene) toPlay.push(r);
+  }
+  return toPlay;
+}
