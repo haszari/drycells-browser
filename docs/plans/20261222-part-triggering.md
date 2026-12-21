@@ -122,6 +122,72 @@ Decided shape (start transparent, iterate after experiencing it):
 - Controller test: toggle quantized to the boundary; category off with
   parts on; state flips only at the boundary.
 
+## Revision 1: useful triggers only
+
+First play-test feedback: only useful triggers should be interactive; the
+rest is informational or hidden. Rules map (to discuss):
+
+### Parts
+
+- P1. Category has exactly 1 playable part → the part pill duplicates the
+  category toggle (same effect). Render the part label (`region.label ??
+  id`) as plain informational text, not a button.
+- P2. Part's scene ≠ selected scene → `inert` dim, still clickable
+  (command layer, D35 — the command must exist independent of scene data).
+- P3. Part under an off category → `inert` dim, still clickable.
+
+### Categories
+
+- C1. Zero playable parts → row hidden (already: only playable loops build
+  rows).
+- C2. All parts scened to non-selected scenes → row `inert` dim, still
+  clickable.
+- C3. Un-scened category → always active, never inert.
+
+### Scene pills
+
+- S1. Scene group with exactly 1 scene → the radio has nothing to choose:
+  render the scene name non-clickable (pill look, no button behaviour).
+
+### Out of scope (future)
+
+- Editor-time mapping of which triggers the deck exposes (perform triggers /
+  hardware map).
+
+### Scenarios to validate
+
+1. "beat": drums (kick/snare/hats, verse+chorus) + bass (un-scened, single
+   region) → grid: `[drums] [kick] [snare] [hats]` + `[bass]` with the bass
+   region label as plain text. Scene pills: 2, clickable.
+2. "pad": one category, one loop, no scene → one row: `[pad]` + part label
+   text. No scene pills at all.
+3. Chorus selected → kick/snare dim (verse parts), hats active; drums row
+   stays clickable. Toggle drums off → whole row dims (C2 + P3).
+4. Drycell where every region shares one scene value → one scene group with
+   one scene → S1: scene name non-clickable.
+5. Editor adds a region mid-play → a 1-part category gains a second part:
+   part label becomes a pill (P1 boundary case).
+6. Two-deck page: same rules per deck, narrow columns — informational text
+   must wrap or truncate, not push rows wide.
+
+Open questions — resolved:
+
+- Q1 single-part label: plain text (informational, not a button).
+- Q2 single-scene pill: plain text (scene name shown, not a button).
+- Q3 inert parts stay clickable (command layer, D35).
+
+### Part naming (rev 1)
+
+Play-test found raw region ids (`r1`, `r2`) in the grid are meaningless when
+the region also has a label and a scene. Decided:
+
+- N2. Scene sub-groups inside the category row: un-scened parts first, then
+  a small scene caption per group (`drums [kick][snare] · verse · [hats] ·
+  chorus`). Pill text `label ?? id`.
+- The id-noise root cause: the editor has no label field (regression — the
+  schema supports `label` but the editor only edits `id`). Fixed as an
+  unrelated bug: a label column in RegionEditor.
+
 ## Implementation
 
 One commit each.
