@@ -65,6 +65,36 @@ function makeLoop(stopAt: number | null = null): LoopState {
   assert(isFinished(s), 'finished after stop passed and copies ended');
 }
 
+// 6. a tail ring-out at the boundary must NOT fade — lenient stop, tails play
+{
+  const s = makeLoop();
+  s.tailSec = 2;
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8: body 8–16, tail 16–18
+  const fades = planStop(s, 16, 15.5, 0.125);
+  assert(!fades.some((f) => f.copy.start === 8), 'tail copy rings out — no fade');
+}
+
+// 6b. a mid-body copy at the boundary still fades
+{
+  const s = makeLoop();
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8, body 8–16
+  const fades = planStop(s, 15, 14.5, 0.125);
+  assert(fades.some((f) => f.copy.start === 8 && f.from === 15), 'mid-body copy fades at the boundary');
+}
+
+// 7. a copy already scheduled to start at/after the boundary must fade too
+{
+  const s = makeLoop();
+  advanceCopies(s, 7.8, 0.3, 0.015); // copy at 8
+  advanceCopies(s, 15.9, 0.3, 0.015); // copy at 16, scheduled before the stop is known
+  const fades = planStop(s, 16, 15.95, 0.125);
+  assert(
+    fades.some((f) => f.copy.start === 16 && f.from === 16),
+    'ahead-scheduled copy starting at the boundary fades'
+  );
+  assert(!advanceCopies(s, 16.05, 0.3, 0.015).length, 'nothing scheduled after the stop');
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);
