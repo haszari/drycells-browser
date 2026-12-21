@@ -85,18 +85,28 @@ function tick(sec: number): void {
   b.dispose();
 }
 
-// test 2: quantized tempo change
+// test 2: quantized tempo change — audio scheduled ahead, applied at the boundary
 {
   const a = createDeckController({ deckId: 'deck-a' });
   a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-a', d: drycell });
   clock.advance(1);
+  const anchor = clock.now() + 0.05; // the cold-start anchor
   a.dispatch({ type: 'triggerDeck', deckId: 'deck-a' });
+  clock.advance(0.2); // past the cold-start anchor, so the boundary is beat 16
 
   setTransportTempo(150);
   assert(engineStore.getState().transport.tempo === 120, 'tempo change pending while playing');
   assert(engineStore.getState().transport.pendingTempo === 150, 'pendingTempo exposed in the snapshot');
 
-  tick(8.5);
+  const boundaryTime = anchor + 16 * 0.5; // beat 16 at 120 bpm
+  tick(7.7); // boundary enters the 0.3s lookahead window
+  const ahead = fakeCtx.sources.some(
+    (s) => s.playbackRate.value === 150 / 120 && Math.abs((s.started?.when ?? -1) - boundaryTime) < 0.001
+  );
+  assert(ahead, 'retempo copies scheduled ahead at the exact boundary time');
+  assert(engineStore.getState().transport.tempo === 120, 'still pending before the boundary');
+
+  tick(0.2);
   assert(engineStore.getState().transport.tempo === 150, 'tempo applied at the boundary');
   assert(engineStore.getState().transport.pendingTempo === null, 'pendingTempo cleared after the boundary');
   const stretched = fakeCtx.sources.some((s) => s.playbackRate.value === 150 / 120);

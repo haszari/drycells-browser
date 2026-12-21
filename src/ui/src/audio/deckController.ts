@@ -32,7 +32,7 @@ interface DeckRuntime {
   deckPlaying: boolean;
   pendingBoundary: number | null; // phrase boundary beat for the pending transition
   flipAt: number | null; // boundary beat to flip state at (after audio is scheduled)
-  pendingSourceTempo: { bpm: number; boundary: number } | null; // deck source-tempo change pending
+  pendingSourceTempo: { bpm: number; boundary: number; scheduled: boolean } | null; // deck source-tempo change pending
   level: number; // per-deck master gain (0–1)
   dirtyState: boolean; // snapshot inputs changed — recompute lazily
   cachedState: DeckState | null;
@@ -50,7 +50,7 @@ export function _setNowForTesting(fn: () => number): void {
   nowFn = fn;
 }
 
-let pendingTempo: { bpm: number; boundary: number } | null = null; // transport tempo change pending
+let pendingTempo: { bpm: number; boundary: number; scheduled: boolean } | null = null; // transport tempo change pending
 let deckAudioFactory: () => DeckAudio = () => new DeckAudio(); // test seam
 
 export const engineStore = createStore<EngineState>()(() => ({
@@ -444,7 +444,7 @@ function setDeckSourceTempo(deck: DeckRuntime, bpm: number): void {
     updateStore();
     return;
   }
-  deck.pendingSourceTempo = { bpm: tempo, boundary: nextBoundary(nowBeat(clock, nowFn()), globalPhrase()) };
+  deck.pendingSourceTempo = { bpm: tempo, boundary: nextBoundary(nowBeat(clock, nowFn()), globalPhrase()), scheduled: false };
   updateStore();
 }
 
@@ -455,42 +455,44 @@ function setDeckLevel(deck: DeckRuntime, level: number): void {
   updateStore();
 }
 
-// Apply a pending transport tempo change at its boundary: re-anchor the clock
-// (beat preserved) and re-schedule every deck's loops with the new tempo.
-function applyTempo(tempo: number, boundaryBeat: number): void {
-  const boundaryTime = beatToTime(clock, boundaryBeat);
-  clock = { tempo, anchorTime: boundaryTime, beat0: boundaryBeat };
-  for (const deck of decks.values()) {
-    deck.audio.setTargetTempo(tempo);
-    if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
-  }
-  debugLog('tempo', tempo, 'applied at boundary', boundaryBeat);
-}
-
-// Apply a pending deck source-tempo change at its boundary.
-function applySourceTempo(deck: DeckRuntime, bpm: number, boundaryBeat: number): void {
-  const boundaryTime = beatToTime(clock, boundaryBeat);
-  deck.tempo = bpm;
-  deck.audio.setSourceTempo(bpm);
-  if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
-  debugLog('sourceTempo', deck.id, bpm, 'applied at boundary', boundaryBeat);
-}
-
 function onTick(): void {
   const now = nowFn();
 
   if (transportRunning) {
     const beat = nowBeat(clock, now);
-    // apply a pending transport tempo change at its boundary
-    if (pendingTempo !== null && beat >= pendingTempo.boundary) {
-      applyTempo(pendingTempo.bpm, pendingTempo.boundary);
-      pendingTempo = null;
+    // Pending transport tempo change, in two phases: when the boundary enters
+    // the lookahead window the audio is re-tempo'd ahead at the exact boundary
+    // time; once the boundary passes, the clock re-anchors (beat preserved).
+    if (pendingTempo !== null) {
+      const boundaryTime = beatToTime(clock, pendingTempo.boundary);
+      if (!pendingTempo.scheduled && boundaryTime <= now + HORIZON_SEC) {
+        for (const deck of decks.values()) {
+          deck.audio.setTargetTempo(pendingTempo.bpm);
+          if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
+        }
+        pendingTempo.scheduled = true;
+      }
+      if (beat >= pendingTempo.boundary) {
+        clock = { tempo: pendingTempo.bpm, anchorTime: boundaryTime, beat0: pendingTempo.boundary };
+        debugLog('tempo', pendingTempo.bpm, 'applied at boundary', pendingTempo.boundary);
+        pendingTempo = null;
+      }
     }
     for (const deck of decks.values()) {
-      // apply a pending deck source-tempo change at its boundary
-      if (deck.pendingSourceTempo !== null && beat >= deck.pendingSourceTempo.boundary) {
-        applySourceTempo(deck, deck.pendingSourceTempo.bpm, deck.pendingSourceTempo.boundary);
-        deck.pendingSourceTempo = null;
+      // Pending deck source-tempo change — same two phases, no clock re-anchor.
+      if (deck.pendingSourceTempo !== null) {
+        const boundaryTime = beatToTime(clock, deck.pendingSourceTempo.boundary);
+        if (!deck.pendingSourceTempo.scheduled && boundaryTime <= now + HORIZON_SEC) {
+          deck.audio.setSourceTempo(deck.pendingSourceTempo.bpm);
+          if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
+          deck.pendingSourceTempo.scheduled = true;
+        }
+        if (beat >= deck.pendingSourceTempo.boundary) {
+          deck.tempo = deck.pendingSourceTempo.bpm;
+          deck.dirtyState = true;
+          debugLog('sourceTempo', deck.id, deck.pendingSourceTempo.bpm, 'applied at boundary', deck.pendingSourceTempo.boundary);
+          deck.pendingSourceTempo = null;
+        }
       }
       // schedule the audio transition ahead of the boundary (lookahead)
       if (deck.pendingBoundary !== null) {
@@ -572,7 +574,7 @@ export function setTransportTempo(bpm: number): void {
     updateStore();
     return;
   }
-  pendingTempo = { bpm: tempo, boundary: nextBoundary(nowBeat(clock, nowFn()), globalPhrase()) };
+  pendingTempo = { bpm: tempo, boundary: nextBoundary(nowBeat(clock, nowFn()), globalPhrase()), scheduled: false };
   updateStore();
 }
 

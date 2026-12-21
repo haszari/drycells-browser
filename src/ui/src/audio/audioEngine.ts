@@ -304,13 +304,13 @@ export class DeckAudio {
   }
 
   // Fade all current copies and restart every loop at `when` with the current
-  // tempos — used when a tempo change lands at a phrase boundary.
+  // tempos — used when a tempo change lands at a phrase boundary. Scheduled
+  // ahead: the fade lands exactly at `when`, the fresh copies start at `when`.
   retempo(when: number): void {
-    const now = this.now();
     const fadeSec = STOP_FADE_BEATS * (60 / this.targetBpm);
     const regions = [...this.loops.values()].map((l) => l.region);
     for (const loop of this.loops.values()) {
-      for (const node of loop.nodes.values()) fadeNode(node.gain, now, fadeSec, REGION_GAIN);
+      for (const node of loop.nodes.values()) fadeNode(node.gain, when, fadeSec, REGION_GAIN);
     }
     this.loops.clear();
     for (const region of regions) this.startLoop(region, when);
