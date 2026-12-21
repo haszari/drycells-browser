@@ -238,14 +238,14 @@ export interface SceneGroup {
   scenes: string[]; // distinct scenes, in file/timeline order
 }
 
-export function categoryKey(r: Region): string {
+export function categoryName(r: Region): string {
   return r.category ?? '~';
 }
 
 // Part identity for triggering: regions with the same label are one musical
 // part across scenes (one toggle gates all its regions; the scene selection
 // picks which region supplies the audio). Unlabeled regions are each a part.
-export function partKey(r: Region): string {
+export function partName(r: Region): string {
   return r.label ?? r.id;
 }
 
@@ -272,7 +272,7 @@ export function sceneGroups(d: Drycell): SceneGroup[] {  const parent = new Map<
   for (const r of d.regions) {
     if (!r.scene || r.disabled || r.type === 'oneshot') continue; // ignored regions contribute no scenes
     scened.push(r);
-    const cat = categoryKey(r);
+    const cat = categoryName(r);
     find(cat);
     const cats = catsByScene.get(r.scene) ?? new Set<string>();
     cats.add(cat);
@@ -293,7 +293,7 @@ export function sceneGroups(d: Drycell): SceneGroup[] {  const parent = new Map<
 
   const scenesByRoot = new Map<string, string[]>();
   for (const r of scened) {
-    const root = find(categoryKey(r));
+    const root = find(categoryName(r));
     const scenes = scenesByRoot.get(root) ?? [];
     if (!scenes.includes(r.scene as string)) scenes.push(r.scene as string);
     scenesByRoot.set(root, scenes);
@@ -326,7 +326,7 @@ export function regionInSelectedScene(
   r: Region
 ): boolean {
   if (!r.scene) return true;
-  const key = sceneScopeByCategory(d).get(categoryKey(r));
+  const key = sceneScopeByCategory(d).get(categoryName(r));
   return key !== undefined && sceneSelection(d, selectedScenes)[key] === r.scene;
 }
 
@@ -356,8 +356,8 @@ export function scenesToPlay(d: Drycell, selectedScenes: Record<string, string>)
       toPlay.push(r);
       continue;
     }
-    const key = scopeByCat.get(categoryKey(r));
-    if (key !== undefined && selection[key] === r.scene) toPlay.push(r);
+    const groupId = scopeByCat.get(categoryName(r));
+    if (groupId !== undefined && selection[groupId] === r.scene) toPlay.push(r);
   }
   return toPlay;
 }
@@ -376,15 +376,15 @@ export function regionsToPlay(
   const scopeByCat = sceneScopeByCategory(d);
   const toPlay: Region[] = [];
   for (const r of playableLoops(d)) {
-    const cat = categoryKey(r);
+    const cat = categoryName(r);
     if (!categories.has(cat)) continue;
-    if (!parts.has(partKey(r))) continue;
+    if (!parts.has(partName(r))) continue;
     if (!r.scene) {
       toPlay.push(r);
       continue;
     }
-    const key = scopeByCat.get(cat);
-    if (key !== undefined && selection[key] === r.scene) toPlay.push(r);
+    const groupId = scopeByCat.get(cat);
+    if (groupId !== undefined && selection[groupId] === r.scene) toPlay.push(r);
   }
   return toPlay;
 }

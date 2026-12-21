@@ -31,7 +31,7 @@ interface DeckProps {
   onTogglePlay: () => void;
   onSceneChange: (sceneGroupId: string, scene: string) => void;
   onToggleCategory: (category: string, on: boolean) => void;
-  onTogglePart: (partId: string, on: boolean) => void;
+  onTogglePart: (partName: string, on: boolean) => void;
 }
 
 // State→class mapping shared by scene tags and trigger pills.
@@ -312,12 +312,12 @@ export default function Deck({
       {deckState && deckState.categories.length > 0 && (
         <div className="Deck-triggers">
           {deckState.categories.map((cat) => (
-            <div key={cat.key} className="Deck-trigger-row">
+            <div key={cat.name} className="Deck-trigger-row">
               <button
                 type="button"
                 className={`Deck-trigger-pill${unitCls(cat.visual, cat.inert)}`}
                 aria-pressed={unitOn(cat.visual)}
-                onClick={() => onToggleCategory(cat.key, !unitOn(cat.visual))}
+                onClick={() => onToggleCategory(cat.name, !unitOn(cat.visual))}
               >
                 {cat.label}
               </button>
@@ -337,17 +337,17 @@ export default function Deck({
                     {seg.parts.map((p) =>
                       p.triggerable ? (
                         <button
-                          key={p.key}
+                          key={p.name}
                           type="button"
                           className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}
                           aria-pressed={unitOn(p.visual)}
-                          onClick={() => onTogglePart(p.key, !unitOn(p.visual))}
+                          onClick={() => onTogglePart(p.name, !unitOn(p.visual))}
                         >
                           {p.label}
                         </button>
                       ) : (
                         <button
-                          key={p.key}
+                          key={p.name}
                           type="button"
                           disabled
                           className={`Deck-trigger-pill${unitCls(p.visual, p.inert)}`}

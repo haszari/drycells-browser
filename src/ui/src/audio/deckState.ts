@@ -11,8 +11,8 @@ export type DeckVisual = 'playing' | 'willPlay' | 'willStop' | 'idle';
 // A toggle unit (category or part): checkbox trigger state + an inert hint
 // (toggling has no audible effect right now).
 export interface TriggerUnitState {
-  key: string; // category name or region id
-  label: string; // category name, or region label ?? id
+  name: string; // category name, or part name (label ?? id)
+  label: string; // display name (category name, or region label ?? id)
   visual: SceneVisual;
   inert: boolean;
 }

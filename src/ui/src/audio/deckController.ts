@@ -4,7 +4,7 @@
 
 import { createStore } from 'zustand/vanilla';
 import { DeckAudio } from './audioEngine';
-import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob, regionsToPlay, playableLoops, regionInSelectedScene, categoryKey, partKey } from './engine';
+import { getCtx, phraseBeats, sceneGroups, scenesToPlay, sceneSelection, mapKnob, regionsToPlay, playableLoops, regionInSelectedScene, categoryName, partName } from './engine';
 import { nowBeat, beatToTime, nextBoundary, type Transport } from './transport';
 import { startScheduler, stopScheduler, HORIZON_SEC } from './scheduler';
 import { debugLog } from './debug';
@@ -96,16 +96,16 @@ function categoryVisual(deck: DeckRuntime, cat: string, regions: Region[]): Scen
     !!d &&
     regions.some(
       (r) =>
-        deck.triggeredParts.has(partKey(r)) && regionInSelectedScene(d, deck.selectedScenes, r)
+        deck.triggeredParts.has(partName(r)) && regionInSelectedScene(d, deck.selectedScenes, r)
     );
   if (triggered && deck.deckTriggered && canSound) return 'willPlay';
   if (triggered) return 'selected';
   return 'idle';
 }
 
-function partVisual(deck: DeckRuntime, pkey: string, regions: Region[], catOn: boolean, catPlaying: boolean): SceneVisual {
-  const triggered = deck.triggeredParts.has(pkey);
-  const playing = catPlaying && deck.playingParts.has(pkey);
+function partVisual(deck: DeckRuntime, pname: string, regions: Region[], catOn: boolean, catPlaying: boolean): SceneVisual {
+  const triggered = deck.triggeredParts.has(pname);
+  const playing = catPlaying && deck.playingParts.has(pname);
   if (playing && triggered) return 'playing';
   if (playing) return 'willStop';
   const d = deck.drycell;
@@ -137,33 +137,33 @@ function buildDeckState(deck: DeckRuntime): DeckState {
     : [];
   const categories: CategoryState[] = [];
   if (deck.drycell) {
-    const byCat = new Map<string, Region[]>();
+    const byCategory = new Map<string, Region[]>();
     for (const r of playableLoops(deck.drycell)) {
-      const cat = categoryKey(r);
-      const list = byCat.get(cat) ?? [];
+      const cat = categoryName(r);
+      const list = byCategory.get(cat) ?? [];
       list.push(r);
-      byCat.set(cat, list);
+      byCategory.set(cat, list);
     }
-    for (const [cat, regions] of byCat) {
+    for (const [cat, regions] of byCategory) {
       const catPlaying = deck.deckPlaying && deck.playingCategories.has(cat);
       const byPart = new Map<string, Region[]>();
       for (const r of regions) {
-        const p = partKey(r);
+        const p = partName(r);
         const list = byPart.get(p) ?? [];
         list.push(r);
         byPart.set(p, list);
       }
       categories.push({
-        key: cat,
+        name: cat,
         label: cat === '~' ? 'other' : cat,
         visual: categoryVisual(deck, cat, regions),
         inert: inert(deck, cat, regions, 'category'),
-        parts: [...byPart.entries()].map(([pkey, rs]) => ({
-          key: pkey,
-          label: pkey,
+        parts: [...byPart.entries()].map(([pname, rs]) => ({
+          name: pname,
+          label: pname,
           scenes: rs.map((r) => r.scene ?? null),
           triggerable: !(rs.length === 1 && rs[0].scene),
-          visual: partVisual(deck, pkey, rs, deck.triggeredCategories.has(cat), catPlaying),
+          visual: partVisual(deck, pname, rs, deck.triggeredCategories.has(cat), catPlaying),
           inert: inert(deck, cat, rs, 'part'),
         })),
       });
@@ -241,24 +241,24 @@ function scheduleTransition(deck: DeckRuntime, boundaryTime: number): void {
 
 // Which trigger units are actually scheduled to sound under the current
 // requested state — scene-filtered truth that backs `playing` in the snapshot.
-function soundingUnits(deck: DeckRuntime): { cats: Set<string>; parts: Set<string> } {
-  if (!deck.drycell) return { cats: new Set(), parts: new Set() };
+function soundingUnits(deck: DeckRuntime): { categories: Set<string>; parts: Set<string> } {
+  if (!deck.drycell) return { categories: new Set(), parts: new Set() };
   const sounding = regionsToPlay(deck.drycell, deck.selectedScenes, deck.triggeredCategories, deck.triggeredParts);
-  const cats = new Set<string>();
+  const categories = new Set<string>();
   const parts = new Set<string>();
   for (const r of sounding) {
-    cats.add(categoryKey(r));
-    parts.add(partKey(r));
+    categories.add(categoryName(r));
+    parts.add(partName(r));
   }
-  return { cats, parts };
+  return { categories, parts };
 }
 
 // Flip the observable state at the boundary (the audio was already scheduled ahead).
 function flipTransitionState(deck: DeckRuntime): void {
   deck.deckPlaying = deck.deckTriggered;
   deck.playingScenes = deck.deckPlaying ? { ...deck.selectedScenes } : {};
-  const sounding = deck.deckPlaying ? soundingUnits(deck) : { cats: new Set<string>(), parts: new Set<string>() };
-  deck.playingCategories = sounding.cats;
+  const sounding = deck.deckPlaying ? soundingUnits(deck) : { categories: new Set<string>(), parts: new Set<string>() };
+  deck.playingCategories = sounding.categories;
   deck.playingParts = sounding.parts;
   deck.dirtyState = true;
   debugLog('flip', deck.id, 'playing', deck.deckPlaying, 'scenes', deck.playingScenes);
@@ -281,46 +281,46 @@ function stopDeckImmediate(deck: DeckRuntime): void {
   transportRunning = false;
 }
 
-// Trigger sets for a drycell: category names (first-region order) and part ids.
-// Part trigger sets: keys are part identities (label ?? id), not region ids.
-function triggerKeys(d: Drycell): { cats: string[]; parts: string[] } {
+// The trigger units of a drycell: category names (first-region order) and
+// part names (label ?? id, first-region order).
+function drycellTriggers(d: Drycell): { categories: string[]; parts: string[] } {
   const loops = playableLoops(d);
-  const cats: string[] = [];
+  const categories: string[] = [];
   const parts: string[] = [];
   for (const r of loops) {
-    const c = categoryKey(r);
-    if (!cats.includes(c)) cats.push(c);
-    const p = partKey(r);
+    const c = categoryName(r);
+    if (!categories.includes(c)) categories.push(c);
+    const p = partName(r);
     if (!parts.includes(p)) parts.push(p);
   }
-  return { cats, parts: parts };
+  return { categories, parts };
 }
 
-// Keep the performer's toggles for keys that still exist; new keys default on.
-function reconcileSet(current: Set<string>, nextKeys: string[], oldKeys: string[]): Set<string> {
-  const old = new Set(oldKeys);
-  const next = new Set<string>();
-  for (const k of nextKeys) {
-    if (current.has(k) || !old.has(k)) next.add(k);
+// Keep the performer's toggles for units that still exist; new units default on.
+function reconcileToggles(current: Set<string>, next: string[], old: string[]): Set<string> {
+  const oldKnown = new Set(old);
+  const result = new Set<string>();
+  for (const k of next) {
+    if (current.has(k) || !oldKnown.has(k)) result.add(k);
   }
-  return next;
+  return result;
 }
 
 function loadDeck(deck: DeckRuntime, d: Drycell): void {
   const isNew = deck.drycell === null;
-  const oldKeys = deck.drycell ? triggerKeys(deck.drycell) : null;
+  const oldTriggers = deck.drycell ? drycellTriggers(deck.drycell) : null;
   deck.drycell = d;
-  const keys = triggerKeys(d);
-  if (isNew || !oldKeys) {
-    deck.triggeredCategories = new Set(keys.cats);
-    deck.triggeredParts = new Set(keys.parts);
+  const triggers = drycellTriggers(d);
+  if (isNew || !oldTriggers) {
+    deck.triggeredCategories = new Set(triggers.categories);
+    deck.triggeredParts = new Set(triggers.parts);
   } else {
-    deck.triggeredCategories = reconcileSet(deck.triggeredCategories, keys.cats, oldKeys.cats);
-    deck.triggeredParts = reconcileSet(deck.triggeredParts, keys.parts, oldKeys.parts);
+    deck.triggeredCategories = reconcileToggles(deck.triggeredCategories, triggers.categories, oldTriggers.categories);
+    deck.triggeredParts = reconcileToggles(deck.triggeredParts, triggers.parts, oldTriggers.parts);
   }
-  // sounding sets only drop removed keys; new parts join at the next transition
-  deck.playingCategories = new Set([...deck.playingCategories].filter((k) => keys.cats.includes(k)));
-  deck.playingParts = new Set([...deck.playingParts].filter((k) => keys.parts.includes(k)));
+  // sounding units only drop removed ones; new parts join at the next transition
+  deck.playingCategories = new Set([...deck.playingCategories].filter((c) => triggers.categories.includes(c)));
+  deck.playingParts = new Set([...deck.playingParts].filter((p) => triggers.parts.includes(p)));
   deck.tempo = d.drycell.bpm ?? 120;
   deck.phrase = phraseBeats(d, phraseLimits);
   deck.perform = d.perform ?? [];
@@ -361,7 +361,7 @@ function triggerDeck(deck: DeckRuntime): void {
     deck.deckPlaying = true;
     deck.playingScenes = { ...deck.selectedScenes };
     const sounding = soundingUnits(deck);
-    deck.playingCategories = sounding.cats;
+    deck.playingCategories = sounding.categories;
     deck.playingParts = sounding.parts;
     deck.pendingBoundary = null;
     deck.flipAt = null;
@@ -409,9 +409,9 @@ function toggleCategory(deck: DeckRuntime, category: string, on: boolean): void 
   updateStore();
 }
 
-function togglePart(deck: DeckRuntime, partId: string, on: boolean): void {
-  if (on) deck.triggeredParts.add(partId);
-  else deck.triggeredParts.delete(partId);
+function togglePart(deck: DeckRuntime, partName: string, on: boolean): void {
+  if (on) deck.triggeredParts.add(partName);
+  else deck.triggeredParts.delete(partName);
   deck.dirtyState = true;
   markPending(deck);
   updateStore();
@@ -529,7 +529,7 @@ function dispatchAction(action: DeckAction): void {
       toggleCategory(deck, action.category, action.on);
       break;
     case 'toggleDeckPart':
-      togglePart(deck, action.partId, action.on);
+      togglePart(deck, action.partName, action.on);
       break;
     case 'moveDeckMacroKnob':
       moveKnob(deck, action.knobId, action.value);

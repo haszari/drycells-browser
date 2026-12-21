@@ -111,8 +111,8 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
           onToggleCategory={(category, on) =>
             controller.dispatch({ type: 'toggleDeckCategory', deckId, category, on })
           }
-          onTogglePart={(partId, on) =>
-            controller.dispatch({ type: 'toggleDeckPart', deckId, partId, on })
+          onTogglePart={(partName, on) =>
+            controller.dispatch({ type: 'toggleDeckPart', deckId, partName, on })
           }
         />
       )}

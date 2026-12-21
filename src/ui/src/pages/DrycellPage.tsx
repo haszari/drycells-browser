@@ -262,8 +262,8 @@ export default function DrycellPage() {
           onToggleCategory={(category, on) =>
             controller.dispatch({ type: 'toggleDeckCategory', deckId: id, category, on })
           }
-          onTogglePart={(partId, on) =>
-            controller.dispatch({ type: 'toggleDeckPart', deckId: id, partId, on })
+          onTogglePart={(partName, on) =>
+            controller.dispatch({ type: 'toggleDeckPart', deckId: id, partName, on })
           }
         />
       )}

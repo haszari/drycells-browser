@@ -111,8 +111,8 @@ function tick(sec: number): void {
   a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-a', d: drycell });
 
   const cats = () => engineStore.getState().decks['deck-a'].categories;
-  const cat = (key: string) => cats().find((c) => c.key === key);
-  const part = (key: string) => cats().flatMap((c) => c.parts).find((p) => p.key === key);
+  const cat = (name: string) => cats().find((c) => c.name === name);
+  const part = (name: string) => cats().flatMap((c) => c.parts).find((p) => p.name === name);
 
   // default: everything triggered
   assert(cat('drums')?.visual === 'selected', 'category on, dormant (deck stopped)');
@@ -124,7 +124,7 @@ function tick(sec: number): void {
   assert(part('bass')?.triggerable === true, 'un-scened part is triggerable');
 
   // dormant toggles edit the mute map immediately
-  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partId: 'snare', on: false });
+  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partName: 'snare', on: false });
   assert(part('snare')?.visual === 'idle', 'part off while stopped shows idle');
   a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-a', category: 'bass', on: false });
   assert(cat('bass')?.visual === 'idle', 'category off while stopped shows idle');
@@ -171,14 +171,14 @@ function tick(sec: number): void {
   };
   const a = createDeckController({ deckId: 'deck-a' });
   a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-a', d });
-  const synth = engineStore.getState().decks['deck-a'].categories.find((c) => c.key === 'synth');
-  assert(synth?.parts.length === 1 && synth.parts[0].key === 'bassline', 'same label collapses to one part unit');
+  const synth = engineStore.getState().decks['deck-a'].categories.find((c) => c.name === 'synth');
+  assert(synth?.parts.length === 1 && synth.parts[0].name === 'bassline', 'same label collapses to one part unit');
   assert(synth?.parts[0].inert === false, 'multi-scene part is not inert');
   assert(synth?.parts[0].triggerable === true, 'label part spanning scenes is triggerable');
 
   // one toggle gates the part in every scene
-  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partId: 'bassline', on: false });
-  assert(engineStore.getState().decks['deck-a'].categories.find((c) => c.key === 'synth')?.parts[0].visual === 'idle', 'label part off shows idle');
+  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-a', partName: 'bassline', on: false });
+  assert(engineStore.getState().decks['deck-a'].categories.find((c) => c.name === 'synth')?.parts[0].visual === 'idle', 'label part off shows idle');
 
   a.dispose();
 }
