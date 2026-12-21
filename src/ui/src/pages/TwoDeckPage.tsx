@@ -130,7 +130,7 @@ export default function TwoDeckPage() {
   if (!index || !categoryConfig) return <p>Loading…</p>;
 
   const pending = transport.pendingTempo !== null;
-  const formatTempo = (b: number) => (Number.isInteger(b) ? b.toFixed(0) : b.toFixed(1));
+  const formatTempo = (b: number) => b.toFixed(1); // always x.y — fixed width, no jumping
 
   return (
     <div className="TwoDeckPage">
