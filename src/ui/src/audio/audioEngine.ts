@@ -85,19 +85,7 @@ class PlayingLoop {
       src.buffer = buffer;
       const gain = ctx.createGain();
       const when = copy.start;
-
-      // fade-in: anti-click at the re-attack (transient-preserving)
-      gain.gain.setValueAtTime(0, when);
-      gain.gain.linearRampToValueAtTime(REGION_GAIN, when + FADE_IN_SEC);
-
-      // tail-end fade-out: de-click the ring-out end. Skipped when the copy is
-      // stopping mid-body — its tail events would reset the gain after the stop.
-      if (this.state.tailFadeSec > 0 && copy.stopFadeAt === null) {
-        const end = when + this.state.bodySec + this.state.tailSec;
-        const fadeStart = end - this.state.tailFadeSec;
-        gain.gain.setValueAtTime(REGION_GAIN, fadeStart);
-        gain.gain.linearRampToValueAtTime(0, end);
-      }
+      this.applyPlayEnvelope(gain, copy, now);
 
       // stop fade — decided when the copy was scheduled (its body spans stopAt)
       if (copy.stopFadeAt !== null) {
@@ -117,6 +105,57 @@ class PlayingLoop {
     const liveStarts = new Set(this.state.copies.map((c) => c.start));
     for (const start of this.nodes.keys()) {
       if (!liveStarts.has(start)) this.nodes.delete(start);
+    }
+  }
+
+  // Apply the "playing" envelope (fade-in + tail-end fade) to a copy's gain.
+  // Used both when scheduling a fresh copy and when resuming a copy whose stop
+  // was cancelled. A copy already sounding (start <= now) resumes from `now`
+  // instead of re-ramping from its (past) start.
+  private applyPlayEnvelope(gain: GainNode, copy: LoopCopy, now: number): void {
+    const when = copy.start;
+    gain.gain.cancelScheduledValues(now);
+    if (when > now) {
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(REGION_GAIN, when + FADE_IN_SEC);
+    } else {
+      gain.gain.setValueAtTime(REGION_GAIN, now);
+    }
+    if (this.state.tailFadeSec > 0 && copy.stopFadeAt === null) {
+      const end = when + this.state.bodySec + this.state.tailSec;
+      const fadeStart = end - this.state.tailFadeSec;
+      gain.gain.setValueAtTime(REGION_GAIN, fadeStart);
+      gain.gain.linearRampToValueAtTime(0, end);
+    }
+  }
+
+  // Mark a stop at `when` synchronously (at action time, before the boundary
+  // tick): set the schedule boundary and mute any copy already scheduled to
+  // start at/after it. Mid-body copies are left for the boundary tick's fade,
+  // so a boundary copy can never be scheduled (or start) after a stop request.
+  markStopEarly(when: number, now: number): void {
+    if (this.state.stopAt === null || when < this.state.stopAt) this.state.stopAt = when;
+    for (const c of this.state.copies) {
+      if (c.start >= when) {
+        const node = this.nodes.get(c.start);
+        if (node) fadeNode(node.gain, now, STOP_FADE_SEC, 0);
+      }
+    }
+  }
+
+  // Un-do a pending (future) stop: clear the boundary and restore the playing
+  // envelope on copies that were muted or given a stop fade. A stop whose
+  // boundary has already passed is committed and left alone.
+  resume(now: number): void {
+    const boundary = this.state.stopAt;
+    if (boundary === null || boundary <= now) return;
+    this.state.stopAt = null;
+    for (const c of this.state.copies) {
+      if (c.start >= boundary || c.stopFadeAt !== null) {
+        c.stopFadeAt = null;
+        const node = this.nodes.get(c.start);
+        if (node) this.applyPlayEnvelope(node.gain, c, now);
+      }
     }
   }
 
@@ -301,6 +340,21 @@ export class DeckAudio {
     const loop = this.loops.get(regionId);
     if (!loop) return;
     loop.stop(when, this.now(), STOP_FADE_BEATS * (60 / this.targetBpm));
+  }
+
+  // Synchronously mark a stop boundary (at action time, before the boundary
+  // tick) so no copy at/after `when` is ever scheduled or heard.
+  markStop(regionId: string, when: number): void {
+    const loop = this.loops.get(regionId);
+    if (!loop) return;
+    loop.markStopEarly(when, this.now());
+  }
+
+  // Cancel a pending stop and restore the region's playing copies.
+  resumeLoop(regionId: string): void {
+    const loop = this.loops.get(regionId);
+    if (!loop) return;
+    loop.resume(this.now());
   }
 
   // Fade all current copies and restart every loop at `when` with the current

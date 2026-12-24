@@ -377,10 +377,37 @@ function triggerDeck(deck: DeckRuntime): void {
   updateStore();
 }
 
+// Commit the pending transition's STOP side as late as the render deadline
+// allows: once the boundary is inside the lookahead horizon, mark the stop
+// immediately so a region being stopped can never schedule — or start — a copy
+// at/after the boundary before the boundary tick reaches it. Outside the
+// horizon the stop stays deferred (reversible, no undo). The boundary tick
+// still runs scheduleTransition for the mid-body fades and to start
+// newly-triggered regions. Regions early-stopped but now back in the target
+// are resumed.
+function reconcileEarlyStops(deck: DeckRuntime): void {
+  if (!deck.drycell || !transportRunning || deck.pendingBoundary === null) return;
+  const boundaryTime = beatToTime(clock, deck.pendingBoundary);
+  // Only inside the horizon can a boundary copy already be rendered before the
+  // decision commits; a late commit cannot un-sound it. Outside it, defer — the
+  // boundary copy is not yet scheduled, and deferring keeps the decision
+  // reversible and lets the boundary tick recompute stopAt after any re-anchor.
+  if (boundaryTime > nowFn() + HORIZON_SEC) return;
+  const target = deck.deckTriggered
+    ? regionsToPlay(deck.drycell, deck.selectedScenes, deck.triggeredCategories, deck.triggeredParts)
+    : [];
+  const targetIds = new Set(target.map((r) => r.id));
+  for (const id of deck.audio.activeRegionIds()) {
+    if (targetIds.has(id)) deck.audio.resumeLoop(id);
+    else deck.audio.markStop(id, boundaryTime);
+  }
+}
+
 // Record the next phrase boundary at/after now; the pending transition lands there.
 function markPending(deck: DeckRuntime): void {
   if (!transportRunning) return;
   deck.pendingBoundary = nextBoundary(nowBeat(clock, nowFn()), globalPhrase());
+  reconcileEarlyStops(deck);
 }
 
 function untriggerDeck(deck: DeckRuntime): void {
