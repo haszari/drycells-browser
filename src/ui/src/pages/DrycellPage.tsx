@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
 import { Pencil, Save } from 'lucide-react';
@@ -177,16 +177,30 @@ export default function DrycellPage() {
     <div>
       <div className="Drycell-meta">
         <span className="Drycell-title">{meta.title}</span>
-        <Button
-          size="xs"
-          variant="subtle"
-          className="StateToggle Drycell-edit-btn"
-          aria-pressed={editMode}
-          aria-label="Edit"
-          onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
-        >
-          <Pencil size={14} />
-        </Button>
+        {editMode ? (
+          <Button
+            size="xs"
+            variant="subtle"
+            className="StateToggle Drycell-edit-btn"
+            aria-pressed
+            aria-label="Done editing"
+            onClick={done}
+          >
+            <Pencil size={14} />
+          </Button>
+        ) : (
+          <Button
+            component={Link}
+            to={`/drycells/${id}/edit`}
+            size="xs"
+            variant="subtle"
+            className="StateToggle Drycell-edit-btn"
+            aria-pressed={false}
+            aria-label="Edit"
+          >
+            <Pencil size={14} />
+          </Button>
+        )}
         {(meta.bpm !== null || meta.key !== null) && (
           <span className="Drycell-sub">
             {[meta.bpm !== null ? `${meta.bpm} bpm` : '', meta.key ?? ''].filter(Boolean).join(' ')}

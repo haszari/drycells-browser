@@ -92,6 +92,7 @@ Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 - Lean, data and content first, icons, minimal copy. No filler prose, empty-state messages or status text.
 - Edit is a mode: the Edit button is lit while editing (`/edit` route), with the same layout as view plus edit affordances.
 - Direct manipulation: waveform regions are clickable; the edit table edits region fields (timeline drag pending).
+- Navigation is links: navigational controls are real anchors (`<a>`) so cmd-click opens a new tab. Only genuine in-place actions (play, toggles, edits, delete, sort, save) are soft buttons.
 - Confirm destructive or abandoning actions (delete category, discard unsaved edits) with a confirmation modal; no separate unsaved-warning chrome.
 - Per-page actions: see USAGE.md.
 

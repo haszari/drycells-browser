@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Check,
@@ -109,6 +109,16 @@ export default function IndexPage() {
     setSelectedTags((ts) => (ts.includes(tag) ? ts.filter((t) => t !== tag) : [...ts, tag]));
   }
 
+  // Row click navigates like the title link; modifier clicks open the same URL
+  // the way a link does (cmd/ctrl = new tab, shift = new window).
+  function onRowClick(e: MouseEvent, id: string) {
+    if ((e.target as HTMLElement).closest('a,button')) return; // the inner link/button handles itself
+    const href = `/drycells/${id}`;
+    if (e.metaKey || e.ctrlKey) window.open(href, '_blank', 'noopener');
+    else if (e.shiftKey) window.open(href, '_blank', 'noopener,popup');
+    else navigate(href);
+  }
+
   const items = data.items
     .filter((d) => selectedTags.every((t) => d.tags.includes(t)))
     .slice()
@@ -172,9 +182,11 @@ export default function IndexPage() {
             <tr
               key={d.id}
               className="IndexRow"
-              onClick={() => navigate(`/drycells/${d.id}`)}
+              onClick={(e) => onRowClick(e, d.id)}
             >
-              <td className="col-title">{d.title}</td>
+              <td className="col-title">
+                <Link to={`/drycells/${d.id}`}>{d.title}</Link>
+              </td>
               <td className="IndexCol--center">{d.bpm != null ? Math.round(d.bpm) : ''}</td>
               <td className="IndexCol--center">{d.key ?? ''}</td>
               <td className="IndexCol--center">
