@@ -2,6 +2,7 @@ import { ActionIcon, Button, Checkbox, Group } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
+import { FX_DEFAULTS } from '../audio/engine';
 import SelectField from './SelectField';
 import Knob, { EnumKnob } from './Knob';
 
@@ -29,9 +30,7 @@ const DELAY_TIMES = [
 ];
 
 function defaultParams(kind: FxKind): FxEffect {
-  if (kind === 'filter') return { mode: 'lowpass', cutoff: 2000, q: 1 };
-  if (kind === 'reverb') return { mix: 0.3, decay: 2.5, size: 0.7 };
-  return { mix: 0.15, timeBeats: 0.75, feedback: 0.4 };
+  return { ...FX_DEFAULTS[kind] };
 }
 
 function num(v: unknown, fallback: number): number {
@@ -141,28 +140,31 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
 
   function effectFields(idx: number, kind: FxKind, p: FxEffect) {
     if (kind === 'filter') {
+      const d = FX_DEFAULTS.filter;
       return (
         <>
-          <EnumKnob value={(p.mode as string) ?? 'lowpass'} defaultValue="lowpass" options={FILTER_MODES} onChange={(v) => patchFx(idx, kind, { mode: v })} />
-          <ParamKnob label="cutoff" unit="Hz" value={num(p.cutoff, 2000)} defaultValue={2000} min={20} max={20000} step={1} log decimals={0} onChange={(v) => patchFx(idx, kind, { cutoff: v })} />
-          <ParamKnob label="q" value={num(p.q, 1)} defaultValue={1} min={0.1} max={20} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { q: v })} />
+          <EnumKnob value={(p.mode as string) ?? d.mode} defaultValue={d.mode} options={FILTER_MODES} onChange={(v) => patchFx(idx, kind, { mode: v })} />
+          <ParamKnob label="cutoff" unit="Hz" value={num(p.cutoff, d.cutoff)} defaultValue={d.cutoff} min={20} max={20000} step={1} log decimals={0} onChange={(v) => patchFx(idx, kind, { cutoff: v })} />
+          <ParamKnob label="q" value={num(p.q, d.q)} defaultValue={d.q} min={0.1} max={20} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { q: v })} />
         </>
       );
     }
     if (kind === 'reverb') {
+      const d = FX_DEFAULTS.reverb;
       return (
         <>
-          <ParamKnob label="mix" unit="%" value={num(p.mix, 0.3)} defaultValue={0.3} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
-          <ParamKnob label="decay" unit="s" value={num(p.decay, 2.5)} defaultValue={2.5} min={0.1} max={10} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { decay: v })} />
-          <ParamKnob label="size" unit="%" value={num(p.size, 0.7)} defaultValue={0.7} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { size: v })} />
+          <ParamKnob label="mix" unit="%" value={num(p.mix, d.mix)} defaultValue={d.mix} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
+          <ParamKnob label="decay" unit="s" value={num(p.decay, d.decay)} defaultValue={d.decay} min={0.1} max={10} step={0.1} decimals={1} onChange={(v) => patchFx(idx, kind, { decay: v })} />
+          <ParamKnob label="size" unit="%" value={num(p.size, d.size)} defaultValue={d.size} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { size: v })} />
         </>
       );
     }
+    const d = FX_DEFAULTS.delay;
     return (
       <>
-        <ParamKnob label="mix" unit="%" value={num(p.mix, 0.15)} defaultValue={0.15} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
-        <EnumKnob value={num(p.timeBeats, 0.75)} defaultValue={0.75} options={DELAY_TIMES} onChange={(v) => patchFx(idx, kind, { timeBeats: v })} />
-        <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
+        <ParamKnob label="mix" unit="%" value={num(p.mix, d.mix)} defaultValue={d.mix} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
+        <EnumKnob value={num(p.timeBeats, d.timeBeats)} defaultValue={d.timeBeats} options={DELAY_TIMES} onChange={(v) => patchFx(idx, kind, { timeBeats: v })} />
+        <ParamKnob label="feedback" unit="%" value={num(p.feedback, d.feedback)} defaultValue={d.feedback} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
       </>
     );
   }

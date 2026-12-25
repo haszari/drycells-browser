@@ -5,18 +5,15 @@
 - Polish / bugfix pass.
 - Performance params (UI/edit).
 
-#### Bugs to triage
+#### Bugs to triage / prioritise if quick wins
+- List: tags at bottom use random different style/colours.
 - Perform params: normalised or true range (confusing with Hz etc).
 - Perform params: no need to show knob value (different knob mode). Or maybe not… e.g. Hz fine tuning
 - Perform params: "presets" e.g. cutoff knob, add from fx end with good defaults, then customise.
-- Play: effects not smooth on loop transitions? Maybe not using single instance of effects i.e. bus, re-instantiate each loop?
-- Editor: (or effects??) Add new region (same colour diff category), preview edit player has same effect applied?
 - Editor: can't see waveform when editing ~13th region, need to scroll up/down.
 - Editor: authoring regions out of order in file (i.e. "fill" gap) is a little confusing. Seems fine but UI was designed with file order in mind.
 - Editor: UI edits clobber manual yml edits (done in parallel). Merge?? load => merge => save? Or just document no and impl UI for perform (where it hurts)
 - Engineering: type to select from dropdowns.
-- Play: perform params => fx aren't initialised on load, needs standard init. Need to load then twiddle knob when click play to reset. Can't do before hit play (fx not loaded?).
-- Play/decks: set tempo, load a deck, it plays song tempo (out of sync). Should apply tempo on load.
 - Play: 2+ scenes + same label on category doesn't show scenes in trigger grid. Maybe not essential (scenes above) but inconsistent. e.g. Thicken kick
 - Feature: arrange clips/triggers, and/or default load state (i.e. not always all things playing).
 - Feature: fill "regions", with basic sequencer config (e.g. trigger at -3 beats every 8 bars).
@@ -24,7 +21,7 @@
 - Music: Wet Paint needs reverb `send` param (not mix) for "rinsier at top" perform knob.
 - Music: Shed Out wants pick-up notes for synth.
 - Music: It Was Coming On is more complex: needs easier way to trigger combinations - arrange triggers.
-- Music: It Was Coming On is more complex: needs exclusive scene option, so can use same names for scenes of different parts e.g. `main` `lite` on bass, synth but can be freely mixed.
+- Music: It Was Coming On is more complex: needs exclusive/independent scene option, so can use same names for scenes of different parts e.g. `main` `lite` on bass, synth but can be freely mixed.
 
 
 ## Song / deck
@@ -53,7 +50,7 @@
 ## Global / general
 
 - Filled icon set — preference for filled, not outline icons; may need a new icon set (parked).
-- Keyboard shortcuts — play/stop, nav.
+- Keyboard shortcuts — decks, edit, nav.
 - Empty/loading states polish across screens.
 
 ## Playback / audio engine / performance
@@ -70,10 +67,6 @@
 - `.asd` (Ableton) parsing as a segmentation hint (Live 12 format unsupported by known libs; mixed ages).
 
 ## Bugs / minor
-
-- List: tags at bottom use random different style/colours/
-- Edit: Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
-- Edit: Effect params don't apply after adding if region is playing (typical scenario). Need to stop/start to adjust effects.
 - Edit: going in or out of edit screen should stop? Or … better support for "quick edit" while playing e.g. region rename, change rating/stars?
 - Components: keyboard selection in dropdowns (arrows).
 - Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 
