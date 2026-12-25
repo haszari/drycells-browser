@@ -8,27 +8,16 @@
 #### Bugs to triage
 - Perform params: normalised or true range (confusing with Hz etc).
 - Perform params: no need to show knob value (different knob mode). Or maybe not… e.g. Hz fine tuning
-- Perform params: knobs should be under waveform e.g. on right.
-- Perform params: linear or exponential or lin exp - consistent naming (in yml).
-- Perform params: does exp work with flipped Hz ranges, do we need inverted exp? Or curve param? Future control points UI.
 - Perform params: "presets" e.g. cutoff knob, add from fx end with good defaults, then customise.
 - Play: effects not smooth on loop transitions? Maybe not using single instance of effects i.e. bus, re-instantiate each loop?
-- Editor: effects target selector should be left-aligned.
-- Editor: effects target selector has chevron. This means we have arbitrary hacks to override Mantine, rather than semantic component modes/types (should be same as others). Chevron is useful here, should probably be left-aligned mode (we need that elsewhere too).
-- Editor: Delay default time 3/16.
 - Editor: (or effects??) Add new region (same colour diff category), preview edit player has same effect applied?
 - Editor: can't see waveform when editing ~13th region, need to scroll up/down.
 - Editor: authoring regions out of order in file (i.e. "fill" gap) is a little confusing. Seems fine but UI was designed with file order in mind.
 - Editor: UI edits clobber manual yml edits (done in parallel). Merge?? load => merge => save? Or just document no and impl UI for perform (where it hurts)
 - Engineering: type to select from dropdowns.
 - Play: perform params => fx aren't initialised on load, needs standard init. Need to load then twiddle knob when click play to reset. Can't do before hit play (fx not loaded?).
+- Play/decks: set tempo, load a deck, it plays song tempo (out of sync). Should apply tempo on load.
 - Play: 2+ scenes + same label on category doesn't show scenes in trigger grid. Maybe not essential (scenes above) but inconsistent. e.g. Thicken kick
-- Play: Single category scenes have no label in scenes view. e.g. Mivova pad
-- Play: play button should not be enabled if no yml/regions, or should play file as is. 
-- Decks: set tempo, load a deck, it plays song tempo (out of sync). Should apply tempo on load.
-- Editor: Add buttons should be below item rows, or should add at top.
-- Editor: Remove `Detect regions` feature, smart add is better.
-- Global: home + decks on left, gear on right, better icon for each.
 - Feature: arrange clips/triggers, and/or default load state (i.e. not always all things playing).
 - Feature: fill "regions", with basic sequencer config (e.g. trigger at -3 beats every 8 bars).
 - Music: Wet Paint wants effects that can target subset of drums. Is this possible in UI, do we want in yml? (hierarchy, fx buses/lanes)
