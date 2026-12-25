@@ -88,9 +88,17 @@ interface Props {
 }
 
 export default function FxEditor({ categoryConfig, regions, effects, onChange }: Props) {
+  // one unit per category: adding picks the first category without a unit
+  const usedCategories = new Set<string>(effects.flatMap((e) => (e.category ? [e.category] : [])));
+  const categories = categoryOptions(categoryConfig, [
+    ...regions.map((r) => r.category),
+    ...effects.map((e) => e.category),
+  ]);
+  const addCategory = categories.find((c) => !usedCategories.has(c));
+
   function addUnit() {
-    const defaultCategory = categoryConfig.categories[0]?.name ?? 'drums';
-    onChange([...effects, { category: defaultCategory as CategoryName }]);
+    if (!addCategory) return;
+    onChange([...effects, { category: addCategory as CategoryName }]);
   }
 
   function removeUnit(idx: number) {
@@ -122,14 +130,16 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     return categoryColor(categoryConfig, u.category) ?? 'var(--muted)';
   }
 
-  const categories = categoryOptions(categoryConfig, [
-    ...regions.map((r) => r.category),
-    ...effects.map((e) => e.category),
-  ]);
-  const targetData = categories.map((i) => ({ value: `category:${i}`, label: i }));
-
   function targetValue(u: EffectUnit): string | null {
     return u.category ? `category:${u.category}` : null;
+  }
+
+  // a unit's picker offers its own category plus categories no other unit uses
+  function targetDataFor(idx: number): { value: string; label: string }[] {
+    const own = effects[idx]?.category;
+    return categories
+      .filter((c) => c === own || !effects.some((e, j) => j !== idx && e.category === c))
+      .map((c) => ({ value: `category:${c}`, label: c }));
   }
 
   function changeTarget(idx: number, v: string | null) {
@@ -174,7 +184,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
       {effects.map((u, i) => (
         <div className="FxEditor-unit" key={i} style={{ background: colorFor(u) }}>
           <div className="FxEditor-head">
-            <SelectField size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} mode="field" align="left" />
+            <SelectField size="xs" searchable data={targetDataFor(i)} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} mode="field" align="left" />
             <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(i)} aria-label="remove effect">
               <Trash2 size={14} />
             </ActionIcon>
@@ -200,7 +210,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
       ))}
 
       <Group gap="xs" mt="sm">
-        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addUnit}>
+        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addUnit} disabled={!addCategory}>
           Add effect
         </Button>
       </Group>
