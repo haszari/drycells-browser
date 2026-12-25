@@ -185,8 +185,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
               return (
                 <div className={`FxEditor-effect${enabled ? ' FxEditor-effect--on' : ''}`} key={kind}>
                   <div className="FxEditor-effect-head">
-                    <Checkbox size="xs" checked={enabled} onChange={() => toggle(i, kind)} aria-label={`enable ${kind}`} />
-                    <span className="FxEditor-kind">{kind}</span>
+                    <Checkbox size="xs" label={kind} checked={enabled} onChange={() => toggle(i, kind)} />
                   </div>
                   <div className="FxEditor-knobs-wrap">
                     <div className="FxEditor-knobs" inert={!enabled}>
