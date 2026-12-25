@@ -47,7 +47,7 @@
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
 - Edit autosave??
 - Padded landscape groups (auto/default by category) → generative playback mode.
-- Category guessing during segmentation (optional, AI).
+- Guess category when adding region(s) (optional, AI).
 - Region envelopes — customise fade in / fade out.
 
 ## Global / general
