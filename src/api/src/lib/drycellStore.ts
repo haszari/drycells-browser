@@ -164,13 +164,14 @@ function asRecord(v: unknown): Record<string, any> {
 
 // Rebuild in canonical key order with defaults. Lenient on input.
 // Removed/legacy keys (`channel`, `channels`) are ignored on import and dropped on export.
-export function canonicalize(raw: unknown): Drycell {
+export function canonicalize(raw: unknown, source?: string): Drycell {
   const r = asRecord(raw);
   const meta = asRecord(r.drycell);
   const metaTitle = typeof meta.title === 'string' ? meta.title : '';
 
   // independent effect units (flattened: effect kinds are direct keys; target is category)
   const effects: EffectUnit[] = [];
+  const seenEffectTargets = new Set<string>();
   const rawEffects = Array.isArray(r.effects) ? r.effects : [];
   const KIND_KEYS = ['filter', 'delay', 'reverb'];
   for (const e of rawEffects) {
@@ -179,6 +180,14 @@ export function canonicalize(raw: unknown): Drycell {
     // target must be a category; accept legacy 'instrument'; channel targets dropped
     const cat = typeof eRec.category === 'string' ? eRec.category : typeof eRec.instrument === 'string' ? eRec.instrument : null;
     if (!cat) continue;
+    // one effect unit per target: keep the first, warn on duplicates
+    if (seenEffectTargets.has(cat)) {
+      console.warn(
+        `[drycells] duplicate effect unit for category "${cat}" ignored (one unit per category)${source ? ` in ${source}` : ''}`
+      );
+      continue;
+    }
+    seenEffectTargets.add(cat);
     unit.category = cat as CategoryName;
     for (const kind of KIND_KEYS) {
       const p = asRecord(eRec[kind]);
@@ -230,13 +239,13 @@ export function canonicalize(raw: unknown): Drycell {
 export function loadDrycell(dir: string, audioFile: string): Drycell {
   const meta = metaFor(dir, audioFile);
   const sidecar = readSidecar(dir, audioFile);
-  const canonical = canonicalize(sidecar ?? {});
+  const canonical = canonicalize(sidecar ?? {}, audioFile);
   canonical.drycell = { ...canonical.drycell, ...meta };
   return canonical;
 }
 
 export function saveDrycell(dir: string, audioFile: string, drycell: Drycell): Drycell {
-  const canonical = canonicalize(drycell);
+  const canonical = canonicalize(drycell, audioFile);
   // keep slug/title consistent with the canonical meta if absent
   if (!canonical.drycell.slug) canonical.drycell.slug = slugify(canonical.drycell.title);
   const out = stringifySidecar(canonical) + '\n';
