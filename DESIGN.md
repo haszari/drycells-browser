@@ -54,11 +54,11 @@ When a scene is selected for a scene group, regions in that scene group with tha
 
 ### Effects
 
-Effects are independent effect units, not derived from regions. Each unit has one target key, `category: <name>`, and any combination of `filter`, `delay`, `reverb` (presence means enabled).
+Effects are independent effect units, not derived from regions. There is one unit per category: target key `category: <name>`, holding any combination of `filter`, `delay`, `reverb` (presence means enabled).
 
-A region's chain is the units targeting its category (list order). The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
+Each unit is a persistent bus instantiated with the deck, independent of region and loop lifetime. A region routes into its category's bus; a category without a unit routes straight to the deck. Changing a region's category re-routes it live, and effect tails survive loop transitions. The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
 
-Effects are static config, not individually performable. While playing, parameter edits update playing chains live; add/remove/retarget rebuilds chains and reconnects the playing sources.
+Parameter defaults come from one shared table: the editor writes them when enabling a kind, the engine falls back to them for missing keys. On load static values apply first, then perform knob positions override their mapped params. While playing, parameter edits update the live bus; add/remove/retarget swaps the bus without stopping playback.
 
 ### Perform params
 

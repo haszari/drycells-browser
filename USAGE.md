@@ -14,7 +14,7 @@
 - The trigger grid under the transport row toggles each category (instrument) and its parts: category pill first, part pills after. Regions sharing a label are one part across scenes — the toggle gates all of them and the scene selection picks which region sounds; unlabeled regions are each their own part. Toggling while stopped pre-configures the mute map (the deck starts with the chosen subset); while playing, changes land on the next phrase boundary. Re-triggering a category with every part off enables one part automatically (the first that can sound in the current scene) so the toggle always does something. Parts that cannot sound in the current scene are dimmed but still toggleable — their scene is not selected, or their category is off.
 - Turn perform knobs while playing (applied immediately).
 - Edit mode: click stars next to bpm/key to rate (0–5); style tag field on the play row (right-aligned) with suggestions, pills and remove X.
-- Pencil icon next to the title enters edit mode (lit while editing); it is a link, so cmd-click opens edit in a new tab.
+- Pencil icon next to the title enters edit mode (lit while editing); it is a link, so cmd-click opens edit in a new tab. Entering or leaving edit resets the deck (playback stops, clean state).
 
 ## Two decks
 
@@ -26,13 +26,13 @@
 ## Edit page
 
 - Regions table: id, type, category, start, length, tail, scene, label.
-- Add region: new loop after the last region, at the next onset after it (bar-snapped).
+- Add region: new region after the last one, at the next onset after it (bar-snapped), copying the last row's type, category, length, tail, scene and label.
 - Click a waveform region or its play button to audition it; click again to stop.
 - Disable a region: skipped by Play, still auditionable.
 - Start: nudge one bar back or forward, or type a beat value.
 - Length: double/half stepper, or type a beat value.
 - Save: top right, writes the sidecar YAML; Cancel left of Save abandons edits (confirms when dirty).
-- Effects: add an effect unit, pick its target category, enable filter, delay or reverb, set params with the knobs.
+- Effects: add an effect unit (one per category; the picker offers unused categories), enable filter, delay or reverb (click its name or checkbox), set params with the knobs.
 
 Data format: [docs/data-format.md](./docs/data-format.md)
 
