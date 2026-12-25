@@ -36,12 +36,6 @@ export default function RegionEditor({
 
   return (
     <div className="RegionEditor">
-      <Group gap="xs" mb="sm">
-        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>
-          Add region
-        </Button>
-      </Group>
-
       {regions.length > 0 && (
         <div className="RegionEditor-head">
           <span />
@@ -145,6 +139,12 @@ export default function RegionEditor({
           </ActionIcon>
         </div>
       ))}
+
+      <Group gap="xs" mt="sm">
+        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>
+          Add region
+        </Button>
+      </Group>
     </div>
   );
 }

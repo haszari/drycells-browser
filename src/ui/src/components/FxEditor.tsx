@@ -169,12 +169,6 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
 
   return (
     <div className="FxEditor">
-      <Group gap="xs" mb="sm">
-        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addUnit}>
-          Add effect
-        </Button>
-      </Group>
-
       {effects.map((u, i) => (
         <div className="FxEditor-unit" key={i} style={{ background: colorFor(u) }}>
           <div className="FxEditor-head">
@@ -203,6 +197,12 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
           </div>
         </div>
       ))}
+
+      <Group gap="xs" mt="sm">
+        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={addUnit}>
+          Add effect
+        </Button>
+      </Group>
     </div>
   );
 }
