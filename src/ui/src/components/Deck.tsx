@@ -6,6 +6,7 @@ import { engineStore, getTransportBeat, type DeckController } from '../audio/dec
 import type { CategoryConfig, Drycell, Region } from '../data/types';
 import type { SceneVisual, PartState } from '../audio/deckState';
 import { categoryColor } from '../data/categories';
+import { playableLoops } from '../audio/engine';
 import Knob from './Knob';
 
 // Mix two #rrggbb colours; t=0 → a, t=1 → b.
@@ -202,6 +203,8 @@ export default function Deck({
   }
 
   const duration = controller.audio.duration;
+  // Play sounds only playable loops (not oneshots, not disabled) — nothing to play otherwise
+  const canPlay = playableLoops(drycell).length > 0;
 
   function onKnob(knobId: string, v: number) {
     const next = { ...knobRef.current, [knobId]: v };
@@ -269,6 +272,7 @@ export default function Deck({
           type="button"
           className={`Deck-play${playCls}`}
           aria-pressed={deckVisual !== 'idle'}
+          disabled={!canPlay}
           onClick={onTogglePlay}
         >
           <Play size={14} />

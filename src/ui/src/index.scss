@@ -529,6 +529,11 @@ audio {
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
+
+  &:disabled {
+    background: var(--pale-grey);
+    cursor: default;
+  }
 }
 
 .Deck-play--lit {
