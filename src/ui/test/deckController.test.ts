@@ -43,9 +43,15 @@ const clock = makeClock(0);
 const fakeCtx = new FakeAudioContext();
 _setCtxForTesting(fakeCtx as unknown as AudioContext);
 _setNowForTesting(clock.now);
+const loadedUrls: string[] = [];
 _setDeckAudioFactoryForTesting(() => {
   const d = new DeckAudio({ now: clock.now, ctx: fakeCtx as unknown as AudioContext });
-  d.buffer = {} as AudioBuffer;
+  // stub the decode: a full deck reset clears the buffer, so the load must
+  // provide one (as the real decode does)
+  d.load = async (url: string) => {
+    loadedUrls.push(url);
+    d.buffer = {} as AudioBuffer;
+  };
   return d;
 });
 configureEngine({ phrase: { min: 4, max: 32 } });
@@ -209,6 +215,37 @@ function tick(sec: number): void {
   assert(part('kick')?.visual === 'selected', 're-trigger enables the first in-scene part');
   assert(part('snare')?.visual === 'idle', 'other parts stay off');
 
+  a.dispose();
+}
+
+// test 6: loading a different song is a full reset and reloads its own audio
+{
+  const a = createDeckController({ deckId: 'deck-x' });
+  const other: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'other', title: 'other' },
+  };
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-x', d: drycell });
+  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-x', partName: 'snare', on: false });
+  a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-x', category: 'bass', on: false });
+  const before = loadedUrls.length;
+  const beforeOld = loadedUrls.filter((u) => u === '/api/drycells/x/audio').length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-x', d: other });
+  const part = (name: string) =>
+    engineStore.getState().decks['deck-x'].categories.flatMap((c) => c.parts).find((p) => p.name === name);
+  assert(
+    loadedUrls.slice(before).includes('/api/drycells/other/audio'),
+    'a different song reloads its own audio'
+  );
+  assert(
+    loadedUrls.filter((u) => u === '/api/drycells/x/audio').length === beforeOld,
+    'the old song is not loaded again'
+  );
+  assert(part('snare')?.visual === 'selected', 'a different song resets toggles to defaults');
+  assert(
+    engineStore.getState().decks['deck-x'].categories.find((c) => c.name === 'bass')?.visual === 'selected',
+    'a different song resets category toggles to defaults'
+  );
   a.dispose();
 }
 

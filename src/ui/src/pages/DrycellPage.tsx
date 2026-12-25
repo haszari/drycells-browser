@@ -251,6 +251,7 @@ export default function DrycellPage() {
 
       {controller && (
         <Deck
+          key={liveDrycell.drycell.slug}
           id={id}
           drycell={liveDrycell}
           categoryConfig={categoryConfig}

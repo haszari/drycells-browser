@@ -34,6 +34,7 @@ interface DeckRuntime {
   applyAt: number | null; // wall-clock time to apply the transition (audio was scheduled ahead)
   pendingSourceTempo: { bpm: number; boundary: number; scheduled: boolean } | null; // deck source-tempo change pending
   level: number; // per-deck master gain (0–1)
+  loadSeq: number; // audio-load token: a newer load/reset makes older resolves stale
   dirtyState: boolean; // snapshot inputs changed — recompute lazily
   cachedState: DeckState | null;
 }
@@ -307,27 +308,57 @@ function reconcileToggles(current: Set<string>, next: string[], old: string[]): 
   return result;
 }
 
+// Complete deck reset when a different song is loaded: stop and drop the
+// audio, clear every piece of song state, invalidate in-flight loads. A new
+// song starts from a clean deck — no toggle, scene, knob or pending-transition
+// state carries over. Deck-level mixer state (level) is kept.
+function resetDeck(deck: DeckRuntime): void {
+  deck.loadSeq++;
+  deck.audio.unload();
+  deck.drycell = null;
+  deck.loaded = false;
+  deck.selectedScenes = {};
+  deck.playingScenes = {};
+  deck.triggeredCategories = new Set();
+  deck.playingCategories = new Set();
+  deck.triggeredParts = new Set();
+  deck.playingParts = new Set();
+  deck.perform = [];
+  deck.knob = {};
+  deck.deckTriggered = false;
+  deck.deckPlaying = false;
+  deck.pendingBoundary = null;
+  deck.applyAt = null;
+  deck.pendingSourceTempo = null;
+  deck.cachedState = null;
+  deck.dirtyState = true;
+  if (![...decks.values()].some((d) => d.deckPlaying)) transportRunning = false;
+}
+
 function loadDeck(deck: DeckRuntime, d: Drycell): void {
-  const isNew = deck.drycell === null;
+  // A different song slug is a full reload, not a metadata re-apply.
+  const newSong = deck.drycell === null || deck.drycell.drycell.slug !== d.drycell.slug;
+  if (newSong) resetDeck(deck);
   const oldTriggers = deck.drycell ? drycellTriggers(deck.drycell) : null;
   deck.drycell = d;
   const triggers = drycellTriggers(d);
-  if (isNew || !oldTriggers) {
+  if (newSong || !oldTriggers) {
     deck.triggeredCategories = new Set(triggers.categories);
     deck.triggeredParts = new Set(triggers.parts);
+    deck.knob = Object.fromEntries((d.perform ?? []).map((p) => [p.id, p.default ?? 0.5]));
   } else {
+    // metadata re-apply for the same song: keep the performer's toggles
     deck.triggeredCategories = reconcileToggles(deck.triggeredCategories, triggers.categories, oldTriggers.categories);
     deck.triggeredParts = reconcileToggles(deck.triggeredParts, triggers.parts, oldTriggers.parts);
   }
   // sounding units only drop removed ones; new parts join at the next transition
-  deck.playingCategories = new Set([...deck.playingCategories].filter((c) => triggers.categories.includes(c)));
-  deck.playingParts = new Set([...deck.playingParts].filter((p) => triggers.parts.includes(p)));
+  if (!newSong) {
+    deck.playingCategories = new Set([...deck.playingCategories].filter((c) => triggers.categories.includes(c)));
+    deck.playingParts = new Set([...deck.playingParts].filter((p) => triggers.parts.includes(p)));
+  }
   deck.tempo = d.drycell.bpm ?? 120;
   deck.phrase = phraseBeats(d, phraseLimits);
   deck.perform = d.perform ?? [];
-  if (isNew) {
-    deck.knob = Object.fromEntries(deck.perform.map((p) => [p.id, p.default ?? 0.5]));
-  }
   // preserve the performer's scene picks across metadata re-applies; reconcile
   // any that became stale (removed scene) back to the first scene
   deck.selectedScenes = sceneSelection(d, deck.selectedScenes);
@@ -335,10 +366,14 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
   if (transportRunning) deck.audio.setTargetTempo(clock.tempo);
   deck.audio.applyFx(d.effects ?? []);
   applyPerform(deck);
-  if (!deck.loaded) {
+  if (newSong) {
+    // full audio load; a stale resolve (a newer song picked meanwhile) must not
+    // touch the deck
+    const seq = ++deck.loadSeq;
     void deck.audio
       .load(audioUrl(d.drycell.slug)) // the drycell slug, not the deck id
       .then(() => {
+        if (deck.loadSeq !== seq) return;
         deck.loaded = true;
         deck.dirtyState = true;
         updateStore();
@@ -653,6 +688,7 @@ export function createDeckController(config: { deckId: string }): DeckController
       applyAt: null,
       pendingSourceTempo: null,
       level: 1,
+      loadSeq: 0,
       dirtyState: true,
       cachedState: null,
     };
@@ -661,6 +697,7 @@ export function createDeckController(config: { deckId: string }): DeckController
   return {
     dispatch: dispatchAction,
     dispose() {
+      if (deck) deck.loadSeq++; // invalidate any in-flight audio load
       deck?.audio.dispose();
       decks.delete(config.deckId);
       const anyPlaying = [...decks.values()].some((d) => d.deckPlaying);

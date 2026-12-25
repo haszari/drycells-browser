@@ -27,6 +27,7 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
   const [controller, setController] = useState<DeckController | null>(null);
   const [drycell, setDrycell] = useState<Drycell | null>(null);
   const selectRef = useRef<HTMLInputElement | null>(null);
+  const pickSeq = useRef(0); // guards out-of-order fetchDrycell responses
 
   const deckState = useStore(engineStore, (s) => s.decks[deckId]);
   const visual = deckState?.visual ?? 'idle';
@@ -48,8 +49,10 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
 
   function pickDrycell(id: string | null) {
     if (!id || !controller) return;
+    const seq = ++pickSeq.current;
     fetchDrycell(id)
       .then((d) => {
+        if (pickSeq.current !== seq) return; // a newer pick won
         setDrycell(d);
         controller.dispatch({ type: 'loadDeckDrycell', deckId, d });
       })
@@ -89,6 +92,7 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
       </div>
       {controller && drycell && (
         <Deck
+          key={drycell.drycell.slug}
           id={deckId}
           drycell={drycell}
           categoryConfig={categoryConfig}

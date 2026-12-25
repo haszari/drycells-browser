@@ -394,6 +394,14 @@ export class DeckAudio {
     this.oneShots = [];
   }
 
+  // Clear the loaded audio: stop everything, drop the buffer and peaks. Used
+  // for a full deck reset when a different song is loaded.
+  unload(): void {
+    this.stopAll();
+    this.buffer = null;
+    this.peaks = null;
+  }
+
   // Play a region once (solo audition of a one-shot), through its fx chain.
   playOnce(region: Region, when: number): void {
     if (!this.buffer) return;
