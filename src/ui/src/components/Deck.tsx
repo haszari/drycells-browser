@@ -310,7 +310,24 @@ export default function Deck({
           })}
         </div>
 
-        {transportEnd && <div className="Deck-transport-end">{transportEnd}</div>}
+        {(transportEnd || drycell.perform.length > 0) && (
+          <div className="Deck-transport-end">
+            {drycell.perform.length > 0 && (
+              <div className="Deck-perform">
+                {drycell.perform.map((p) => (
+                  <Knob
+                    key={p.id}
+                    label={p.name}
+                    value={knob[p.id] ?? p.default ?? 0.5}
+                    defaultValue={p.default ?? 0.5}
+                    onChange={(v) => onKnob(p.id, v)}
+                  />
+                ))}
+              </div>
+            )}
+            {transportEnd}
+          </div>
+        )}
       </div>
 
       {deckState && deckState.categories.length > 0 && (
@@ -365,20 +382,6 @@ export default function Deck({
               )}
               </div>
             </div>
-          ))}
-        </div>
-      )}
-
-      {drycell.perform.length > 0 && (
-        <div className="Deck-perform">
-          {drycell.perform.map((p) => (
-            <Knob
-              key={p.id}
-              label={p.name}
-              value={knob[p.id] ?? p.default ?? 0.5}
-              defaultValue={p.default ?? 0.5}
-              onChange={(v) => onKnob(p.id, v)}
-            />
           ))}
         </div>
       )}

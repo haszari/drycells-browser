@@ -558,6 +558,8 @@ audio {
   align-items: center;
   justify-content: flex-end;
   flex: 1 1 auto;
+  gap: 1.25em;
+  flex-wrap: wrap;
 }
 
 // two-deck page
@@ -752,8 +754,7 @@ audio {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1.5em;
-  margin-top: 1.5em;
+  gap: 1.25em;
 }
 
 // ---- knob ----
