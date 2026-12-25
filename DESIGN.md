@@ -74,7 +74,7 @@ Scene controls sit inline with Play: one segmented pill per scene group with 4px
 
 ## Data and metadata
 
-- The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
+- The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell; sidecar songs own the plain slug, sidecar-less files and variant files (drumhits, beat …) get variant-suffixed slugs.
 - Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
 - Categories come from `drycells.config.yml` in the drycells folder (colour table + category → colour name); built-in defaults match the original seven.
 - Style tags (`drycell.tags`) come from the config `tags` list; unknown tags remain valid as unrecognised suggestions. Rating is 0–5.

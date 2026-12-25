@@ -55,7 +55,7 @@ Key API files:
 - `PUT /api/drycells/:id`: body is a drycell; writes the canonical sidecar
 - `GET /api/drycells/:id/audio`: audio bytes, Range-supported (`sendFile`)
 
-`id` is the sidecar slug; fallback is the slugified filename title; duplicate slugs get `-2`, `-3` suffixes.
+`id` is the index slug: sidecar songs claim their authored slug first, then sidecar-less files (the plain drycell file before its variants); a taken slug is disambiguated with the filename's distinguishing bits (`foundation-slab-drumhits`), numbers (`-2`, `-3`) only as a last resort. Route responses carry the resolved index slug in `drycell.slug`, so the audio URL derived from it always resolves to the same file.
 
 ## Data model and transform (drycellStore)
 
