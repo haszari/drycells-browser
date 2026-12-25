@@ -244,3 +244,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves.
 - Nav: icon-only top bar — home (`Disc3`) + decks (`Turntable`) left, config (`Settings`) right.
 - Perform knobs sit right-aligned in the transport row (with the two-deck level knob), directly under the waveform.
+
+## D38: Slug ownership + full deck reset on song load
+- Slug identity: sidecar-authored songs claim their authored slug first, then sidecar-less files (the plain drycell file before its variants); a taken slug is disambiguated with the filename's distinguishing bits (`foundation-slab-drumhits`, `manas-beat`), numbers (`-2`) only as a last resort. Route responses carry the resolved index slug in `drycell.slug` (GET and PUT), so the audio URL derived from it always resolves to the same file. Fixes wrong-audio loads where sidecar-less drumhits/beat files stole a song's slug.
+- Loading a different song (drycell slug change) is a full deck reset (`resetDeck`): audio unloaded (`DeckAudio.unload`) and reloaded with a `loadSeq` stale-resolve guard; triggers, scenes, knobs, pending transitions cleared; `Deck` component keyed by slug so local knob state resets; deck picker guards out-of-order `fetchDrycell` responses. Same-slug loads remain metadata re-applies (live edits keep performer state and audio).
