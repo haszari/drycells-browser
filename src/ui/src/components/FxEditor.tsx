@@ -88,13 +88,16 @@ interface Props {
 }
 
 export default function FxEditor({ categoryConfig, regions, effects, onChange }: Props) {
-  // one unit per category: adding picks the first category without a unit
+  // one unit per category: adding picks the next free category a region uses
+  // (else any free category)
   const usedCategories = new Set<string>(effects.flatMap((e) => (e.category ? [e.category] : [])));
   const categories = categoryOptions(categoryConfig, [
     ...regions.map((r) => r.category),
     ...effects.map((e) => e.category),
   ]);
-  const addCategory = categories.find((c) => !usedCategories.has(c));
+  const regionCategories = categories.filter((c) => regions.some((r) => r.category === c));
+  const free = (c: string) => !usedCategories.has(c);
+  const addCategory = regionCategories.find(free) ?? categories.find(free);
 
   function addUnit() {
     if (!addCategory) return;
