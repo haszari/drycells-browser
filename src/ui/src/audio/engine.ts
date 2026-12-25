@@ -179,7 +179,7 @@ export function buildUnitChain(
       live[kind] = { params: { mix: wet.gain }, convolver, reverbDecay: decay, reverbSize: size };
     } else if (kind === 'delay') {
       const delay = ctx.createDelay(20); // covers up to 4 bars (16 beats) at slow tempos
-      delay.delayTime.value = (typeof p.timeBeats === 'number' ? p.timeBeats : 0.5) * (60 / bpm);
+      delay.delayTime.value = (typeof p.timeBeats === 'number' ? p.timeBeats : 0.75) * (60 / bpm);
       const fb = ctx.createGain();
       fb.gain.value = typeof p.feedback === 'number' ? p.feedback : 0.3;
       const wet = ctx.createGain();

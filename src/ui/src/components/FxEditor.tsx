@@ -31,7 +31,7 @@ const DELAY_TIMES = [
 function defaultParams(kind: FxKind): FxEffect {
   if (kind === 'filter') return { mode: 'lowpass', cutoff: 2000, q: 1 };
   if (kind === 'reverb') return { mix: 0.3, decay: 2.5, size: 0.7 };
-  return { mix: 0.15, timeBeats: 0.5, feedback: 0.4 };
+  return { mix: 0.15, timeBeats: 0.75, feedback: 0.4 };
 }
 
 function num(v: unknown, fallback: number): number {
@@ -161,7 +161,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     return (
       <>
         <ParamKnob label="mix" unit="%" value={num(p.mix, 0.15)} defaultValue={0.15} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { mix: v })} />
-        <EnumKnob value={num(p.timeBeats, 0.5)} defaultValue={0.5} options={DELAY_TIMES} onChange={(v) => patchFx(idx, kind, { timeBeats: v })} />
+        <EnumKnob value={num(p.timeBeats, 0.75)} defaultValue={0.75} options={DELAY_TIMES} onChange={(v) => patchFx(idx, kind, { timeBeats: v })} />
         <ParamKnob label="feedback" unit="%" value={num(p.feedback, 0.4)} defaultValue={0.4} min={0} max={1} step={0.01} scale={100} decimals={0} onChange={(v) => patchFx(idx, kind, { feedback: v })} />
       </>
     );
