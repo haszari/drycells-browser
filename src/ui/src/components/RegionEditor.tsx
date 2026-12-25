@@ -81,10 +81,10 @@ export default function RegionEditor({
             ]}
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
+            mode="cell"
             align="right"
-            chevron={false}
           />
-          <SelectField size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} align="right" chevron={false} />
+          <SelectField size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} mode="cell" align="right" />
 
           <div className="RegionEditor-group RegionEditor-group--start">
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">

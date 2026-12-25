@@ -45,13 +45,13 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 - Full browser width; app padding 1.5em; sections stack with 0.5em to 2em gaps. Whitespace is the only separator.
 - Shared tokens live on the component root, e.g. `.RegionEditor`: `--re-inset: 0.375rem` (input text padding and matching heading inset), `--re-stepper: 1.125rem` (ActionIcon xs), `--re-gap: 0.15rem`.
 - Header and rows share one `grid-template-columns`; fixed sizes for controls derived from expected content; only the flexible column takes `minmax(..., 1fr)`.
-- Alignment rules: Selects and numeric fields right-aligned; start field centred; text left; headings align with cell content (left headings get left inset, right headings get right inset, length heading is offset by stepper + gap + inset).
+- Alignment rules: numeric fields right-aligned; start field centred; text left; selects on `SelectField` modes (see Components); headings align with cell content (left headings get left inset, right headings get right inset, length heading is offset by stepper + gap + inset).
 - Fluid spacing from the photos reference: `clamp()` for page padding and gaps when responsive layouts are added (photos breakpoints 560/900, CBR 450/900).
 - Baseline alignment: icons sit on the text baseline (nudge with transform if needed, as photos does).
 
 ## Components
 
-- Inputs and selects: borderless, transparent background, ink text; global input padding overridden to the shared inset; no clear (X) on selects; dropdown menus flat (no border/shadow); Select text right-aligned globally.
+- Inputs and selects: borderless, transparent background, ink text; global input padding overridden to the shared inset; no clear (X) on selects; dropdown menus flat (no border/shadow). SelectField takes two orthogonal options: `mode` (`field` = stand-alone form control; `cell` = inline grid/table cell, compact chevron section) and `align` (`left` | `right`). The chevron always shows, on the side opposite the text alignment, and the input reserves that side for it — never hidden.
 - Buttons: see "Tags, pills and buttons" below.
 - Icon buttons: transparent, inherit ink, no background square; ActionIcon xs for row controls, sm for primary actions.
 - Knob: flat SVG — one surface (white) circle with a thin 2px mid-grey border and a small ink dot (≈6px, a few px in from the rim) marking position; no % ring or needle. Focus darkens the circle border. Vertical drag (Shift fine), wheel, arrow keys, Home/End; double-click the dial resets default. Caption (label) sits below, snug and centred; the value crossfades in only while adjusting; double-click the caption to type a value (Enter commits, Escape/blur cancels). Label/value 0.72em, optional unit and log taper. Discrete params use `EnumKnob` — same look, quantised to a fixed option set; the caption shows the option label while adjusting (not type-to-edit).

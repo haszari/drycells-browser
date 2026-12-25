@@ -172,7 +172,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
       {effects.map((u, i) => (
         <div className="FxEditor-unit" key={i} style={{ background: colorFor(u) }}>
           <div className="FxEditor-head">
-            <SelectField size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} align="right" />
+            <SelectField size="xs" searchable data={targetData} value={targetValue(u)} onChange={(v) => changeTarget(i, v)} w={180} mode="field" align="left" />
             <ActionIcon size="sm" variant="transparent" color="var(--error)" onClick={() => removeUnit(i)} aria-label="remove effect">
               <Trash2 size={14} />
             </ActionIcon>

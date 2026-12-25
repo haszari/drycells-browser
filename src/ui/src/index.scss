@@ -62,14 +62,41 @@ a {
 }
 
 .mantine-Input-section {
-  // sections are controlled semantically per component: SelectField passes
-  // rightSection (chevron) per usage; NumberInputs pass hideControls
+  // sections are controlled semantically per component: SelectField passes its
+  // chevron section (see `.SelectField--*`); NumberInputs pass hideControls
 }
 
-// Mantine pads the input when a right section exists — the flat theme's
-// fixed padding overrides it, so restore it for inputs that have a section
-.mantine-Input-input[data-with-right-section] {
+// Mantine pads the input side that holds a section — the flat theme's fixed
+// padding overrides it, so restore it per side (the section marker lives on the
+// input wrapper, not the input itself)
+.mantine-Input-wrapper[data-with-right-section] .mantine-Input-input {
   padding-right: var(--input-right-section-size);
+}
+
+.mantine-Input-wrapper[data-with-left-section] .mantine-Input-input {
+  padding-left: var(--input-left-section-size);
+}
+
+// SelectField: semantic mode × text alignment. The chevron always sits on the
+// side opposite the text — the input reserves that side via the section padding.
+//   field: stand-alone form control (Mantine's default section width)
+//   cell: inline grid/table cell (compact section, smaller chevron)
+.SelectField--cell {
+  --input-left-section-width: 0.75rem;
+  --input-right-section-width: 0.75rem;
+
+  .mantine-Input-section svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.SelectField--align-left .mantine-Input-input {
+  text-align: left;
+}
+
+.SelectField--align-right .mantine-Input-input {
+  text-align: right;
 }
 
 .mantine-Select-dropdown,
@@ -1072,10 +1099,6 @@ audio {
   gap: 0.5em;
   margin-bottom: 0.5em;
   color: var(--ink);
-
-  .mantine-Select-input {
-    text-align: left;
-  }
 }
 
 // filter | delay | reverb boxes side by side; wrap when there is no room
