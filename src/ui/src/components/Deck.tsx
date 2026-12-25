@@ -281,10 +281,10 @@ export default function Deck({
 
         <div className="Deck-scene-groups">
           {sceneGroups.map((group) => {
-            const label = group.categories.filter((c) => c !== '~').join(', ');
+            const label = group.categories.map((c) => (c === '~' ? 'other' : c)).join(', ');
             return (
               <div key={group.id} className="Deck-scene-group">
-                {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
+                {label && <span className="Deck-scene-label">{label}</span>}
                 {group.scenes.length === 1 ? (
                   <span className="Deck-scene-single">{group.scenes[0].scene}</span>
                 ) : (

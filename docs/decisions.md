@@ -166,6 +166,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Deck scene controls are flat lit tag radio buttons.
 - Disabled and one-shot regions contribute no scenes; solo region click is edit-mode only.
 - Scene controls render as segmented pills per scope inline with Play: outer-corner 4px rounding only, lit accent / dormant surface; scope label on the left only when more than one scope. Play and Edit share the same on/off colouring.
+- Superseded by D37: the scene-group label is always shown (single-category groups included).
 
 ## D27: Folder category config
 - Defaults live in source at `src/api/src/config/drycells.config.yml`; a `drycells.config.yml` in `DRYCELLS_DIR` replaces them entirely (no merge).

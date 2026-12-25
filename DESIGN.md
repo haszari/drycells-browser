@@ -70,7 +70,7 @@ The deck is the player unit, playing or paused via the main Play button. Playing
 
 Play, scene changes and (future) instrument toggles are triggers, not instant edits. A trigger sets a request that lands at the next phrase boundary (the derived longest-loop grid); a cold start (transport stopped) is immediate. Between request and boundary the control shows its pending state. Every control has four derived states — idle, armed (pulsing, will play), playing (lit), stopping (pulsing dim, will stop) — and untriggering before the boundary cancels. Transitions are diffs: at the boundary only newly-selected regions start and newly-deselected regions stop; shared regions keep looping with their tails intact.
 
-Scene controls sit inline with Play: one segmented pill per scene group with 4px outer corner rounding, each scene segment lit (accent) or dormant (surface); scene-group label on the left only when more than one scene group. Play and Edit use the same on/off colouring.
+Scene controls sit inline with Play: one segmented pill per scene group with 4px outer corner rounding, each scene segment lit (accent) or dormant (surface); scene-group label on the left (always, `~` shown as `other`). Play and Edit use the same on/off colouring.
 
 ## Data and metadata
 
