@@ -203,7 +203,7 @@ function updateStore(): void {
   });
 }
 
-function applyPerform(deck: DeckRuntime): void {
+function applyPerform(deck: DeckRuntime, at?: number): void {
   for (const p of deck.perform) {
     const v = deck.knob[p.id] ?? p.default ?? 0.5;
     for (const m of p.map) {
@@ -211,7 +211,7 @@ function applyPerform(deck: DeckRuntime): void {
       const target = parts[0];
       const kind = parts[1];
       const param = parts.slice(2).join('.');
-      deck.audio.setFxParamByTarget(target, kind, param, mapKnob(v, m.segment, m.range, m.curve));
+      deck.audio.setFxParamByTarget(target, kind, param, mapKnob(v, m.segment, m.range, m.curve), at);
     }
   }
 }
@@ -363,9 +363,12 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
   // any that became stale (removed scene) back to the first scene
   deck.selectedScenes = sceneSelection(d, deck.selectedScenes);
   deck.audio.setTiming(deck.tempo, d.drycell.firstBeatSec ?? 0);
-  if (transportRunning) deck.audio.setTargetTempo(clock.tempo);
+  // a loaded deck is fully live: apply the runtime tempo, then static effect
+  // values, then perform knob positions (mapped params are knob-owned)
+  deck.audio.setTargetTempo(clock.tempo);
   deck.audio.applyFx(d.effects ?? []);
   applyPerform(deck);
+  for (const r of d.regions) deck.audio.updateRegion(r);
   if (newSong) {
     // full audio load; a stale resolve (a newer song picked meanwhile) must not
     // touch the deck
@@ -407,6 +410,9 @@ function triggerDeck(deck: DeckRuntime): void {
     for (const d of decks.values()) d.audio.tick(nowFn(), HORIZON_SEC);
     startScheduler(onTick);
   } else {
+    // joining the running transport: bring the deck's tempo and params in line
+    deck.audio.setTargetTempo(clock.tempo);
+    applyPerform(deck);
     markPending(deck);
   }
   updateStore();
@@ -530,8 +536,9 @@ function onTick(): void {
       const boundaryTime = beatToTime(clock, pendingTempo.boundary);
       if (!pendingTempo.scheduled && boundaryTime <= now + HORIZON_SEC) {
         for (const deck of decks.values()) {
-          deck.audio.setTargetTempo(pendingTempo.bpm);
+          deck.audio.setTargetTempo(pendingTempo.bpm, boundaryTime);
           if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
+          applyPerform(deck, boundaryTime);
         }
         pendingTempo.scheduled = true;
       }
@@ -635,6 +642,10 @@ export function setTransportTempo(bpm: number): void {
   const tempo = Math.min(200, Math.max(50, bpm));
   if (!transportRunning) {
     clock = { ...clock, tempo };
+    for (const deck of decks.values()) {
+      deck.audio.setTargetTempo(tempo);
+      applyPerform(deck);
+    }
     updateStore();
     return;
   }

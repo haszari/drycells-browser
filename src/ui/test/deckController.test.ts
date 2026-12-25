@@ -249,6 +249,65 @@ function tick(sec: number): void {
   a.dispose();
 }
 
+
+// test 7: loaded deck is fully live — tempo, static defaults, perform position
+{
+  const fxDrycell: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'fxsong', title: 'fxsong' },
+    effects: [
+      { category: 'drums', filter: { cutoff: 500, q: 1 } },
+      { category: 'bass', filter: { cutoff: 700, q: 1 } },
+    ],
+    perform: [
+      {
+        id: 'tone',
+        name: 'Tone',
+        default: 0,
+        map: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 'lin' }],
+      },
+    ],
+  };
+  const a = createDeckController({ deckId: 'deck-fx' });
+  setTransportTempo(150);
+  const before = fakeCtx.biquads.length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-fx', d: fxDrycell });
+  assert(fakeCtx.biquads.length === before + 2, 'effect units built at load with no loop playing');
+  assert(fakeCtx.biquads[before].frequency.value === 500, 'engine constructs from yml values');
+
+  const lastSet = (param: { events: { method: string; value: number }[] }) => {
+    const sets = param.events.filter((e) => e.method === 'set');
+    return sets.length ? sets[sets.length - 1].value : undefined;
+  };
+  assert(
+    lastSet(fakeCtx.biquads[before].frequency) === 200,
+    'perform default position applied on load, overriding the static yml value'
+  );
+  assert(lastSet(fakeCtx.biquads[before + 1].frequency) === 700, 'unmapped param keeps the yml value');
+  assert(
+    (a.audio as unknown as { targetBpm: number }).targetBpm === 150,
+    'load applies the runtime tempo'
+  );
+
+  setTransportTempo(160);
+  assert(
+    (a.audio as unknown as { targetBpm: number }).targetBpm === 160,
+    'tempo change while stopped propagates to loaded decks'
+  );
+
+  a.dispatch({
+    type: 'loadDeckDrycell',
+    deckId: 'deck-fx',
+    d: { ...fxDrycell, effects: [{ category: 'drums', filter: { cutoff: 5000, q: 1 } }, { category: 'bass', filter: { cutoff: 700, q: 1 } }] },
+  });
+  assert(
+    lastSet(fakeCtx.biquads[before].frequency) === 200,
+    'perform-mapped param stays knob-owned after a metadata re-apply'
+  );
+  a.dispose();
+  setTransportTempo(120);
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);
