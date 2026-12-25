@@ -46,7 +46,8 @@ export default function DrycellPage() {
       : 'Drycells'
   );
 
-  // create the deck controller once per drycell id / config
+  // create the deck controller once per drycell id / config / mode: entering or
+  // leaving edit is a clean deck (the old controller is disposed, stopping audio)
   useEffect(() => {
     if (!categoryConfig) return;
     configureEngine({ phrase: categoryConfig.phrase });
@@ -56,7 +57,7 @@ export default function DrycellPage() {
       c.dispose();
       setController(null);
     };
-  }, [id, categoryConfig]);
+  }, [id, categoryConfig, editMode]);
 
   // load (or refresh) the drycell into the deck — audio loads once, metadata applies live
   useEffect(() => {
@@ -81,15 +82,9 @@ export default function DrycellPage() {
     }
   }, [editMode, data, draft]);
 
-  // Leaving the editor kills any soloed region playback — the deck resets to
-  // the standard idle state; normal deck playback is not touched.
+  // A fresh controller (mode switch, controller recreate) clears solo state.
   useEffect(() => {
-    if (editMode) return;
-    if (soloing) {
-      controller?.soloStop();
-      setSoloing(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setSoloing(null);
   }, [editMode, controller]);
 
   if (isLoading || configLoading) return <p>Loading…</p>;
@@ -152,18 +147,28 @@ export default function DrycellPage() {
       const fromSec = firstBeatSec + lastEnd * (60 / bpm);
       const onset = await nextOnsetBeat(audioUrl(id), bpm, firstBeatSec, fromSec);
       const start = snapToBar(onset ?? lastEnd);
+      // new region copies everything from the last row except identity and start
+      // (type, category, length, tail, scene, label); first region uses defaults
+      const base: Omit<Region, 'id' | 'start'> = last
+        ? {
+            type: last.type,
+            category: last.category,
+            length: last.length,
+            tail: last.tail,
+            scene: last.scene,
+            label: last.label,
+          }
+        : {
+            type: 'loop',
+            category: categoryConfig?.categories[0]?.name as CategoryName | undefined,
+            length: 16,
+          };
+      const used = new Set(draft.regions.map((r) => r.id));
+      let n = draft.regions.length + 1;
+      while (used.has(`r${n}`)) n++;
       setDraft({
         ...draft,
-        regions: [
-          ...draft.regions,
-          {
-            id: `r${draft.regions.length + 1}`,
-            type: 'loop',
-            category: last?.category ?? (categoryConfig?.categories[0]?.name as CategoryName | undefined),
-            start,
-            length: last?.length ?? 16,
-          },
-        ],
+        regions: [...draft.regions, { id: `r${n}`, start, ...base }],
       });
       setDirty(true);
     } catch (e) {
