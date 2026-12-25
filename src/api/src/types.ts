@@ -41,7 +41,7 @@ export interface Region {
   tail?: number; // beats past the loop point (start + length); absent = 0
 }
 
-export type Curve = 'linear' | 'exp' | 'log' | 'invert';
+export type Curve = 'lin' | 'exp' | 'log';
 
 export interface PerformMapEntry {
   target: string; // category:<name>.<kind>.<param>

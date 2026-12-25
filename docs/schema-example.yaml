@@ -68,7 +68,7 @@ perform:                  # song-level macros (knobs 0–1)
       - target: category:bass.filter.cutoff
         segment: [0.5, 1.0]
         range: [200, 12000]
-        curve: linear
+        curve: lin
 ```
 
 ## Rules

@@ -62,7 +62,7 @@ Effects are static config, not individually performable. While playing, paramete
 
 ### Perform params
 
-The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect params (future: generic deck controls like level, mix, tempo). Each map entry owns a `segment` of the knob, driving a `range` with a `curve` (`linear | exp | log | invert`); outside its segment a target clamps at the segment end. A macro's `default` position applies on load; effect params not targeted stay at their static config.
+The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect params (future: generic deck controls like level, mix, tempo). Each map entry owns a `segment` of the knob, driving a `range` with a `curve` (`lin | exp | log`; direction comes from the range order); outside its segment a target clamps at the segment end. A macro's `default` position applies on load; effect params not targeted stay at their static config.
 
 ### Transport
 

@@ -20,7 +20,6 @@ export function mapKnob(
   t = clamp(t, 0, 1); // off-segment clamps at segment ends
   if (curve === 'exp') t = t * t;
   else if (curve === 'log') t = Math.sqrt(t);
-  else if (curve === 'invert') t = 1 - t;
   return range[0] + t * (range[1] - range[0]);
 }
 

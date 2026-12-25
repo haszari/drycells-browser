@@ -49,6 +49,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Each map entry: `target`, `segment` (knob slice), `range` (param value range), `curve`.
 - One macro can drive several params across the chain (segmented).
 - Curves v1: `linear | exp | log | invert`.
+- Superseded by D37: curve names are `lin | exp | log`; `invert` dropped (flip `range` instead).
 - Off-segment: target clamps at its segment end value.
 - fx are static config only, not individually performable. Perform macros are the only exposed controls.
 - Future perform targets include generic deck controls (per-instrument level/mix, tempo), not just `instrument.fx.<kind>.<param>`.
@@ -233,3 +234,13 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 ## D36: Stop commit point — commit before you render
 - A transition (start/stop/tempo) is a single decision with a deadline: apply it before its audio enters the lookahead horizon (where a boundary copy is first scheduled), and no earlier than the request (so changes before the boundary overwrite requested state, never undo). Scheduling ahead and deciding late are the same commitment, not two principles.
 - Stop race (play-test): a stop applied only at the boundary tick could land after the boundary copy — already rendered in the lookahead — had started, leaking its transient. Fix: `reconcileEarlyStops` commits the stop immediately (`markStop`: set `stopAt` + mute the boundary copy) only once the boundary is inside the lookahead horizon; outside it the stop stays deferred to the boundary tick (reversible, and `stopAt` is recomputed at tick time so a tempo re-anchor can't stale it). `resume` un-does a still-future stop when a later action re-includes the region.
+
+## D37: UI bugfix batch — editor cleanups, play gates, scene labels, SelectField, curve names, nav
+- Remove Detect regions: smart add (next onset after the last region, bar-snapped) is the only region add. `detectRegions`/`draftRegions` removed (supersedes D9). Add buttons (region, effect) sit below their item rows.
+- Delay default time 3/16 (`timeBeats: 0.75`) in the editor defaults and engine fallback.
+- Play is disabled when there are no playable loops (`type != oneshot`, not disabled) — the exact set Play can sound.
+- Scene-group labels are always shown (single-category groups included; `~` → `other`), superseding D26's "only when more than one scope".
+- SelectField takes two orthogonal options: `mode: field | cell` (stand-alone form control vs inline grid cell — compact chevron section) and `align: left | right`. The chevron always shows, on the side opposite the text; the input reserves that side via the section padding (Mantine's per-side padding is restored by wrapper `data-with-*-section` selectors; the old input-level selector never applied). Effects target selector is `field`/left. No inline text-align overrides.
+- Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves.
+- Nav: icon-only top bar — home (`House`) + decks (`Turntable`) left, config (`Settings`) right.
+- Perform knobs sit right-aligned in the transport row (with the two-deck level knob), directly under the waveform.
