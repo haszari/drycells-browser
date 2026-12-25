@@ -20,6 +20,8 @@ import {
   unitTarget,
   unitFx,
   effectsSig,
+  retireBranch,
+  FX_DEFAULTS,
   type FxLive,
 } from './engine';
 import {
@@ -32,11 +34,23 @@ import {
 import { debugLog } from './debug';
 import type { EffectUnit, Region } from '../data/types';
 
-interface RegionChain {
-  input: GainNode;
-  output: AudioNode;
-  liveByUnitId: Record<string, Record<string, FxLive>>;
+// One effect unit's live handles on a category bus (one unit per category).
+interface FxUnitLive {
+  target: string; // "category:<name>"
+  live: Record<string, FxLive>; // kind → AudioParam handles
 }
+
+// A category's effect bus: its unit chain (filter → delay → reverb),
+// instantiated independently of any loop. Sources connect to `input`; `output`
+// is the branch gain ramped and disconnected on a make-before-break swap.
+interface FxBus {
+  input: GainNode;
+  output: GainNode;
+  units: FxUnitLive[];
+}
+
+// Fade duration for retiring a replaced graph branch (make-before-break swap).
+const BUS_SWAP_FADE_SEC = 0.03;
 
 function fadeNode(gain: GainNode, from: number, dur: number, level: number): void {
   try {
@@ -59,14 +73,12 @@ class PlayingLoop {
   region: Region;
   state: LoopState;
   startSec: number; // buffer offset of the loop point
-  chain: RegionChain;
   nodes = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>(); // keyed by copy start
 
-  constructor(region: Region, state: LoopState, startSec: number, chain: RegionChain) {
+  constructor(region: Region, state: LoopState, startSec: number) {
     this.region = region;
     this.state = state;
     this.startSec = startSec;
-    this.chain = chain;
   }
 
   // Schedule copies up to the horizon; each copy's full envelope derives from
@@ -77,7 +89,8 @@ class PlayingLoop {
     ctx: AudioContext,
     buffer: AudioBuffer,
     playbackRate: number,
-    stopFadeDur: number
+    stopFadeDur: number,
+    input: AudioNode
   ): void {
     const scheduled = advanceCopies(this.state, now, horizon, STOP_FADE_SEC);
     for (const copy of scheduled) {
@@ -94,7 +107,7 @@ class PlayingLoop {
       }
 
       src.connect(gain);
-      gain.connect(this.chain.input);
+      gain.connect(input);
       src.playbackRate.value = playbackRate;
       src.start(when, this.startSec);
       src.stop(copy.end);
@@ -195,6 +208,7 @@ export class DeckAudio {
   peaks: Float32Array | null = null;
   private masterGain: GainNode;
   private effects: EffectUnit[] = [];
+  private buses = new Map<string, FxBus>(); // category → effect bus
   private lastEffectsSig: string | null = null;
   private sourceBpm = 120;
   private targetBpm = 120; // target = source means native tempo (no stretch)
@@ -229,9 +243,22 @@ export class DeckAudio {
     this.sourceBpm = sourceBpm;
   }
 
-  // The tempo the deck plays at (loop durations + playbackRate).
-  setTargetTempo(targetBpm: number): void {
+  // The tempo the deck plays at (loop durations + playbackRate). Tempo-dependent
+  // params (delay time) are re-derived at `at` (boundary time; default now).
+  setTargetTempo(targetBpm: number, at?: number): void {
     this.targetBpm = targetBpm;
+    this.retimeDelays(at ?? this.now());
+  }
+
+  // Re-derive tempo-dependent params from the effects config at the current
+  // target tempo; perform-mapped overrides are re-applied by the controller.
+  private retimeDelays(at: number): void {
+    for (const u of this.effects) {
+      const delay = unitFx(u).delay;
+      if (!delay) continue;
+      const beats = typeof delay.timeBeats === 'number' ? delay.timeBeats : FX_DEFAULTS.delay.timeBeats;
+      this.setFxParamByTarget(unitTarget(u), 'delay', 'timeBeats', beats, at);
+    }
   }
 
   setLevel(value: number): void {
@@ -242,70 +269,95 @@ export class DeckAudio {
     return [...this.loops.keys()];
   }
 
-  // Apply effect config: rebuild chains on topology change, then apply static params.
+  // Apply effect config: rebuild buses on topology change, then apply values.
+  // Buses exist from load — independent of whether any loop is playing.
   applyFx(effects: EffectUnit[]): void {
     this.effects = effects ?? [];
     const sig = effectsSig(this.effects);
     if (sig !== this.lastEffectsSig) {
       this.lastEffectsSig = sig;
-      this.rebuildChains();
+      this.rebuildBuses();
     }
     this.applyStaticParams();
   }
 
-  private rebuildChains(): void {
-    for (const loop of this.loops.values()) {
-      const chain = this.buildChain(loop.region);
-      for (const node of loop.nodes.values()) {
-        try {
-          node.gain.disconnect();
-        } catch {
-          // already disconnected
-        }
-        node.gain.connect(chain.input);
+  // Build the replacement bus graph first, rewire playing loops to it, then
+  // retire the old buses — make-before-break with a short output fade.
+  private rebuildBuses(): void {
+    const at = this.now();
+    const next = new Map<string, FxBus>();
+    const categories = [...new Set(this.effects.flatMap((e) => (e.category ? [e.category] : [])))];
+    for (const category of categories) {
+      const units = this.effects.filter((e) => e.category === category);
+      const input = this.ctx.createGain();
+      const output = this.ctx.createGain();
+      let current: AudioNode = input;
+      const live: FxUnitLive[] = [];
+      for (const u of units) {
+        const built = buildUnitChain(this.ctx, unitFx(u), this.targetBpm);
+        current.connect(built.input);
+        current = built.output;
+        live.push({ target: unitTarget(u), live: built.live });
       }
+      current.connect(output);
+      output.connect(this.masterGain);
+      next.set(category, { input, output, units: live });
+    }
+    const old = this.buses;
+    this.buses = next;
+    for (const loop of this.loops.values()) this.routeLoop(loop);
+    for (const bus of old.values()) retireBranch(this.ctx, bus.output, at, BUS_SWAP_FADE_SEC);
+  }
+
+  // The node a region's copies feed: its category's bus, or the deck master when
+  // the category has no effect unit.
+  private busInputFor(category?: string): AudioNode {
+    if (category) {
+      const bus = this.buses.get(category);
+      if (bus) return bus.input;
+    }
+    return this.masterGain;
+  }
+
+  // Reconnect a loop's live copy gains to its category's current bus input.
+  private routeLoop(loop: PlayingLoop): void {
+    const input = this.busInputFor(loop.region.category);
+    for (const node of loop.nodes.values()) {
       try {
-        loop.chain.output.disconnect();
+        node.gain.disconnect();
       } catch {
         // already disconnected
       }
-      chain.output.connect(this.masterGain);
-      loop.chain = chain;
+      node.gain.connect(input);
     }
-  }
-
-  private buildChain(region: Region): RegionChain {
-    const units = this.effects.filter((e) => e.category && e.category === region.category);
-    const input = this.ctx.createGain();
-    let current: AudioNode = input;
-    const liveByUnitId: Record<string, Record<string, FxLive>> = {};
-    for (const u of units) {
-      const { input: uIn, output: uOut, live } = buildUnitChain(this.ctx, unitFx(u), this.targetBpm);
-      current.connect(uIn);
-      current = uOut;
-      liveByUnitId[unitTarget(u)] = live;
-    }
-    return { input, output: current, liveByUnitId };
   }
 
   private applyStaticParams(): void {
+    const at = this.now();
     for (const u of this.effects) {
       const target = unitTarget(u);
       for (const [kind, p] of Object.entries(unitFx(u))) {
         for (const [param, value] of Object.entries(p)) {
-          if (typeof value === 'number') this.setFxParamByTarget(target, kind, param, value);
+          if (typeof value === 'number') this.setFxParamByTarget(target, kind, param, value, at);
           else if (kind === 'filter' && param === 'mode') {
-            this.setFxParamByTarget(target, kind, param, value as unknown as number);
+            this.setFxParamByTarget(target, kind, param, value as unknown as number, at);
           }
         }
       }
     }
   }
 
-  setFxParamByTarget(target: string, kind: string, param: string, value: number): void {
-    for (const loop of this.loops.values()) {
-      const live = loop.chain.liveByUnitId[target]?.[kind];
-      if (live) applyFxParam(this.ctx, this.targetBpm, live, kind, param, value);
+  // Apply a param to the bus unit(s) for `target`; works with no loops playing.
+  // `at` schedules on the audio clock (tempo-dependent params at a phrase
+  // boundary); default now.
+  setFxParamByTarget(target: string, kind: string, param: string, value: number, at?: number): void {
+    const when = at ?? this.now();
+    for (const bus of this.buses.values()) {
+      for (const unit of bus.units) {
+        if (unit.target !== target) continue;
+        const live = unit.live[kind];
+        if (live) applyFxParam(this.ctx, this.targetBpm, live, kind, param, value, when);
+      }
     }
   }
 
@@ -314,8 +366,6 @@ export class DeckAudio {
     if (!this.buffer || this.loops.has(region.id)) return;
     const spb = 60 / this.targetBpm;
     const tailBeats = region.tail ?? 0;
-    const chain = this.buildChain(region);
-    chain.output.connect(this.masterGain);
     this.loops.set(
       region.id,
       new PlayingLoop(
@@ -328,11 +378,20 @@ export class DeckAudio {
           stopAt: null,
           copies: [],
         },
-        beatToSec(region.start, this.sourceBpm, this.firstBeatSec),
-        chain
+        beatToSec(region.start, this.sourceBpm, this.firstBeatSec)
       )
     );
     debugLog('startLoop', region.id, 'when', when.toFixed(3));
+  }
+
+  // Follow a metadata edit for an active loop: update its region data and route
+  // it to the new category's bus when the category changed (effects follow live).
+  updateRegion(region: Region): void {
+    const loop = this.loops.get(region.id);
+    if (!loop) return;
+    const categoryChanged = loop.region.category !== region.category;
+    loop.region = region;
+    if (categoryChanged) this.routeLoop(loop);
   }
 
   // Stop looping at a boundary — the loop instance owns the fade decision.
@@ -402,11 +461,9 @@ export class DeckAudio {
     this.peaks = null;
   }
 
-  // Play a region once (solo audition of a one-shot), through its fx chain.
+  // Play a region once (solo audition of a one-shot), through its category bus.
   playOnce(region: Region, when: number): void {
     if (!this.buffer) return;
-    const chain = this.buildChain(region);
-    chain.output.connect(this.masterGain);
     const src = this.ctx.createBufferSource();
     src.buffer = this.buffer;
     const gain = this.ctx.createGain();
@@ -418,7 +475,7 @@ export class DeckAudio {
     gain.gain.setValueAtTime(REGION_GAIN, when + dur - STOP_FADE_SEC);
     gain.gain.linearRampToValueAtTime(0, when + dur);
     src.connect(gain);
-    gain.connect(chain.input);
+    gain.connect(this.busInputFor(region.category));
     src.playbackRate.value = this.targetBpm / this.sourceBpm;
     src.start(when, startSec);
     this.oneShots.push(src);
@@ -431,18 +488,26 @@ export class DeckAudio {
     const playbackRate = this.targetBpm / this.sourceBpm;
     const stopFadeDur = STOP_FADE_BEATS * (60 / this.targetBpm);
     for (const loop of this.loops.values()) {
-      loop.scheduleCopies(now, horizon, this.ctx, this.buffer, playbackRate, stopFadeDur);
+      loop.scheduleCopies(now, horizon, this.ctx, this.buffer, playbackRate, stopFadeDur, this.busInputFor(loop.region.category));
     }
     for (const [id, loop] of this.loops) {
       if (loop.finished()) this.loops.delete(id);
     }
   }
 
-  // Immediate stop on dispose: cut sources and reap the chains via masterGain.
+  // Immediate stop on dispose: cut sources, drop buses and masterGain.
   dispose(): void {
     const now = this.now();
     for (const loop of this.loops.values()) loop.cut(now);
     this.loops.clear();
+    for (const bus of this.buses.values()) {
+      try {
+        bus.output.disconnect();
+      } catch {
+        // already disconnected
+      }
+    }
+    this.buses.clear();
     this.masterGain.disconnect();
   }
 }

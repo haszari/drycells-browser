@@ -113,6 +113,146 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   assert(deck5.activeRegionIds().length === 0, 'stopping loop not restarted by retempo');
 }
 
+
+// ---- effect buses: units exist independently of loops ----------------------
+
+// effect units are built at applyFx with no loops; param writes reach the bus
+{
+  const clock6 = makeClock(0);
+  const ctx6 = new FakeAudioContext();
+  const deck6 = new DeckAudio({ now: clock6.now, ctx: ctx6 as unknown as AudioContext });
+  deck6.buffer = {} as AudioBuffer;
+  deck6.setTiming(120, 0);
+  deck6.applyFx([{ category: 'drums', filter: { cutoff: 807, q: 7 } }]);
+  assert(ctx6.biquads.length === 1, 'effect unit nodes built at applyFx with no loop playing');
+  assert(
+    ctx6.biquads[0].frequency.events.some((e) => e.method === 'set' && e.value === 807),
+    'static yml param applied to the bus unit at load'
+  );
+  // param change on the same topology updates the live param, no rebuild
+  deck6.applyFx([{ category: 'drums', filter: { cutoff: 1200, q: 7 } }]);
+  assert(ctx6.biquads.length === 1, 'param-only change does not rebuild the bus');
+  assert(
+    ctx6.biquads[0].frequency.events.some((e) => e.method === 'set' && e.value === 1200),
+    'param-only change applies to the live node'
+  );
+}
+
+// partial yml block defaults come from FX_DEFAULTS in the engine
+{
+  const clock7 = makeClock(0);
+  const ctx7 = new FakeAudioContext();
+  const deck7 = new DeckAudio({ now: clock7.now, ctx: ctx7 as unknown as AudioContext });
+  deck7.buffer = {} as AudioBuffer;
+  deck7.setTiming(120, 0);
+  deck7.applyFx([{ category: 'drums', filter: {}, delay: {} }]);
+  assert(ctx7.biquads[0].frequency.value === 2000, 'missing filter cutoff uses FX_DEFAULTS (2000)');
+  assert(
+    Math.abs(ctx7.delays[0].delayTime.value - 0.75 * 0.5) < 1e-9,
+    'missing delay timeBeats uses FX_DEFAULTS (0.75 beats at 120 bpm)'
+  );
+}
+
+// loops route into their category bus; cats without a unit route to master
+{
+  const clock8 = makeClock(0);
+  const ctx8 = new FakeAudioContext();
+  const deck8 = new DeckAudio({ now: clock8.now, ctx: ctx8 as unknown as AudioContext });
+  deck8.buffer = {} as AudioBuffer;
+  deck8.setTiming(120, 0);
+  deck8.applyFx([{ category: 'drums', filter: { cutoff: 800 } }]);
+  const master = ctx8.gains[0];
+  const drumsBusInput = ctx8.gains[1];
+  const drumsRegion: Region = { id: 'k', type: 'loop', start: 0, length: 1, category: 'drums' };
+  const bassRegion: Region = { id: 'b', type: 'loop', start: 0, length: 1, category: 'bass' };
+  deck8.startLoop(drumsRegion, 0);
+  deck8.startLoop(bassRegion, 0);
+  clock8.advance(0.2);
+  deck8.tick(0.2, 0.3);
+  const drumsSrc = ctx8.sources.find((s) => s.started?.offset === 0 && ctx8.sources.indexOf(s) === 0);
+  const copyGains = ctx8.sources.map((s) => s.connectedTo as FakeGain);
+  assert(copyGains.some((g) => g.outputs[0] === drumsBusInput), 'drums copy routes into the drums bus');
+  assert(copyGains.some((g) => g.outputs[0] === master), 'category without a unit routes to master');
+  void drumsSrc;
+}
+
+// region category change re-routes live copies to the other category bus
+{
+  const clock9 = makeClock(0);
+  const ctx9 = new FakeAudioContext();
+  const deck9 = new DeckAudio({ now: clock9.now, ctx: ctx9 as unknown as AudioContext });
+  deck9.buffer = {} as AudioBuffer;
+  deck9.setTiming(120, 0);
+  deck9.applyFx([
+    { category: 'drums', filter: { cutoff: 800 } },
+    { category: 'bass', filter: { cutoff: 400 } },
+  ]);
+  const region: Region = { id: 'r', type: 'loop', start: 0, length: 1, category: 'drums' };
+  deck9.startLoop(region, 0);
+  clock9.advance(0.2);
+  deck9.tick(0.2, 0.3);
+  const copyGain = ctx9.sources[0].connectedTo as FakeGain;
+  const firstTarget = copyGain.outputs[0];
+  deck9.updateRegion({ ...region, category: 'bass' });
+  assert(copyGain.outputs[0] !== firstTarget, 'category change re-routes live copies');
+  assert(copyGain.outputs.length === 1, 'copy gain has exactly one destination after re-route');
+}
+
+// topology change: make-before-break — new bus built, loops rewired, old bus
+// output ramped to silence (swap util)
+{
+  const clock10 = makeClock(0);
+  const ctx10 = new FakeAudioContext();
+  const deck10 = new DeckAudio({ now: clock10.now, ctx: ctx10 as unknown as AudioContext });
+  deck10.buffer = {} as AudioBuffer;
+  deck10.setTiming(120, 0);
+  deck10.applyFx([{ category: 'drums', filter: { cutoff: 800 } }]);
+  const region: Region = { id: 'r', type: 'loop', start: 0, length: 1, category: 'drums' };
+  deck10.startLoop(region, 0);
+  clock10.advance(0.2);
+  deck10.tick(0.2, 0.3);
+  const copyGain = ctx10.sources[0].connectedTo as FakeGain;
+  const oldBusInput = ctx10.gains[1];
+  const oldBusOutput = ctx10.gains[2];
+  deck10.applyFx([{ category: 'drums', filter: { cutoff: 800 }, reverb: { mix: 0.3, decay: 1, size: 0.5 } }]);
+  assert(ctx10.gains.length > 6, 'replacement bus graph built');
+  assert(copyGain.outputs[0] !== oldBusInput, 'playing copy rewired to the replacement bus');
+  assert(
+    oldBusOutput.events.some((e) => e.method === 'ramp' && e.value === 0),
+    'retired bus ramped to silence'
+  );
+  assert(ctx10.convolvers.length === 1, 'new unit node exists on the replacement bus');
+}
+
+// tempo-dependent delay time scheduled at the boundary time
+{
+  const clock11 = makeClock(0);
+  const ctx11 = new FakeAudioContext();
+  const deck11 = new DeckAudio({ now: clock11.now, ctx: ctx11 as unknown as AudioContext });
+  deck11.buffer = {} as AudioBuffer;
+  deck11.setTiming(120, 0);
+  deck11.applyFx([{ category: 'drums', delay: { timeBeats: 1, mix: 0.2, feedback: 0.4 } }]);
+  deck11.setTargetTempo(150, 5);
+  assert(
+    ctx11.delays[0].delayTime.events.some((e) => e.method === 'set' && e.time === 5 && Math.abs(e.value - 0.4) < 1e-9),
+    'delay time re-derived at the boundary time for the new tempo'
+  );
+}
+
+// one-shot (solo audition) routes through the category bus
+{
+  const clock12 = makeClock(0);
+  const ctx12 = new FakeAudioContext();
+  const deck12 = new DeckAudio({ now: clock12.now, ctx: ctx12 as unknown as AudioContext });
+  deck12.buffer = {} as AudioBuffer;
+  deck12.setTiming(120, 0);
+  deck12.applyFx([{ category: 'drums', filter: { cutoff: 800 } }]);
+  const busInput = ctx12.gains[1];
+  deck12.playOnce({ id: 'hit', type: 'oneshot', start: 0, length: 1, category: 'drums' }, 1);
+  const shotGain = ctx12.sources[0].connectedTo as FakeGain;
+  assert(shotGain.outputs[0] === busInput, 'one-shot routes through the category bus');
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

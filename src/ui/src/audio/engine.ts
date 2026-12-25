@@ -213,6 +213,39 @@ export function buildUnitChain(
   return { input, output: current, live };
 }
 
+// Write an AudioParam value through automation, never direct `.value =`: once a
+// param has automation events, direct writes are ignored (MDN). Cancel events
+// at/after `at`, then set the value there. Future tempo-dependent moves add
+// ramp variants alongside this single path (e.g. linearRampToValueAtTime).
+export function setParamAt(param: AudioParam, value: number, at: number): void {
+  try {
+    param.cancelScheduledValues(at);
+    param.setValueAtTime(value, at);
+  } catch {
+    param.value = value;
+  }
+}
+
+// Make-before-break graph swap, retirement half: the replacement branch is
+// already built and connected and sources are rewired to it. Ramp the retired
+// branch's output gain to silence from `at` over `dur`, then disconnect it
+// once the ramp has elapsed (the disconnect is cleanup; the fade is the
+// sample-accurate ramp).
+export function retireBranch(ctx: AudioContext, out: GainNode, at: number, dur: number): void {
+  const g = out.gain;
+  g.cancelScheduledValues(at);
+  g.setValueAtTime(g.value, at);
+  g.linearRampToValueAtTime(0, at + dur);
+  const delayMs = (Math.max(0, at - ctx.currentTime) + dur + 0.05) * 1000;
+  setTimeout(() => {
+    try {
+      out.disconnect();
+    } catch {
+      // already disconnected
+    }
+  }, delayMs);
+}
+
 // Apply one param value to a live chain (regenerate reverb IR only on decay/size change).
 export function applyFxParam(
   ctx: AudioContext,
@@ -220,7 +253,8 @@ export function applyFxParam(
   live: FxLive,
   kind: string,
   param: string,
-  value: number
+  value: number,
+  at: number
 ): void {
   if (kind === 'filter' && param === 'mode') {
     if (live.filterNode) live.filterNode.type = (value as unknown as BiquadFilterType) ?? 'lowpass';
@@ -238,7 +272,7 @@ export function applyFxParam(
   }
   const ap = live.params[param];
   if (ap) {
-    ap.value = kind === 'delay' && param === 'timeBeats' ? value * (60 / bpm) : value;
+    setParamAt(ap, kind === 'delay' && param === 'timeBeats' ? value * (60 / bpm) : value, at);
   }
 }
 
