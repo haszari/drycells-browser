@@ -1,5 +1,5 @@
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom';
-import { House, Settings, Turntable } from 'lucide-react';
+import { Disc3, Settings, Turntable } from 'lucide-react';
 import IndexPage from '../pages/IndexPage';
 import DrycellPage from '../pages/DrycellPage';
 import ConfigPage from '../pages/ConfigPage';
@@ -24,7 +24,7 @@ export default function ApiApp() {
               aria-label="Home"
               className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
             >
-              <House size={16} />
+              <Disc3 size={16} />
             </NavLink>
             <NavLink
               to="/decks"

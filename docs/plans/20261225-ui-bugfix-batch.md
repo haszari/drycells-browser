@@ -6,7 +6,7 @@ global nav, and removing Detect regions.
 
 ## Decisions (agreed with operator)
 
-- **D1 Nav icons** — home `House`; decks `Turntable` (lucide); config `Settings`.
+- **D1 Nav icons** — home `Disc3`; decks `Turntable` (lucide); config `Settings`.
   Layout: home + decks left, gear right (full-width top row).
 - **D2 Perform knobs** — in the transport row (directly under the waveform), right
   cluster with `transportEnd` (two-deck level knob): Play + scenes left, knobs

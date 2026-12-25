@@ -242,5 +242,5 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Scene-group labels are always shown (single-category groups included; `~` → `other`), superseding D26's "only when more than one scope".
 - SelectField takes two orthogonal options: `mode: field | cell` (stand-alone form control vs inline grid cell — compact chevron section) and `align: left | right`. The chevron always shows, on the side opposite the text; the input reserves that side via the section padding (Mantine's per-side padding is restored by wrapper `data-with-*-section` selectors; the old input-level selector never applied). Effects target selector is `field`/left. No inline text-align overrides.
 - Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves.
-- Nav: icon-only top bar — home (`House`) + decks (`Turntable`) left, config (`Settings`) right.
+- Nav: icon-only top bar — home (`Disc3`) + decks (`Turntable`) left, config (`Settings`) right.
 - Perform knobs sit right-aligned in the transport row (with the two-deck level knob), directly under the waveform.
