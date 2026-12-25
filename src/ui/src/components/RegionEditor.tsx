@@ -1,5 +1,5 @@
 import { ActionIcon, Autocomplete, Button, Checkbox, Group, NumberInput, TextInput } from '@mantine/core';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Square, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, Region, RegionType } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
 import SelectField from './SelectField';
@@ -8,8 +8,6 @@ interface Props {
   categoryConfig: CategoryConfig;
   regions: Region[];
   onChange: (regions: Region[]) => void;
-  onGuessRemaining: () => void;
-  drafting: boolean;
   onAddRegion: () => void;
   adding: boolean;
   playing: 'all' | string | null;
@@ -20,8 +18,6 @@ export default function RegionEditor({
   categoryConfig,
   regions,
   onChange,
-  onGuessRemaining,
-  drafting,
   onAddRegion,
   adding,
   playing,
@@ -41,9 +37,6 @@ export default function RegionEditor({
   return (
     <div className="RegionEditor">
       <Group gap="xs" mb="sm">
-        <Button size="xs" variant="subtle" leftSection={<Sparkles size={14} />} onClick={onGuessRemaining} loading={drafting}>
-          Detect regions
-        </Button>
         <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>
           Add region
         </Button>

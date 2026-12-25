@@ -66,6 +66,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - No instrument guessing, no `.asd` parsing (Live 12 format unsupported, mixed ages).
 - Drafts shown in edit mode; user confirms → writes sidecar. Never auto-write to source.
 - Refined: gap threshold 0.9 bar (tempo-relative); detected regions `disabled: true` by default; Detect regions appends from the end of the last region (full pass when empty).
+- Superseded by D37: Detect regions removed; smart add (next onset + bar snap) is the only region add.
 
 ## D10: API / domain model
 - One collection: the drycell. Sidecar metadata *is* the drycell; audio is a representation of it.

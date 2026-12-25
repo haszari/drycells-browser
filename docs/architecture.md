@@ -22,7 +22,7 @@ src/ui/     Vite + React: pages, components, audio engine, data client, styles
 Key UI files:
 
 - `src/ui/src/audio/engine.ts`: `DrycellDeck`, scene helpers, `mapKnob`, `decodeBuffer`, `computePeaks`
-- `src/ui/src/audio/segment.ts`: `detectRegions`, `draftRegions`
+- `src/ui/src/audio/segment.ts`: `detectNextOnset`, `snapToBar`
 - `src/ui/src/components/`: `Deck`, `Knob`, `RegionEditor`, `FxEditor`, `TagField`
 - `src/ui/src/pages/`: `IndexPage`, `DrycellPage`, `ConfigPage`
 - `src/ui/src/data/`: type mirror, fetch client, react-query client
@@ -107,14 +107,13 @@ Principles for the audio engine's timing and triggering, learned building this. 
 - **One source per copy.** `AudioBufferSourceNode` plays once; every loop iteration is a fresh node (never `loop = true`). `stop()` is last-call-wins and a stop before start means the source never plays — don't use these for control flow.
 - **Inject time for determinism.** The engine reads time via an injectable `now()` and `ctx`, so tests advance a virtual clock and assert the exact event sequence.
 
-## Segmentation (`segment.ts`)
+## Smart add (`segment.ts`)
 
-`detectRegions(data, sampleRate, bpm, firstBeatSec, opts?, fromSec?)`:
+`detectNextOnset(data, sampleRate, bpm, firstBeatSec, fromSec)` and `nextOnsetBeat(url, bpm, firstBeatSec, fromSec)`:
 
-- RMS over 1024-sample frames; threshold `max(maxRms * 0.01, 1e-4)`; a boundary needs 0.9 bar of silence (`minGapBeats = 3.6`, converted with `60 / bpm`); segments shorter than 0.3 s are dropped; trailing silence is trimmed.
-- Under 4 beats is a `oneshot` (raw beats, 2 dp); otherwise `loop`, `start` snapped to 4-beat bars and `length` rounded to bar multiples (minimum one bar).
-- `fromSec` offsets the analysis, used by Detect regions to continue from the end of the last region (0 when empty).
-- `draftRegions(url, bpm, firstBeatSec, opts?, fromSec?)` decodes with `decodeBuffer` and calls the above. The UI appends drafts as `disabled: true`; nothing is written until Save.
+- RMS over 1024-sample frames; threshold `max(maxRms * 0.01, 1e-4)`; skips the sound before the first silence gap and the gap itself, then returns the first onset beat (2 dp). Null when the remainder is silent.
+- `fromSec` offsets the analysis (end of the last region, or 0 when empty).
+- `snapToBar(beat)` rounds to the nearest 4-beat bar. Add region snaps the onset (or the last region's end when null) and appends a loop region; nothing is written until Save.
 
 ## UI
 
@@ -123,7 +122,7 @@ Principles for the audio engine's timing and triggering, learned building this. 
 - DrycellPage: react-query key `['drycell', id]`; edit mode holds one working copy (`draft: Drycell | null`, structured-cloned on entering edit, nulled on exit) — view mode reads `data` directly, the draft is never a display source; `liveDrycell = draft ?? data` feeds the deck; Save PUTs the draft and invalidates; leaving edit kills any soloed region playback. The meta line holds title, bpm/key, rating (interactive in edit, static in view), tags (TagField in edit, static pills in view).
 - Deck: canvas waveform with gaps muted and peaks coloured per region category (disabled regions pale grey); bar gridlines; region overlay buttons (click plays or toggles, label bottom-left, speaker icon when playing); Play button (lit when playing); segmented scene pill radios per derived scene group inline with Play, outer-corner rounding only, labels only when multiple scene groups, single-scene groups shown as plain text; trigger grid under the transport row (table columns: category toggles + part pills with scene sub-captions — single-scene parts and single-part categories are disabled pills, inert units dim); perform knobs. Waveform region click solos only in edit mode. Decoding happens on load; draws after mount and on resize; edits apply live through an effect on `drycell`.
 - Knob: flat SVG arc and needle rotary. Vertical drag (Shift for fine), wheel, arrow keys, Home/End, double-click resets to default; optional `log` mapping, `unit`, `decimals`, `size`, `format`, and `mode: 'value'` (the caption is the formatted value itself — used for the global tempo readout); `role="slider"`.
-- RegionEditor: grid table where header and rows share one `grid-template-columns`; tokens `--re-inset`, `--re-stepper`, `--re-gap` on `.RegionEditor`; headings align with cell content, the length heading offset is derived from stepper, gap and inset. Columns: play, disable, id, type, category, start (arrows step 4 beats), length (stepper doubles/halves), scene (combobox of existing scenes), label, delete. Rows tinted by category; disabled rows pale grey. Actions: Detect regions, Add region, Save (unsaved marker).
+- RegionEditor: grid table where header and rows share one `grid-template-columns`; tokens `--re-inset`, `--re-stepper`, `--re-gap` on `.RegionEditor`; headings align with cell content, the length heading offset is derived from stepper, gap and inset. Columns: play, disable, id, type, category, start (arrows step 4 beats), length (stepper doubles/halves), scene (combobox of existing scenes), label, delete. Rows tinted by category; disabled rows pale grey. Actions: Add region (below the rows), Save (unsaved marker).
 - FxEditor: flat list of effect units, each coloured by its target category; target select (categories); filter, delay and reverb rows with a power toggle and knobs (mix %, cutoff Hz log, Q, decay s, size %, feedback %, time select in classic beat divisions). Canonical kind order.
 - Theme and CSS (`index.scss`, `styles/theme.ts`): beige paper and dark-brown accent as CSS vars and the Mantine theme; category colours come from `/api/config` at runtime, unknown categories use the UI fallback colour via `data/categories.ts`. Global rules: inputs borderless and transparent; sections are controlled semantically per component (`SelectField` passes `rightSection` chevron and `align` per usage, NumberInputs pass `hideControls`) — no global section show/hide hacks; modals flat.
 
@@ -131,7 +130,7 @@ Principles for the audio engine's timing and triggering, learned building this. 
 
 - `npx tsc --noEmit` in `src/api` and `src/ui`.
 - `npm run build` in `src/ui`.
-- Headless checks for logic: short `tsx` scripts against `canonicalize` (collapse, key order, legacy renames), `detectRegions` (synthetic segments) and `mapKnob` (perform mapping).
+- Headless checks for logic: short `tsx` scripts against `canonicalize` (collapse, key order, legacy renames), `detectNextOnset` (synthetic gaps) and `mapKnob` (perform mapping).
 - Deterministic scheduler tests: `npm test` in `src/ui` runs the pure loop scheduler (`test/loopScheduler.test.ts`) and the real `DeckAudio` against a fake AudioContext and virtual clock (`test/fakeAudio.ts`) — the engine reads time via injectable `now()`/`ctx`, so tests step it by hand.
 - Dev logging: `debugLog` (`src/ui/src/audio/debug.ts`) logs engine events in dev builds only.
 - Audio playback, knob feel and pointer interactions need manual browser validation.

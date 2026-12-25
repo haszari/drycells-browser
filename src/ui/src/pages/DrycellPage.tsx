@@ -5,7 +5,7 @@ import { Button, Modal } from '@mantine/core';
 import { Pencil, Save } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
-import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
+import { nextOnsetBeat, snapToBar } from '../audio/segment';
 import { configureEngine, createDeckController, engineStore, setTransportTempo, type DeckController } from '../audio/deckController';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
@@ -27,7 +27,6 @@ export default function DrycellPage() {
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [drafting, setDrafting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [soloing, setSoloing] = useState<string | null>(null);
@@ -141,29 +140,6 @@ export default function DrycellPage() {
       console.error(e);
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function guessRemaining() {
-    if (!draft) return;
-    setDrafting(true);
-    try {
-      const lastEnd = draft.regions.reduce((m, r) => Math.max(m, r.start + r.length), 0);
-      const fromSec = firstBeatSec + lastEnd * (60 / bpm);
-      const drafts = await draftRegions(audioUrl(id), bpm, firstBeatSec, undefined, fromSec);
-      const base = draft.regions.length;
-      setDraft({
-        ...draft,
-        regions: [
-          ...draft.regions,
-          ...drafts.map((d, i) => ({ id: `r${base + i + 1}`, start: d.start, length: d.length, type: d.type, disabled: true })),
-        ],
-      });
-      setDirty(true);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setDrafting(false);
     }
   }
 
@@ -288,8 +264,6 @@ export default function DrycellPage() {
               setDraft({ ...draft, regions: rs });
               setDirty(true);
             }}
-            onGuessRemaining={guessRemaining}
-            drafting={drafting}
             onAddRegion={addRegion}
             adding={adding}
             playing={soloing}

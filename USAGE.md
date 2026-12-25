@@ -26,8 +26,7 @@
 ## Edit page
 
 - Regions table: id, type, category, start, length, tail, scene, label.
-- Detect regions: segments the audio from the last region onward, or from the start when empty. Added disabled.
-- Add region: new loop after the last region.
+- Add region: new loop after the last region, at the next onset after it (bar-snapped).
 - Click a waveform region or its play button to audition it; click again to stop.
 - Disable a region: skipped by Play, still auditionable.
 - Start: nudge one bar back or forward, or type a beat value.

@@ -3,7 +3,7 @@
 ### Current priorities
 - Thorough testing - test with a wide range of material and log bugs.
 - Polish / bugfix pass.
-- Performance params.
+- Performance params (UI/edit).
 
 #### Bugs to triage
 - Perform params: normalised or true range (confusing with Hz etc).

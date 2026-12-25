@@ -83,7 +83,7 @@ Scene controls sit inline with Play: one segmented pill per scene group with 4px
 
 ## Segmentation
 
-Deterministic DSP, no ML. Parts always have silence gaps: energy-gap detection finds candidate boundaries and a bar-grid snap aligns loops to the tempo. Detect regions continues from the end of the last region and appends results disabled; nothing is auto-written, so regions are reviewed and edited before Save.
+Deterministic DSP, no ML. Parts always have silence gaps: smart add finds the next onset after the last region (skipping the gap) and snaps it to the bar grid. Nothing is auto-written, so regions are reviewed and edited before Save.
 
 Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 

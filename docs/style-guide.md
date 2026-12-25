@@ -69,7 +69,7 @@ Shared shape: small, flat, solid. Radius 4px (Mantine `defaultRadius`), no borde
 - Static tag, as a token (tag lists): solid `--pale-grey` fill, ink text, padding 0.15em 0.45em, radius 3px. Never category-coloured.
 - Interactive tag / filter pill: same geometry as a tag. Idle `--pale-grey` fill and ink text; hover solid ink fill with `--surface` text; selected solid `--accent` fill with `--surface` text.
 - Scene toggle pill (one selected per group): idle is transparent with ink text, hover gets `--surface` fill, selected is solid `--accent` with `--surface` text. Selection is shown by the fill, not by bold or an underline.
-- Secondary / idle button: transparent background, ink text and icon; hover fills `--surface`. This covers Detect regions, Add region, Delete, Cancel.
+- Secondary / idle button: transparent background, ink text and icon; hover fills `--surface`. This covers Add region, Add effect, Delete, Cancel.
 - Primary / active button: solid `--accent` background, `--surface` text and icon. This is also the lit state: Play while playing, Edit while editing, Save.
 - Destructive button: ink at rest, hover text/icon `--error`; a confirm action may use solid `--error` with `--surface` text.
 - Disabled button: `--pale-grey` fill with ink text; never dimmed with opacity.
