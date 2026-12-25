@@ -129,7 +129,14 @@ a {
 .App-nav {
   position: absolute;
   top: 1em;
-  right: 1em;
+  left: 1.5em;
+  right: 1.5em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.App-nav-group {
   display: flex;
   align-items: center;
   gap: 0.35em;
