@@ -1049,6 +1049,38 @@ button.Tag:focus-visible {
   outline-offset: 2px;
 }
 
+// ---- icon button ----
+.IconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.IconButton:hover {
+  background: var(--pale-grey);
+}
+
+.IconButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.VocabPill--tag .IconButton:hover {
+  background: var(--accent-ink);
+}
+
+.VocabPill--tag .IconButton:focus-visible {
+  outline-color: var(--bg);
+}
+
 // ---- config page vocabulary pills ----
 // Inline-editable definition rows for the two config vocabularies (region
 // categories and style tag names) — not content tags. Categories are draggable
@@ -1066,10 +1098,6 @@ button.Tag:focus-visible {
   font-weight: 600;
   line-height: 1.2;
   cursor: default;
-}
-
-.VocabPill .mantine-ActionIcon-root {
-  color: inherit;
 }
 
 .VocabPill--tag {

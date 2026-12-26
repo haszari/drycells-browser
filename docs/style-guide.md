@@ -76,7 +76,7 @@ Shared shape: small, flat, solid. Radius 4px (Mantine `defaultRadius`), no borde
 - Primary / active button: solid `--accent` background, `--surface` text and icon. This is also the lit state: Play while playing, Edit while editing, Save.
 - Destructive button: ink at rest, hover text/icon `--error`; a confirm action may use solid `--error` with `--surface` text.
 - Disabled button: `--pale-grey` fill with ink text; never dimmed with opacity.
-- Icon-only button: ActionIcon transparent with ink icon; hover `--surface`; active/lit solid `--accent` with `--surface` icon. No background chip at rest.
+- Icon-only button: `IconButton` (raw button) or ActionIcon — transparent, current text colour, **pointer cursor**, hover fill, focus ring; active/lit solid `--accent` with `--surface` icon. No background chip at rest.
 - A pill may use a category colour only when it literally labels that category (same fill rule as region rows, ink text). Otherwise category colours stay out of buttons.
 - Focus: `:focus-visible` outline 2px ink offset 3px on every button, pill and tag.
 - Never use Mantine `variant="light"` (pastel tint) or bordered/outline variants.

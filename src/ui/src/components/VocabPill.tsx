@@ -1,6 +1,6 @@
-import { ActionIcon } from '@mantine/core';
 import { X } from 'lucide-react';
 import type { DragEvent } from 'react';
+import IconButton from './IconButton';
 
 // A vocabulary term being defined: inline-editable label + remove. Shared by
 // the two config vocabularies (region categories and style tags). `tone` picks
@@ -42,9 +42,9 @@ export default function VocabPill({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      <ActionIcon size="xs" variant="transparent" onClick={onRemove} aria-label={removeLabel}>
+      <IconButton onClick={onRemove} label={removeLabel}>
         <X size={12} />
-      </ActionIcon>
+      </IconButton>
     </div>
   );
 }
