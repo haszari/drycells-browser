@@ -267,3 +267,8 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D41: Config page vocabulary pills (not tags)
 - The config page's editable lists (categories, known style tag names) are definition editing, not content tags. Renamed `.CategoryPill`/`.TagPill`/`.CategoryPill-input`/`.TagSuggestion`/`.ConfigTags*` to `.VocabPill` (+ `--drag` for draggable categories), `.VocabPill-input`, `.VocabSuggestion`, `.ConfigVocab*`. Same look and behaviour as before.
+
+## D42: Vocabulary semantics — categories and style tags
+- The config defines two vocabularies (lists of allowed labels): region categories (colour-grouped, terms live in colour boxes and are dragged between them) and style tags (one group, no colour). Both share one definition chip, `VocabPill` (inline-editable input + remove), and `VocabSuggestion` for unrecognised labels found in sidecars.
+- Category terms stay neutral surface pills (their group carries the colour); style tag terms use the content-tag colour scheme (`VocabPill--tag`: accent fill, page text). Visual distinction from the song tag editor is the inline-editable definition field vs the selectable content chip.
+- Content tags remain the `Tag` component (`display | filter | removable`).

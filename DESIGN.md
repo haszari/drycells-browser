@@ -78,6 +78,7 @@ Scene controls sit inline with Play: one segmented pill per scene group with 4px
 - Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
 - Categories come from `drycells.config.yml` in the drycells folder (colour table + category → colour name); built-in defaults match the original seven.
 - Style tags (`drycell.tags`) come from the config `tags` list; unknown tags remain valid as unrecognised suggestions. Rating is 0–5.
+- The config defines two vocabularies — lists of allowed labels: region categories (colour-grouped; each term belongs to a colour group) and style tags (one group, no colour). Both are edited the same way: inline-editable definition chips plus an unrecognised group for labels found in sidecars but not defined. Content tags on drycells are values picked from the style tag vocabulary.
 - Regions are flat in file order today. Visual hierarchy and drag-drop are open (TODO triage).
 - Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
 

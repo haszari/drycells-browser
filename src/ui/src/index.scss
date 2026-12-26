@@ -1050,8 +1050,10 @@ button.Tag:focus-visible {
 }
 
 // ---- config page vocabulary pills ----
-// Inline-editable definition rows (categories, known style tag names) — not
-// content tags. Categories are draggable; tag names are not.
+// Inline-editable definition rows for the two config vocabularies (region
+// categories and style tag names) — not content tags. Categories are draggable
+// and neutral (their colour group carries the colour); the tag vocabulary uses
+// the content-tag colour scheme.
 .VocabPill {
   display: inline-flex;
   align-items: center;
@@ -1066,6 +1068,15 @@ button.Tag:focus-visible {
   cursor: default;
 }
 
+.VocabPill .mantine-ActionIcon-root {
+  color: inherit;
+}
+
+.VocabPill--tag {
+  background: var(--accent);
+  color: var(--bg);
+}
+
 .VocabPill--drag {
   cursor: grab;
 }
@@ -1074,7 +1085,7 @@ button.Tag:focus-visible {
   cursor: grabbing;
 }
 
-.ConfigVocab {
+.Vocab {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1083,14 +1094,14 @@ button.Tag:focus-visible {
   margin-bottom: 1em;
 }
 
-.ConfigVocab-pills {
+.Vocab-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35em;
   min-height: 1.6em;
 }
 
-.ConfigVocab-unrecognised {
+.Vocab-unrecognised {
   width: 100%;
   margin-bottom: 0;
 }
@@ -1110,7 +1121,7 @@ button.Tag:focus-visible {
 .VocabPill-input {
   border: none;
   background: transparent;
-  color: var(--ink);
+  color: inherit;
   font: inherit;
   font-size: 0.8em;
   font-weight: 600;
@@ -1123,6 +1134,10 @@ button.Tag:focus-visible {
 .VocabPill-input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.VocabPill--tag .VocabPill-input:focus-visible {
+  outline-color: var(--bg);
 }
 
 .Drycell-edit-btn {

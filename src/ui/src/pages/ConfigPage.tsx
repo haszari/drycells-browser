@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ActionIcon, Button, Modal } from '@mantine/core';
-import { Plus, Save, X } from 'lucide-react';
+import { Button, Modal } from '@mantine/core';
+import { Plus, Save } from 'lucide-react';
 import { fetchConfig, fetchIndex, saveConfig } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
+import VocabPill from '../components/VocabPill';
 
 interface CategoryRow {
   key: number;
@@ -37,6 +38,12 @@ export default function ConfigPage() {
   const [over, setOver] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const nextKey = useRef(1);
+  // Config defines two vocabularies — lists of allowed labels:
+  //  - categories: region/effect labels, colour-grouped (terms sit in colour
+  //    boxes and are dragged between groups)
+  //  - style tags: drycell tag labels, one group, no colour
+  // Both are definition editing (VocabPill / VocabSuggestion) — not content
+  // tags, which are read/selected with the Tag component.
 
   useEffect(() => {
     if (data && !initialized) {
@@ -101,47 +108,36 @@ export default function ConfigPage() {
 
   function pill(c: CategoryRow, i: number) {
     return (
-      <div
+      <VocabPill
         key={c.key}
-        className="VocabPill VocabPill--drag"
-        draggable
-        onDragStart={(e) => {
-          e.dataTransfer.setData('text/plain', String(c.key));
-          e.dataTransfer.effectAllowed = 'move';
-          setDragKey(c.key);
+        value={c.name}
+        onChange={(v) => patch(i, { name: v })}
+        onRemove={() =>
+          setPendingDelete({
+            title: 'Delete category?',
+            name: c.name || 'Category',
+            run: () => remove(c.key),
+          })
+        }
+        inputLabel="category name"
+        removeLabel="remove category"
+        drag={{
+          onDragStart: (e) => {
+            e.dataTransfer.setData('text/plain', String(c.key));
+            e.dataTransfer.effectAllowed = 'move';
+            setDragKey(c.key);
+          },
+          onDragEnd: () => {
+            setDragKey(null);
+            setOver(null);
+          },
         }}
-        onDragEnd={() => {
-          setDragKey(null);
-          setOver(null);
-        }}
-      >
-        <input
-          className="VocabPill-input"
-          aria-label="category name"
-          value={c.name}
-          onChange={(e) => patch(i, { name: e.target.value })}
-        />
-        <ActionIcon
-          size="xs"
-          variant="transparent"
-          onClick={() =>
-            setPendingDelete({
-              title: 'Delete category?',
-              name: c.name || 'Category',
-              run: () => remove(c.key),
-            })
-          }
-          aria-label="remove category"
-        >
-          <X size={12} />
-        </ActionIcon>
-      </div>
+      />
     );
   }
 
   const loose = categories.map((c, i) => ({ c, i })).filter(({ c }) => !colourNames.includes(c.colour));
   // Style tag vocabulary: the known tag names offered as suggestions in editors.
-  // Definition list (vocabulary pills), not content tags.
   const allTags = [...new Set((indexData?.items ?? []).flatMap((item) => item.tags))];
   const unrecognised = allTags.filter((t) => !tags.includes(t));
 
@@ -194,7 +190,7 @@ export default function ConfigPage() {
           onDrop={(e) => onDrop(e, '')}
         >
           <div className="ConfigLoose-name">unrecognised</div>
-          <div className="ConfigVocab-pills">
+          <div className="Vocab-pills">
             {loose.map(({ c, i }) => pill(c, i))}
           </div>
         </div>
@@ -204,37 +200,30 @@ export default function ConfigPage() {
         Add category
       </Button>
 
-      <div className="ConfigVocab">
-        <div className="ConfigVocab-pills">
+      <div className="Vocab">
+        <div className="Vocab-pills">
           {tags.map((tag, i) => (
-            <div className="VocabPill" key={i}>
-              <input
-                className="VocabPill-input"
-                aria-label="style tag"
-                value={tag}
-                onChange={(e) => patchTag(i, e.target.value)}
-              />
-              <ActionIcon
-                size="xs"
-                variant="transparent"
-                onClick={() =>
-                  setPendingDelete({
-                    title: 'Delete tag?',
-                    name: tag || 'Tag',
-                    run: () => removeTag(i),
-                  })
-                }
-                aria-label="remove tag"
-              >
-                <X size={12} />
-              </ActionIcon>
-            </div>
+            <VocabPill
+              key={i}
+              value={tag}
+              onChange={(v) => patchTag(i, v)}
+              onRemove={() =>
+                setPendingDelete({
+                  title: 'Delete tag?',
+                  name: tag || 'Tag',
+                  run: () => removeTag(i),
+                })
+              }
+              inputLabel="style tag"
+              removeLabel="remove tag"
+              tone="tag"
+            />
           ))}
         </div>
         {unrecognised.length > 0 && (
-          <div className="ConfigLoose ConfigVocab-unrecognised">
+          <div className="ConfigLoose Vocab-unrecognised">
             <div className="ConfigLoose-name">unrecognised</div>
-            <div className="ConfigVocab-pills">
+            <div className="Vocab-pills">
               {unrecognised.map((tag) => (
                 <button
                   key={tag}
