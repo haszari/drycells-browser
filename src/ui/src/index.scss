@@ -1049,7 +1049,10 @@ button.Tag:focus-visible {
   outline-offset: 2px;
 }
 
-.CategoryPill {
+// ---- config page vocabulary pills ----
+// Inline-editable definition rows (categories, known style tag names) — not
+// content tags. Categories are draggable; tag names are not.
+.VocabPill {
   display: inline-flex;
   align-items: center;
   gap: 0.2em;
@@ -1057,32 +1060,21 @@ button.Tag:focus-visible {
   color: var(--ink);
   border-radius: 3px;
   padding: 0.1em 0.2em 0.1em 0.4em;
-  cursor: grab;
-}
-
-.CategoryPill:active {
-  cursor: grabbing;
-}
-
-// config page list pill (definition editing — not content tags; kept as-is)
-.TagPill {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 3px;
-  background: var(--accent);
-  color: var(--bg);
   font-size: 0.8em;
   font-weight: 600;
   line-height: 1.2;
-  padding: 0.15em 0.35em;
-}
-
-.TagPill,
-.TagPill:active {
   cursor: default;
 }
 
-.ConfigTags {
+.VocabPill--drag {
+  cursor: grab;
+}
+
+.VocabPill--drag:active {
+  cursor: grabbing;
+}
+
+.ConfigVocab {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1091,19 +1083,19 @@ button.Tag:focus-visible {
   margin-bottom: 1em;
 }
 
-.ConfigTags-pills {
+.ConfigVocab-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35em;
   min-height: 1.6em;
 }
 
-.ConfigTags-unrecognised {
+.ConfigVocab-unrecognised {
   width: 100%;
   margin-bottom: 0;
 }
 
-.TagSuggestion {
+.VocabSuggestion {
   border: none;
   background: var(--surface);
   color: var(--ink);
@@ -1115,7 +1107,7 @@ button.Tag:focus-visible {
   cursor: pointer;
 }
 
-.CategoryPill-input {
+.VocabPill-input {
   border: none;
   background: transparent;
   color: var(--ink);
@@ -1128,7 +1120,7 @@ button.Tag:focus-visible {
   outline: none;
 }
 
-.CategoryPill-input:focus-visible {
+.VocabPill-input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

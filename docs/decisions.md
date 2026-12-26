@@ -264,3 +264,6 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Variants are behaviour: `display` (static), `removable` (edit field: X, click removes), `filter` (index cloud: neutral off `--pale-grey`/ink → hover ink → selected accent). Ad-hoc tag classes removed.
 - The tag cloud keeps count-based size via the `--tag-size` custom property; every other tag uses the default 0.8em.
 - Config page known/unrecognised tag lists are definition editing, not content tags — out of scope, unchanged.
+
+## D41: Config page vocabulary pills (not tags)
+- The config page's editable lists (categories, known style tag names) are definition editing, not content tags. Renamed `.CategoryPill`/`.TagPill`/`.CategoryPill-input`/`.TagSuggestion`/`.ConfigTags*` to `.VocabPill` (+ `--drag` for draggable categories), `.VocabPill-input`, `.VocabSuggestion`, `.ConfigVocab*`. Same look and behaviour as before.

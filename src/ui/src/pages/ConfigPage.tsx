@@ -103,7 +103,7 @@ export default function ConfigPage() {
     return (
       <div
         key={c.key}
-        className="CategoryPill"
+        className="VocabPill VocabPill--drag"
         draggable
         onDragStart={(e) => {
           e.dataTransfer.setData('text/plain', String(c.key));
@@ -116,7 +116,7 @@ export default function ConfigPage() {
         }}
       >
         <input
-          className="CategoryPill-input"
+          className="VocabPill-input"
           aria-label="category name"
           value={c.name}
           onChange={(e) => patch(i, { name: e.target.value })}
@@ -140,6 +140,8 @@ export default function ConfigPage() {
   }
 
   const loose = categories.map((c, i) => ({ c, i })).filter(({ c }) => !colourNames.includes(c.colour));
+  // Style tag vocabulary: the known tag names offered as suggestions in editors.
+  // Definition list (vocabulary pills), not content tags.
   const allTags = [...new Set((indexData?.items ?? []).flatMap((item) => item.tags))];
   const unrecognised = allTags.filter((t) => !tags.includes(t));
 
@@ -192,7 +194,7 @@ export default function ConfigPage() {
           onDrop={(e) => onDrop(e, '')}
         >
           <div className="ConfigLoose-name">unrecognised</div>
-          <div className="ConfigTags-pills">
+          <div className="ConfigVocab-pills">
             {loose.map(({ c, i }) => pill(c, i))}
           </div>
         </div>
@@ -202,12 +204,12 @@ export default function ConfigPage() {
         Add category
       </Button>
 
-      <div className="ConfigTags">
-        <div className="ConfigTags-pills">
+      <div className="ConfigVocab">
+        <div className="ConfigVocab-pills">
           {tags.map((tag, i) => (
-            <div className="CategoryPill TagPill" key={i}>
+            <div className="VocabPill" key={i}>
               <input
-                className="CategoryPill-input"
+                className="VocabPill-input"
                 aria-label="style tag"
                 value={tag}
                 onChange={(e) => patchTag(i, e.target.value)}
@@ -230,14 +232,14 @@ export default function ConfigPage() {
           ))}
         </div>
         {unrecognised.length > 0 && (
-          <div className="ConfigLoose ConfigTags-unrecognised">
+          <div className="ConfigLoose ConfigVocab-unrecognised">
             <div className="ConfigLoose-name">unrecognised</div>
-            <div className="ConfigTags-pills">
+            <div className="ConfigVocab-pills">
               {unrecognised.map((tag) => (
                 <button
                   key={tag}
                   type="button"
-                  className="TagSuggestion"
+                  className="VocabSuggestion"
                   onClick={() => setTags((ts) => [...ts, tag])}
                 >
                   {tag}
