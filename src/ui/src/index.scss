@@ -234,17 +234,6 @@ th.IndexCol--center {
   margin-top: 1.5em;
 }
 
-.TagCloud-tag {
-  border: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.TagCloud-tag--active {
-  background: var(--accent-ink);
-  color: var(--bg);
-}
-
 // ---- song page ----
 
 .Drycell-meta {
@@ -704,29 +693,71 @@ audio {
   gap: 0.25em;
 }
 
-// filled pill for style tags: dark fill, light text (static span,
-// editable TagField button, and index tag-cloud buttons)
-.TagPill {
+// ---- tags ----
+// One tag look everywhere (`Tag` component): shape, typography and the standard
+// token fill (accent background, page-colour text) are shared; `--variant`
+// classes carry the behaviour.
+//   display / removable / editable → standard token fill
+//   filter → neutral off (pale-grey fill, ink text); hover ink; selected standard
+//   suggestion → surface fill, ink text; hover ink
+// Size: `--tag-size` (default 0.8em); the index tag cloud sets it per count.
+.Tag {
   display: inline-flex;
   align-items: center;
+  gap: 0.2em;
+  border: none;
   border-radius: 3px;
   background: var(--accent);
   color: var(--bg);
-  font-size: 0.8em;
+  font: inherit;
+  font-size: var(--tag-size, 0.8em);
   font-weight: 600;
   line-height: 1.2;
-  padding: 0.15em 0.35em;
+  padding: 0.15em 0.45em;
+  cursor: default;
+  transition: background-color 120ms ease, color 120ms ease;
+
+  svg {
+    flex-shrink: 0;
+  }
 }
 
-.TagField-pill {
-  gap: 0.2em;
-  border: none;
-  font: inherit;
+button.Tag {
   cursor: pointer;
 }
 
-.TagField-pill svg {
-  flex-shrink: 0;
+.Tag--removable:hover {
+  background: var(--accent-ink);
+}
+
+.Tag--filter {
+  background: var(--pale-grey);
+  color: var(--ink);
+}
+
+.Tag--filter:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.Tag--filter.Tag--selected {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.Tag--filter.Tag--selected:hover {
+  background: var(--accent-ink);
+}
+
+button.Tag:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Tag {
+    transition: none;
+  }
 }
 
 .TagField-dropdown {
@@ -1031,6 +1062,19 @@ audio {
 
 .CategoryPill:active {
   cursor: grabbing;
+}
+
+// config page list pill (definition editing — not content tags; kept as-is)
+.TagPill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 3px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.15em 0.35em;
 }
 
 .TagPill,

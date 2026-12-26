@@ -23,7 +23,7 @@ Key UI files:
 
 - `src/ui/src/audio/engine.ts`: scene helpers, `mapKnob`, `decodeBuffer`, `computePeaks`, fx chain builders; `audioEngine.ts`: `DeckAudio`
 - `src/ui/src/audio/segment.ts`: `detectNextOnset`, `snapToBar`
-- `src/ui/src/components/`: `Deck`, `Knob`, `RegionEditor`, `FxEditor`, `TagField`
+- `src/ui/src/components/`: `Deck`, `Knob`, `RegionEditor`, `FxEditor`, `TagField`, `Tag`
 - `src/ui/src/pages/`: `IndexPage`, `DrycellPage`, `TwoDeckPage`, `ConfigPage`
 - `src/ui/src/data/`: type mirror, fetch client, react-query client
 - `src/ui/src/index.scss` (tokens and global flat theme), `src/ui/src/styles/theme.ts` (Mantine theme)
@@ -130,6 +130,7 @@ Principles for the audio engine's timing and triggering, learned building this. 
 - Knob: flat SVG rotary — one surface circle with a thin border and an ink dot marking position; no % ring or needle. Vertical drag (Shift for fine), wheel, arrow keys, Home/End, double-click resets to default; optional `log` mapping, `unit`, `decimals`, `size`, `format`, and `mode: 'value'` (the caption is the formatted value itself — used for the global tempo readout); `role="slider"`.
 - RegionEditor: grid table where header and rows share one `grid-template-columns`; tokens `--re-inset`, `--re-stepper`, `--re-gap` on `.RegionEditor`; headings align with cell content, the length heading offset is derived from stepper, gap and inset. Columns: play, disable, id, type, category, start (arrows step 4 beats), length (stepper doubles/halves), scene (combobox of existing scenes), label, delete. Rows tinted by category; disabled rows pale grey. Actions: Add region (below the rows), Save (unsaved marker).
 - FxEditor: flat list of effect units, each coloured by its target category; target select offers the unit's own category plus unused ones (one unit per category); Add effect picks the next free category used by regions (else any free category) and is disabled when none is free; filter, delay and reverb rows with an enable checkbox whose kind label toggles (label is part of the click target) and knobs (mix %, cutoff Hz log, Q, decay s, size %, feedback %, time select in classic beat divisions). Canonical kind order.
+- Tag: one tag component + `.Tag` SCSS base for content tags; `variant: display | filter | removable` is behaviour only (standard accent fill; filter off pale-grey → ink hover → accent selected). Size override via `--tag-size` (index cloud sets it per tag count). `TagPills`, `TagField` and the index tag cloud use it; the config page's definition-list pills are not content tags.
 - Theme and CSS (`index.scss`, `styles/theme.ts`): beige paper and dark-brown accent as CSS vars and the Mantine theme; category colours come from `/api/config` at runtime, unknown categories use the UI fallback colour via `data/categories.ts`. Global rules: inputs borderless and transparent; sections are controlled semantically per component (`SelectField` takes orthogonal `mode: field | cell` and `align: left | right`, chevron always on the side opposite the text, styling via `.SelectField--*` classes; NumberInputs pass `hideControls`) — no global section show/hide hacks; modals flat.
 
 ## Verification

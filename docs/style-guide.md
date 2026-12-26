@@ -65,9 +65,12 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 
 Shared shape: small, flat, solid. Radius 4px (Mantine `defaultRadius`), no border, no shadow, no gradient, no opacity, no hover lift or scale. Text is 12px (Mantine `xs`) for controls and 0.7em / 500 for labels; icons 12-14px; inner gap 0.35em. Lowercase for tags and pills; buttons use sentence case and constant labels.
 
-- Static tag, in dense text (index table rows): plain lowercase ink text separated by ` · `. No container.
-- Static tag, as a token (tag lists): solid `--pale-grey` fill, ink text, padding 0.15em 0.45em, radius 3px. Never category-coloured.
-- Interactive tag / filter pill: same geometry as a tag. Idle `--pale-grey` fill and ink text; hover solid ink fill with `--surface` text; selected solid `--accent` fill with `--surface` text.
+- Tags: one `Tag` component (`.Tag`), one look everywhere — shape, typography and the standard fill: solid `--accent` fill, `--bg` text, 0.8em / 600, radius 3px, padding 0.15em 0.45em. Variants are behaviour only:
+  - display (static: index table rows, song meta, deck header) — standard fill, no interaction.
+  - removable (edit tag field) — standard fill, X icon, click removes; hover `--accent-ink`.
+  - filter (index tag cloud) — neutral off: `--pale-grey` fill, ink text; hover solid ink fill, `--surface` text; selected standard fill; hover selected `--accent-ink`; `aria-pressed`.
+- Tag size: default 0.8em for every tag; the index tag cloud overrides per tag count through the `--tag-size` custom property (bigger = used by more drycells).
+- Tags are never category-coloured. The config page's definition-list pills (inline-editable text inputs) are not content tags and are separate.
 - Scene toggle pill (one selected per group): idle is transparent with ink text, hover gets `--surface` fill, selected is solid `--accent` with `--surface` text. Selection is shown by the fill, not by bold or an underline.
 - Secondary / idle button: transparent background, ink text and icon; hover fills `--surface`. This covers Add region, Add effect, Delete, Cancel.
 - Primary / active button: solid `--accent` background, `--surface` text and icon. This is also the lit state: Play while playing, Edit while editing, Save.

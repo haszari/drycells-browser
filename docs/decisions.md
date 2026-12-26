@@ -258,3 +258,9 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - AudioParam writes go through `setParamAt` (`cancelScheduledValues` + `setValueAtTime`); tempo-dependent params (delay timeBeats) are re-derived at the boundary time via `setTargetTempo(bpm, at)` + `applyPerform(deck, at)`. Future tempo ramps add ramp variants to the same helper.
 - Edit mode is a clean deck: the controller is recreated on entering/leaving edit; Play remains available in edit. Add region copies everything from the last row except id and start (type, category, length, tail, scene, label).
 - Effect enable checkbox labels toggle (whole label click target).
+
+## D40: One tag component for content tags
+- One `Tag` component + `.Tag` SCSS base for every content tag (index rows, song meta, deck header, edit tag field, index tag cloud). Standard look is the dark token pill (`--accent` fill, `--bg` text); the style guide's plain-text/pale-grey tag schemes were wrong and are corrected.
+- Variants are behaviour: `display` (static), `removable` (edit field: X, click removes), `filter` (index cloud: neutral off `--pale-grey`/ink → hover ink → selected accent). Ad-hoc tag classes removed.
+- The tag cloud keeps count-based size via the `--tag-size` custom property; every other tag uses the default 0.8em.
+- Config page known/unrecognised tag lists are definition editing, not content tags — out of scope, unchanged.

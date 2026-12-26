@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -9,12 +9,13 @@ import {
   FileCheck,
   Piano,
   Star,
-  Tag,
+  Tag as TagIcon,
 } from 'lucide-react';
 import { fetchIndex } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
 import type { DrycellIndexItem } from '../data/types';
 import TagPills from '../components/TagPills';
+import Tag from '../components/Tag';
 
 type SortKey = 'title' | 'bpm' | 'key' | 'yml' | 'rating' | 'tags';
 
@@ -24,7 +25,7 @@ const COLUMNS: { key: SortKey; label: string; icon?: typeof Drum; className?: st
   { key: 'key', label: 'Key', icon: Piano, className: 'IndexCol--center' },
   { key: 'yml', label: 'YML', icon: FileCheck, className: 'IndexCol--center', defaultDir: 'desc' },
   { key: 'rating', label: 'Rating', icon: Star, className: 'IndexCol--center', defaultDir: 'desc' },
-  { key: 'tags', label: 'Style tags', icon: Tag, defaultDir: 'desc' },
+  { key: 'tags', label: 'Style tags', icon: TagIcon, defaultDir: 'desc' },
 ];
 
 function sortValue(d: DrycellIndexItem, key: SortKey): string | number | boolean | null {
@@ -203,21 +204,17 @@ export default function IndexPage() {
 
       {allTags.length > 0 && (
         <div className="TagCloud">
-          {allTags.map((tag) => {
-            const active = selectedTags.includes(tag);
-            return (
-              <button
-                key={tag}
-                type="button"
-                className={`TagCloud-tag${active ? ' TagCloud-tag--active' : ''}`}
-                style={{ fontSize: `${tagSize(tagCounts.get(tag) ?? 1)}em` }}
-                aria-pressed={active}
-                onClick={() => toggleTag(tag)}
-              >
-                {tag}
-              </button>
-            );
-          })}
+          {allTags.map((tag) => (
+            <Tag
+              key={tag}
+              variant="filter"
+              selected={selectedTags.includes(tag)}
+              onClick={() => toggleTag(tag)}
+              style={{ '--tag-size': `${tagSize(tagCounts.get(tag) ?? 1)}em` } as CSSProperties}
+            >
+              {tag}
+            </Tag>
+          ))}
         </div>
       )}
     </>
