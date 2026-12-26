@@ -272,3 +272,6 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - The config defines two vocabularies (lists of allowed labels): region categories (colour-grouped, terms live in colour boxes and are dragged between them) and style tags (one group, no colour). Both share one definition chip, `VocabPill` (inline-editable input + remove), and `VocabSuggestion` for unrecognised labels found in sidecars.
 - Category terms stay neutral surface pills (their group carries the colour); style tag terms use the content-tag colour scheme (`VocabPill--tag`: accent fill, page text). Visual distinction from the song tag editor is the inline-editable definition field vs the selectable content chip.
 - Content tags remain the `Tag` component (`display | filter | removable`).
+
+## D43: Tag cloud filter uses the standard tag fill
+- Index tag cloud filters share the standard dark tag fill (accent bg, page text) — same colours as every other tag; selected filters invert (surface fill, ink text), hover accent-ink. D40/D42's neutral pale-grey off state was wrong: it left the cloud looking different from all other tags.

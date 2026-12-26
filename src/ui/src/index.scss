@@ -697,9 +697,9 @@ audio {
 // One tag look everywhere (`Tag` component): shape, typography and the standard
 // token fill (accent background, page-colour text) are shared; `--variant`
 // classes carry the behaviour.
-//   display / removable / editable → standard token fill
-//   filter → neutral off (pale-grey fill, ink text); hover ink; selected standard
-//   suggestion → surface fill, ink text; hover ink
+//   display / removable / filter → standard token fill (accent bg, page text)
+//   filter selected → inverted (surface bg, ink text) so a toggled-on filter
+//   reads clearly against the standard dark tags
 // Size: `--tag-size` (default 0.8em); the index tag cloud sets it per count.
 .Tag {
   display: inline-flex;
@@ -730,23 +730,17 @@ button.Tag {
   background: var(--accent-ink);
 }
 
-.Tag--filter {
-  background: var(--pale-grey);
-  color: var(--ink);
-}
-
 .Tag--filter:hover {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent-ink);
 }
 
 .Tag--filter.Tag--selected {
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .Tag--filter.Tag--selected:hover {
-  background: var(--accent-ink);
+  background: var(--pale-grey);
 }
 
 button.Tag:focus-visible {
