@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
 import { Pencil, Save } from 'lucide-react';
 import { audioUrl, fetchConfig, fetchDrycell, saveDrycell } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
-import { draftRegions, nextOnsetBeat, snapToBar } from '../audio/segment';
+import { nextOnsetBeat, snapToBar } from '../audio/segment';
 import { configureEngine, createDeckController, engineStore, setTransportTempo, type DeckController } from '../audio/deckController';
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
@@ -27,7 +27,6 @@ export default function DrycellPage() {
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [drafting, setDrafting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [soloing, setSoloing] = useState<string | null>(null);
@@ -47,7 +46,8 @@ export default function DrycellPage() {
       : 'Drycells'
   );
 
-  // create the deck controller once per drycell id / config
+  // create the deck controller once per drycell id / config / mode: entering or
+  // leaving edit is a clean deck (the old controller is disposed, stopping audio)
   useEffect(() => {
     if (!categoryConfig) return;
     configureEngine({ phrase: categoryConfig.phrase });
@@ -57,7 +57,7 @@ export default function DrycellPage() {
       c.dispose();
       setController(null);
     };
-  }, [id, categoryConfig]);
+  }, [id, categoryConfig, editMode]);
 
   // load (or refresh) the drycell into the deck — audio loads once, metadata applies live
   useEffect(() => {
@@ -82,15 +82,9 @@ export default function DrycellPage() {
     }
   }, [editMode, data, draft]);
 
-  // Leaving the editor kills any soloed region playback — the deck resets to
-  // the standard idle state; normal deck playback is not touched.
+  // A fresh controller (mode switch, controller recreate) clears solo state.
   useEffect(() => {
-    if (editMode) return;
-    if (soloing) {
-      controller?.soloStop();
-      setSoloing(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setSoloing(null);
   }, [editMode, controller]);
 
   if (isLoading || configLoading) return <p>Loading…</p>;
@@ -144,29 +138,6 @@ export default function DrycellPage() {
     }
   }
 
-  async function guessRemaining() {
-    if (!draft) return;
-    setDrafting(true);
-    try {
-      const lastEnd = draft.regions.reduce((m, r) => Math.max(m, r.start + r.length), 0);
-      const fromSec = firstBeatSec + lastEnd * (60 / bpm);
-      const drafts = await draftRegions(audioUrl(id), bpm, firstBeatSec, undefined, fromSec);
-      const base = draft.regions.length;
-      setDraft({
-        ...draft,
-        regions: [
-          ...draft.regions,
-          ...drafts.map((d, i) => ({ id: `r${base + i + 1}`, start: d.start, length: d.length, type: d.type, disabled: true })),
-        ],
-      });
-      setDirty(true);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setDrafting(false);
-    }
-  }
-
   async function addRegion() {
     if (!draft) return;
     setAdding(true);
@@ -176,18 +147,28 @@ export default function DrycellPage() {
       const fromSec = firstBeatSec + lastEnd * (60 / bpm);
       const onset = await nextOnsetBeat(audioUrl(id), bpm, firstBeatSec, fromSec);
       const start = snapToBar(onset ?? lastEnd);
+      // new region copies everything from the last row except identity and start
+      // (type, category, length, tail, scene, label); first region uses defaults
+      const base: Omit<Region, 'id' | 'start'> = last
+        ? {
+            type: last.type,
+            category: last.category,
+            length: last.length,
+            tail: last.tail,
+            scene: last.scene,
+            label: last.label,
+          }
+        : {
+            type: 'loop',
+            category: categoryConfig?.categories[0]?.name as CategoryName | undefined,
+            length: 16,
+          };
+      const used = new Set(draft.regions.map((r) => r.id));
+      let n = draft.regions.length + 1;
+      while (used.has(`r${n}`)) n++;
       setDraft({
         ...draft,
-        regions: [
-          ...draft.regions,
-          {
-            id: `r${draft.regions.length + 1}`,
-            type: 'loop',
-            category: last?.category ?? (categoryConfig?.categories[0]?.name as CategoryName | undefined),
-            start,
-            length: last?.length ?? 16,
-          },
-        ],
+        regions: [...draft.regions, { id: `r${n}`, start, ...base }],
       });
       setDirty(true);
     } catch (e) {
@@ -201,16 +182,30 @@ export default function DrycellPage() {
     <div>
       <div className="Drycell-meta">
         <span className="Drycell-title">{meta.title}</span>
-        <Button
-          size="xs"
-          variant="subtle"
-          className="StateToggle Drycell-edit-btn"
-          aria-pressed={editMode}
-          aria-label="Edit"
-          onClick={() => (editMode ? done() : navigate(`/drycells/${id}/edit`))}
-        >
-          <Pencil size={14} />
-        </Button>
+        {editMode ? (
+          <Button
+            size="xs"
+            variant="subtle"
+            className="StateToggle Drycell-edit-btn"
+            aria-pressed
+            aria-label="Done editing"
+            onClick={done}
+          >
+            <Pencil size={14} />
+          </Button>
+        ) : (
+          <Button
+            component={Link}
+            to={`/drycells/${id}/edit`}
+            size="xs"
+            variant="subtle"
+            className="StateToggle Drycell-edit-btn"
+            aria-pressed={false}
+            aria-label="Edit"
+          >
+            <Pencil size={14} />
+          </Button>
+        )}
         {(meta.bpm !== null || meta.key !== null) && (
           <span className="Drycell-sub">
             {[meta.bpm !== null ? `${meta.bpm} bpm` : '', meta.key ?? ''].filter(Boolean).join(' ')}
@@ -261,6 +256,7 @@ export default function DrycellPage() {
 
       {controller && (
         <Deck
+          key={liveDrycell.drycell.slug}
           id={id}
           drycell={liveDrycell}
           categoryConfig={categoryConfig}
@@ -288,8 +284,6 @@ export default function DrycellPage() {
               setDraft({ ...draft, regions: rs });
               setDirty(true);
             }}
-            onGuessRemaining={guessRemaining}
-            drafting={drafting}
             onAddRegion={addRegion}
             adding={adding}
             playing={soloing}

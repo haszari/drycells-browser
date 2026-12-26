@@ -2,10 +2,25 @@
 
 ### Current priorities
 - Thorough testing - test with a wide range of material and log bugs.
-- Polish / bugfix pass.
-- Performance params.
+- Performance params (UI/edit).
 
-### To triage
+#### Bugs to triage / prioritise if quick wins
+- Perform params: edit ui to add/manage/configre.
+- Perform params: normalised or true range (confusing with Hz etc).
+- Perform params: no need to show knob value (different knob mode). Or maybe not… e.g. Hz fine tuning
+- Perform params: "presets" e.g. cutoff knob, add from fx end with good defaults, then customise.
+- Editor: can't see waveform when editing ~13th region, need to scroll up/down.
+- Editor: authoring regions out of order in file (i.e. "fill" gap) is a little confusing. Seems fine but UI was designed with file order in mind.
+- Editor: UI edits clobber manual yml edits (done in parallel). Merge?? load => merge => save? Or just document no and impl UI for perform (where it hurts)
+- Engineering: type to select from dropdowns.
+- Play: 2+ scenes + same label on category doesn't show scenes in trigger grid. Maybe not essential (scenes above) but inconsistent. e.g. Thicken kick
+- Feature: arrange clips/triggers, and/or default load state (i.e. not always all things playing).
+- Feature: fill "regions", with basic sequencer config (e.g. trigger at -3 beats every 8 bars).
+- Music: Wet Paint wants effects that can target subset of drums. Is this possible in UI, do we want in yml? (hierarchy, fx buses/lanes)
+- Music: Wet Paint needs reverb `send` param (not mix) for "rinsier at top" perform knob.
+- Music: Shed Out wants pick-up notes for synth.
+- Music: It Was Coming On is more complex: needs easier way to trigger combinations - arrange triggers.
+- Music: It Was Coming On is more complex: needs exclusive/independent scene option, so can use same names for scenes of different parts e.g. `main` `lite` on bass, synth but can be freely mixed.
 
 
 ## Song / deck
@@ -18,7 +33,7 @@
 
 ## Edit screen
 
-- Consistent/conventional fx param knob order, e.g. mix last.
+- Consistent/conventional fx param knob order, e.g. mix last, main tweak param first. 
 - Pick up notes / loop start/stop not on start/end boundary.
 - Conventional order for part categories (instruments) e.g. drums bass chord lead pad texture.
 - Visual region hierarchy - routing, conventional part order, effects inline (alongside file-based order), likely combine with part trigger customisation (trigger button "mapping").
@@ -28,13 +43,13 @@
 - Perform params editor — currently config-only (hand-edit YAML); knobs already render + drive fx.
 - Edit autosave??
 - Padded landscape groups (auto/default by category) → generative playback mode.
-- Category guessing during segmentation (optional, AI).
+- Guess category when adding region(s) (optional, AI).
 - Region envelopes — customise fade in / fade out.
 
 ## Global / general
 
-- Filled icon set — preference for filled, not outline icons; may need a new icon set (parked).
-- Keyboard shortcuts — play/stop, nav.
+- Filled icon set — preference for filled, not outline icons; may need a new icon set.
+- Keyboard shortcuts — decks, edit, nav.
 - Empty/loading states polish across screens.
 
 ## Playback / audio engine / performance
@@ -51,11 +66,6 @@
 - `.asd` (Ableton) parsing as a segmentation hint (Live 12 format unsupported by known libs; mixed ages).
 
 ## Bugs / minor
-
-- List: tags at bottom use random different style/colours/
-- Edit: Effect config checkbox tiny click target. Clicking label should toggle (general UI principles - label is interactive + largest click target practical).
-- Edit: Effect params don't apply after adding if region is playing (typical scenario). Need to stop/start to adjust effects.
-- Edit: going in or out of edit screen should stop? Or … better support for "quick edit" while playing e.g. region rename, change rating/stars?
 - Components: keyboard selection in dropdowns (arrows).
 - Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 
 - Docs - document workflow in simple terms; wave file => edit => play/part trigger => mix/jam. `scene` is confusing (I forgot). TLDR set scene when multiple alternate regions of same category that aren't supposed to play together, e.g. `beat1` `beat2`.

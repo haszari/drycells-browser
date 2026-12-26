@@ -34,6 +34,7 @@ interface DeckRuntime {
   applyAt: number | null; // wall-clock time to apply the transition (audio was scheduled ahead)
   pendingSourceTempo: { bpm: number; boundary: number; scheduled: boolean } | null; // deck source-tempo change pending
   level: number; // per-deck master gain (0–1)
+  loadSeq: number; // audio-load token: a newer load/reset makes older resolves stale
   dirtyState: boolean; // snapshot inputs changed — recompute lazily
   cachedState: DeckState | null;
 }
@@ -202,7 +203,7 @@ function updateStore(): void {
   });
 }
 
-function applyPerform(deck: DeckRuntime): void {
+function applyPerform(deck: DeckRuntime, at?: number): void {
   for (const p of deck.perform) {
     const v = deck.knob[p.id] ?? p.default ?? 0.5;
     for (const m of p.map) {
@@ -210,7 +211,7 @@ function applyPerform(deck: DeckRuntime): void {
       const target = parts[0];
       const kind = parts[1];
       const param = parts.slice(2).join('.');
-      deck.audio.setFxParamByTarget(target, kind, param, mapKnob(v, m.segment, m.range, m.curve));
+      deck.audio.setFxParamByTarget(target, kind, param, mapKnob(v, m.segment, m.range, m.curve), at);
     }
   }
 }
@@ -307,38 +308,75 @@ function reconcileToggles(current: Set<string>, next: string[], old: string[]): 
   return result;
 }
 
+// Complete deck reset when a different song is loaded: stop and drop the
+// audio, clear every piece of song state, invalidate in-flight loads. A new
+// song starts from a clean deck — no toggle, scene, knob or pending-transition
+// state carries over. Deck-level mixer state (level) is kept.
+function resetDeck(deck: DeckRuntime): void {
+  deck.loadSeq++;
+  deck.audio.unload();
+  deck.drycell = null;
+  deck.loaded = false;
+  deck.selectedScenes = {};
+  deck.playingScenes = {};
+  deck.triggeredCategories = new Set();
+  deck.playingCategories = new Set();
+  deck.triggeredParts = new Set();
+  deck.playingParts = new Set();
+  deck.perform = [];
+  deck.knob = {};
+  deck.deckTriggered = false;
+  deck.deckPlaying = false;
+  deck.pendingBoundary = null;
+  deck.applyAt = null;
+  deck.pendingSourceTempo = null;
+  deck.cachedState = null;
+  deck.dirtyState = true;
+  if (![...decks.values()].some((d) => d.deckPlaying)) transportRunning = false;
+}
+
 function loadDeck(deck: DeckRuntime, d: Drycell): void {
-  const isNew = deck.drycell === null;
+  // A different song slug is a full reload, not a metadata re-apply.
+  const newSong = deck.drycell === null || deck.drycell.drycell.slug !== d.drycell.slug;
+  if (newSong) resetDeck(deck);
   const oldTriggers = deck.drycell ? drycellTriggers(deck.drycell) : null;
   deck.drycell = d;
   const triggers = drycellTriggers(d);
-  if (isNew || !oldTriggers) {
+  if (newSong || !oldTriggers) {
     deck.triggeredCategories = new Set(triggers.categories);
     deck.triggeredParts = new Set(triggers.parts);
+    deck.knob = Object.fromEntries((d.perform ?? []).map((p) => [p.id, p.default ?? 0.5]));
   } else {
+    // metadata re-apply for the same song: keep the performer's toggles
     deck.triggeredCategories = reconcileToggles(deck.triggeredCategories, triggers.categories, oldTriggers.categories);
     deck.triggeredParts = reconcileToggles(deck.triggeredParts, triggers.parts, oldTriggers.parts);
   }
   // sounding units only drop removed ones; new parts join at the next transition
-  deck.playingCategories = new Set([...deck.playingCategories].filter((c) => triggers.categories.includes(c)));
-  deck.playingParts = new Set([...deck.playingParts].filter((p) => triggers.parts.includes(p)));
+  if (!newSong) {
+    deck.playingCategories = new Set([...deck.playingCategories].filter((c) => triggers.categories.includes(c)));
+    deck.playingParts = new Set([...deck.playingParts].filter((p) => triggers.parts.includes(p)));
+  }
   deck.tempo = d.drycell.bpm ?? 120;
   deck.phrase = phraseBeats(d, phraseLimits);
   deck.perform = d.perform ?? [];
-  if (isNew) {
-    deck.knob = Object.fromEntries(deck.perform.map((p) => [p.id, p.default ?? 0.5]));
-  }
   // preserve the performer's scene picks across metadata re-applies; reconcile
   // any that became stale (removed scene) back to the first scene
   deck.selectedScenes = sceneSelection(d, deck.selectedScenes);
   deck.audio.setTiming(deck.tempo, d.drycell.firstBeatSec ?? 0);
-  if (transportRunning) deck.audio.setTargetTempo(clock.tempo);
+  // a loaded deck is fully live: apply the runtime tempo, then static effect
+  // values, then perform knob positions (mapped params are knob-owned)
+  deck.audio.setTargetTempo(clock.tempo);
   deck.audio.applyFx(d.effects ?? []);
   applyPerform(deck);
-  if (!deck.loaded) {
+  for (const r of d.regions) deck.audio.updateRegion(r);
+  if (newSong) {
+    // full audio load; a stale resolve (a newer song picked meanwhile) must not
+    // touch the deck
+    const seq = ++deck.loadSeq;
     void deck.audio
       .load(audioUrl(d.drycell.slug)) // the drycell slug, not the deck id
       .then(() => {
+        if (deck.loadSeq !== seq) return;
         deck.loaded = true;
         deck.dirtyState = true;
         updateStore();
@@ -372,15 +410,45 @@ function triggerDeck(deck: DeckRuntime): void {
     for (const d of decks.values()) d.audio.tick(nowFn(), HORIZON_SEC);
     startScheduler(onTick);
   } else {
+    // joining the running transport: bring the deck's tempo and params in line
+    deck.audio.setTargetTempo(clock.tempo);
+    applyPerform(deck);
     markPending(deck);
   }
   updateStore();
+}
+
+// Commit the pending transition's STOP side as late as the render deadline
+// allows: once the boundary is inside the lookahead horizon, mark the stop
+// immediately so a region being stopped can never schedule — or start — a copy
+// at/after the boundary before the boundary tick reaches it. Outside the
+// horizon the stop stays deferred (reversible, no undo). The boundary tick
+// still runs scheduleTransition for the mid-body fades and to start
+// newly-triggered regions. Regions early-stopped but now back in the target
+// are resumed.
+function reconcileEarlyStops(deck: DeckRuntime): void {
+  if (!deck.drycell || !transportRunning || deck.pendingBoundary === null) return;
+  const boundaryTime = beatToTime(clock, deck.pendingBoundary);
+  // Only inside the horizon can a boundary copy already be rendered before the
+  // decision commits; a late commit cannot un-sound it. Outside it, defer — the
+  // boundary copy is not yet scheduled, and deferring keeps the decision
+  // reversible and lets the boundary tick recompute stopAt after any re-anchor.
+  if (boundaryTime > nowFn() + HORIZON_SEC) return;
+  const target = deck.deckTriggered
+    ? regionsToPlay(deck.drycell, deck.selectedScenes, deck.triggeredCategories, deck.triggeredParts)
+    : [];
+  const targetIds = new Set(target.map((r) => r.id));
+  for (const id of deck.audio.activeRegionIds()) {
+    if (targetIds.has(id)) deck.audio.resumeLoop(id);
+    else deck.audio.markStop(id, boundaryTime);
+  }
 }
 
 // Record the next phrase boundary at/after now; the pending transition lands there.
 function markPending(deck: DeckRuntime): void {
   if (!transportRunning) return;
   deck.pendingBoundary = nextBoundary(nowBeat(clock, nowFn()), globalPhrase());
+  reconcileEarlyStops(deck);
 }
 
 function untriggerDeck(deck: DeckRuntime): void {
@@ -468,8 +536,9 @@ function onTick(): void {
       const boundaryTime = beatToTime(clock, pendingTempo.boundary);
       if (!pendingTempo.scheduled && boundaryTime <= now + HORIZON_SEC) {
         for (const deck of decks.values()) {
-          deck.audio.setTargetTempo(pendingTempo.bpm);
+          deck.audio.setTargetTempo(pendingTempo.bpm, boundaryTime);
           if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
+          applyPerform(deck, boundaryTime);
         }
         pendingTempo.scheduled = true;
       }
@@ -573,6 +642,10 @@ export function setTransportTempo(bpm: number): void {
   const tempo = Math.min(200, Math.max(50, bpm));
   if (!transportRunning) {
     clock = { ...clock, tempo };
+    for (const deck of decks.values()) {
+      deck.audio.setTargetTempo(tempo);
+      applyPerform(deck);
+    }
     updateStore();
     return;
   }
@@ -626,6 +699,7 @@ export function createDeckController(config: { deckId: string }): DeckController
       applyAt: null,
       pendingSourceTempo: null,
       level: 1,
+      loadSeq: 0,
       dirtyState: true,
       cachedState: null,
     };
@@ -634,6 +708,7 @@ export function createDeckController(config: { deckId: string }): DeckController
   return {
     dispatch: dispatchAction,
     dispose() {
+      if (deck) deck.loadSeq++; // invalidate any in-flight audio load
       deck?.audio.dispose();
       decks.delete(config.deckId);
       const anyPlaying = [...decks.values()].some((d) => d.deckPlaying);

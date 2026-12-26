@@ -1,5 +1,5 @@
 import { ActionIcon, Autocomplete, Button, Checkbox, Group, NumberInput, TextInput } from '@mantine/core';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Plus, Square, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, Region, RegionType } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
 import SelectField from './SelectField';
@@ -8,8 +8,6 @@ interface Props {
   categoryConfig: CategoryConfig;
   regions: Region[];
   onChange: (regions: Region[]) => void;
-  onGuessRemaining: () => void;
-  drafting: boolean;
   onAddRegion: () => void;
   adding: boolean;
   playing: 'all' | string | null;
@@ -20,8 +18,6 @@ export default function RegionEditor({
   categoryConfig,
   regions,
   onChange,
-  onGuessRemaining,
-  drafting,
   onAddRegion,
   adding,
   playing,
@@ -40,15 +36,6 @@ export default function RegionEditor({
 
   return (
     <div className="RegionEditor">
-      <Group gap="xs" mb="sm">
-        <Button size="xs" variant="subtle" leftSection={<Sparkles size={14} />} onClick={onGuessRemaining} loading={drafting}>
-          Detect regions
-        </Button>
-        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>
-          Add region
-        </Button>
-      </Group>
-
       {regions.length > 0 && (
         <div className="RegionEditor-head">
           <span />
@@ -94,10 +81,10 @@ export default function RegionEditor({
             ]}
             value={r.type ?? 'loop'}
             onChange={(v) => patch(i, { type: (v as RegionType) ?? 'loop' })}
+            mode="cell"
             align="right"
-            chevron={false}
           />
-          <SelectField size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} align="right" chevron={false} />
+          <SelectField size="xs" aria-label="category" data={categories} value={r.category ?? null} onChange={(v) => patch(i, { category: (v as CategoryName) ?? undefined })} mode="cell" align="right" />
 
           <div className="RegionEditor-group RegionEditor-group--start">
             <ActionIcon size="xs" variant="transparent" onClick={() => patch(i, { start: r.start - 4 })} title="back 1 bar">
@@ -152,6 +139,12 @@ export default function RegionEditor({
           </ActionIcon>
         </div>
       ))}
+
+      <Group gap="xs" mt="sm">
+        <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>
+          Add region
+        </Button>
+      </Group>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom';
-import { Disc3, House, Settings } from 'lucide-react';
+import { Disc3, Settings, Turntable } from 'lucide-react';
 import IndexPage from '../pages/IndexPage';
 import DrycellPage from '../pages/DrycellPage';
 import ConfigPage from '../pages/ConfigPage';
@@ -17,28 +17,32 @@ export default function ApiApp() {
           <Route path="/config" element={<ConfigPage />} />
         </Routes>
         <nav className="App-nav">
-          <NavLink
-            to="/"
-            end
-            aria-label="Home"
-            className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
-          >
-            <House size={16} />
-          </NavLink>
-          <NavLink
-            to="/decks"
-            aria-label="Decks"
-            className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
-          >
-            <Disc3 size={16} />
-          </NavLink>
-          <NavLink
-            to="/config"
-            aria-label="Config"
-            className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
-          >
-            <Settings size={16} />
-          </NavLink>
+          <div className="App-nav-group">
+            <NavLink
+              to="/"
+              end
+              aria-label="Home"
+              className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
+            >
+              <Disc3 size={16} />
+            </NavLink>
+            <NavLink
+              to="/decks"
+              aria-label="Decks"
+              className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
+            >
+              <Turntable size={16} />
+            </NavLink>
+          </div>
+          <div className="App-nav-group">
+            <NavLink
+              to="/config"
+              aria-label="Config"
+              className={({ isActive }) => `App-nav-link${isActive ? ' App-nav-link--active' : ''}`}
+            >
+              <Settings size={16} />
+            </NavLink>
+          </div>
         </nav>
       </div>
     </BrowserRouter>

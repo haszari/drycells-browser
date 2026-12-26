@@ -15,6 +15,8 @@ How the codebase is built and maintained.
 - Units: `rem` for values shared across elements with different font sizes (insets, stepper widths, gaps); `em` for text-relative sizing. No magic pixel values: derive from shared custom properties (`--re-inset`, `--re-stepper`, `--re-gap`).
 - Layout: header and rows share one `grid-template-columns`; fix alignment left to right because a first-column error cascades.
 - UI principles and theme rules are defined in DESIGN.md; token values and component specifics are in docs/style-guide.md. Apply them through shared tokens and CSS; do not circumvent them per component.
+- Components expose semantic variants and options; a usage picks a variant. No per-usage inline style overrides, ad-hoc toggle props, or hiding an affordance to fix a layout bug.
+- A component starts fresh when its subject changes: key it by identity (`key={id}`) so state resets. Do not reuse a stale instance or sync props into state with effects (React: Preserving and Resetting State, You Might Not Need an Effect).
 - Audio: do not re-decode buffers; do not regenerate reverb IRs unless decay or size change; rebuild effect chains only on topology change and reconnect playing sources; never stop playback for parameter edits.
 - Icons: filled preferred over outline (parked in TODO).
 - Every screen sets the browser tab title via `usePageTitle` — most specific first, then ancestors (`My drycell · edit · Drycells`). Never ship a screen without one.
@@ -30,6 +32,6 @@ How the codebase is built and maintained.
 ## Workflow
 
 - One fix per commit, short descriptive message. Run typecheck and build before committing.
-- Verify logic with headless `tsx` checks where possible (`canonicalize`, `detectRegions`, `mapKnob`). Audio, UI and feel need manual browser validation; say so rather than claiming done.
+- Verify logic with headless `tsx` checks where possible (`canonicalize`, `detectNextOnset`, `mapKnob`). Audio, UI and feel need manual browser validation; say so rather than claiming done.
 - Keep `TODO.md` current: grouped by flow or screen; flat bullets, no checkboxes or bold; unclear items in To triage at the top.
 - Docs are the single source of truth: update them as behaviour changes; do not duplicate facts across docs.

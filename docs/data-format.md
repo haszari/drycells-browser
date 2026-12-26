@@ -70,7 +70,7 @@ phrase:
 - `drycell`: slug, title, bpm, key, rating (0–5), firstBeatSec, tags (style tags).
 - `effects`: independent effect units. Each targets a `category: <name>` and holds any of `filter`, `delay`, `reverb`.
 - `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `tail` (beats past the loop point, optional), `category`, `scene`, `label`, `disabled`.
-- `perform`: song-level macro knobs mapping to effect params.
+- `perform`: song-level macro knobs mapping to effect params. Each map entry has `target` (`<target>.<kind>.<param>`), optional `segment` `[0,1]` slice, `range` `[from, to]` (order sets direction), and `curve` `lin | exp | log`.
 
 ## Rules
 

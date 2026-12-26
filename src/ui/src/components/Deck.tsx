@@ -6,6 +6,7 @@ import { engineStore, getTransportBeat, type DeckController } from '../audio/dec
 import type { CategoryConfig, Drycell, Region } from '../data/types';
 import type { SceneVisual, PartState } from '../audio/deckState';
 import { categoryColor } from '../data/categories';
+import { playableLoops } from '../audio/engine';
 import Knob from './Knob';
 
 // Mix two #rrggbb colours; t=0 → a, t=1 → b.
@@ -202,6 +203,8 @@ export default function Deck({
   }
 
   const duration = controller.audio.duration;
+  // Play sounds only playable loops (not oneshots, not disabled) — nothing to play otherwise
+  const canPlay = playableLoops(drycell).length > 0;
 
   function onKnob(knobId: string, v: number) {
     const next = { ...knobRef.current, [knobId]: v };
@@ -269,6 +272,7 @@ export default function Deck({
           type="button"
           className={`Deck-play${playCls}`}
           aria-pressed={deckVisual !== 'idle'}
+          disabled={!canPlay}
           onClick={onTogglePlay}
         >
           <Play size={14} />
@@ -277,10 +281,10 @@ export default function Deck({
 
         <div className="Deck-scene-groups">
           {sceneGroups.map((group) => {
-            const label = group.categories.filter((c) => c !== '~').join(', ');
+            const label = group.categories.map((c) => (c === '~' ? 'other' : c)).join(', ');
             return (
               <div key={group.id} className="Deck-scene-group">
-                {sceneGroups.length > 1 && label && <span className="Deck-scene-label">{label}</span>}
+                {label && <span className="Deck-scene-label">{label}</span>}
                 {group.scenes.length === 1 ? (
                   <span className="Deck-scene-single">{group.scenes[0].scene}</span>
                 ) : (
@@ -306,7 +310,24 @@ export default function Deck({
           })}
         </div>
 
-        {transportEnd && <div className="Deck-transport-end">{transportEnd}</div>}
+        {(transportEnd || drycell.perform.length > 0) && (
+          <div className="Deck-transport-end">
+            {drycell.perform.length > 0 && (
+              <div className="Deck-perform">
+                {drycell.perform.map((p) => (
+                  <Knob
+                    key={p.id}
+                    label={p.name}
+                    value={knob[p.id] ?? p.default ?? 0.5}
+                    defaultValue={p.default ?? 0.5}
+                    onChange={(v) => onKnob(p.id, v)}
+                  />
+                ))}
+              </div>
+            )}
+            {transportEnd}
+          </div>
+        )}
       </div>
 
       {deckState && deckState.categories.length > 0 && (
@@ -361,20 +382,6 @@ export default function Deck({
               )}
               </div>
             </div>
-          ))}
-        </div>
-      )}
-
-      {drycell.perform.length > 0 && (
-        <div className="Deck-perform">
-          {drycell.perform.map((p) => (
-            <Knob
-              key={p.id}
-              label={p.name}
-              value={knob[p.id] ?? p.default ?? 0.5}
-              defaultValue={p.default ?? 0.5}
-              onChange={(v) => onKnob(p.id, v)}
-            />
           ))}
         </div>
       )}

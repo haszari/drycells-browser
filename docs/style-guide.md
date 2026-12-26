@@ -45,19 +45,19 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 - Full browser width; app padding 1.5em; sections stack with 0.5em to 2em gaps. Whitespace is the only separator.
 - Shared tokens live on the component root, e.g. `.RegionEditor`: `--re-inset: 0.375rem` (input text padding and matching heading inset), `--re-stepper: 1.125rem` (ActionIcon xs), `--re-gap: 0.15rem`.
 - Header and rows share one `grid-template-columns`; fixed sizes for controls derived from expected content; only the flexible column takes `minmax(..., 1fr)`.
-- Alignment rules: Selects and numeric fields right-aligned; start field centred; text left; headings align with cell content (left headings get left inset, right headings get right inset, length heading is offset by stepper + gap + inset).
+- Alignment rules: numeric fields right-aligned; start field centred; text left; selects on `SelectField` modes (see Components); headings align with cell content (left headings get left inset, right headings get right inset, length heading is offset by stepper + gap + inset).
 - Fluid spacing from the photos reference: `clamp()` for page padding and gaps when responsive layouts are added (photos breakpoints 560/900, CBR 450/900).
 - Baseline alignment: icons sit on the text baseline (nudge with transform if needed, as photos does).
 
 ## Components
 
-- Inputs and selects: borderless, transparent background, ink text; global input padding overridden to the shared inset; no clear (X) on selects; dropdown menus flat (no border/shadow); Select text right-aligned globally.
+- Inputs and selects: borderless, transparent background, ink text; global input padding overridden to the shared inset; no clear (X) on selects; dropdown menus flat (no border/shadow). SelectField takes two orthogonal options: `mode` (`field` = stand-alone form control; `cell` = inline grid/table cell, compact chevron section) and `align` (`left` | `right`). The chevron always shows, on the side opposite the text alignment, and the input reserves that side for it — never hidden.
 - Buttons: see "Tags, pills and buttons" below.
 - Icon buttons: transparent, inherit ink, no background square; ActionIcon xs for row controls, sm for primary actions.
 - Knob: flat SVG — one surface (white) circle with a thin 2px mid-grey border and a small ink dot (≈6px, a few px in from the rim) marking position; no % ring or needle. Focus darkens the circle border. Vertical drag (Shift fine), wheel, arrow keys, Home/End; double-click the dial resets default. Caption (label) sits below, snug and centred; the value crossfades in only while adjusting; double-click the caption to type a value (Enter commits, Escape/blur cancels). Label/value 0.72em, optional unit and log taper. Discrete params use `EnumKnob` — same look, quantised to a fixed option set; the caption shows the option label while adjusting (not type-to-edit).
 - Tables: no borders; muted lowercase heading row (icon headers where compact); row hover `--surface`; clickable rows cursor pointer; numeric columns right-aligned tabular; compact padding.
 - Region grid: row background is the category colour; disabled rows pale grey; tokens above; headings aligned to content; `length` stepper on the right of the number.
-- Effect units: full-width flat boxes in the target category colour; target picker is one searchable select grouped by category and channel; each effect (filter, delay, reverb) is its own `--surface` rounded box stacked horizontally (wraps when there is no room) with an enable checkbox left of the name and params in a single row beneath; canonical kind order filter, delay, reverb. Enable/disable uses a checkbox (checked = on) everywhere, including region rows.
+- Effect units: full-width flat boxes in the target category colour; target picker is a searchable select offering the unit's own category plus unused ones (one unit per category), Add effect picks the next free category used by regions (else any free), disabled when no category is free; each effect (filter, delay, reverb) is its own `--surface` rounded box stacked horizontally (wraps when there is no room) with an enable checkbox whose label is the kind name — the label toggles too (largest practical click target) — and params in a single row beneath; canonical kind order filter, delay, reverb. Enable/disable uses a checkbox (checked = on) everywhere, including region rows.
 - Modals: flat `--surface` background, no shadow; actions right-aligned; used to confirm destructive or abandoning actions (delete category, discard edits).
 - Focus: `:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }` (photos pattern); do not rely on browser default ring.
 
@@ -65,15 +65,18 @@ Defined in `src/ui/src/index.scss` (`:root`) and mirrored in `src/ui/src/styles/
 
 Shared shape: small, flat, solid. Radius 4px (Mantine `defaultRadius`), no border, no shadow, no gradient, no opacity, no hover lift or scale. Text is 12px (Mantine `xs`) for controls and 0.7em / 500 for labels; icons 12-14px; inner gap 0.35em. Lowercase for tags and pills; buttons use sentence case and constant labels.
 
-- Static tag, in dense text (index table rows): plain lowercase ink text separated by ` · `. No container.
-- Static tag, as a token (tag lists): solid `--pale-grey` fill, ink text, padding 0.15em 0.45em, radius 3px. Never category-coloured.
-- Interactive tag / filter pill: same geometry as a tag. Idle `--pale-grey` fill and ink text; hover solid ink fill with `--surface` text; selected solid `--accent` fill with `--surface` text.
+- Tags: one `Tag` component (`.Tag`), one look everywhere — shape, typography and the standard fill: solid `--accent` fill, `--bg` text, 0.8em / 600, radius 3px, padding 0.15em 0.45em. Variants are behaviour only:
+  - display (static: index table rows, song meta, deck header) — standard fill, no interaction.
+  - removable (edit tag field) — standard fill, X icon, click removes; hover `--accent-ink`.
+  - filter (index tag cloud) — standard fill like every tag (accent fill, page text); hover `--accent-ink`; selected inverted (`--surface` fill, ink text), hover selected `--pale-grey`; `aria-pressed`.
+- Tag size: default 0.8em for every tag; the index tag cloud overrides per tag count through the `--tag-size` custom property (bigger = used by more drycells).
+- Tags are never category-coloured. The config page edits two **vocabularies** (allowed label lists), which are definition editing, not content tags: `.VocabPill` = inline-editable text input + remove icon, radius 3px, 0.8em / 600, shared by both. Category vocabulary terms are neutral surface pills (the colour group carries the colour) and draggable (`.VocabPill--drag`, grab cursor); style tag vocabulary terms use the content-tag colour scheme (`.VocabPill--tag`: accent fill, page text) — same colours as tags, but visibly an editable definition field rather than a selectable chip. `.VocabSuggestion` = surface fill button for unrecognised entries, click to add.
 - Scene toggle pill (one selected per group): idle is transparent with ink text, hover gets `--surface` fill, selected is solid `--accent` with `--surface` text. Selection is shown by the fill, not by bold or an underline.
-- Secondary / idle button: transparent background, ink text and icon; hover fills `--surface`. This covers Detect regions, Add region, Delete, Cancel.
+- Secondary / idle button: transparent background, ink text and icon; hover fills `--surface`. This covers Add region, Add effect, Delete, Cancel.
 - Primary / active button: solid `--accent` background, `--surface` text and icon. This is also the lit state: Play while playing, Edit while editing, Save.
 - Destructive button: ink at rest, hover text/icon `--error`; a confirm action may use solid `--error` with `--surface` text.
 - Disabled button: `--pale-grey` fill with ink text; never dimmed with opacity.
-- Icon-only button: ActionIcon transparent with ink icon; hover `--surface`; active/lit solid `--accent` with `--surface` icon. No background chip at rest.
+- Icon-only button: `IconButton` (raw button) or ActionIcon — transparent, current text colour, **pointer cursor**, hover fill, focus ring; active/lit solid `--accent` with `--surface` icon. No background chip at rest.
 - A pill may use a category colour only when it literally labels that category (same fill rule as region rows, ink text). Otherwise category colours stay out of buttons.
 - Focus: `:focus-visible` outline 2px ink offset 3px on every button, pill and tag.
 - Never use Mantine `variant="light"` (pastel tint) or bordered/outline variants.

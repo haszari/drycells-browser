@@ -67,29 +67,63 @@ export interface IndexItem extends DrycellMeta {
   yml: boolean;
 }
 
+// Claim a unique slug: the plain candidate when free, else candidate + the
+// filename's distinguishing bits (drumhits / beat / vocal sample …); numbers
+// only as a last resort.
+function claimSlug(base: string, audioFile: string, title: string, used: Set<string>): string {
+  if (!used.has(base)) {
+    used.add(base);
+    return base;
+  }
+  const variant = slugify(filenameVariant(audioFile, title));
+  if (variant) {
+    const withVariant = `${base}-${variant}`;
+    if (!used.has(withVariant)) {
+      used.add(withVariant);
+      return withVariant;
+    }
+  }
+  let n = 2;
+  while (used.has(`${base}-${n}`)) n++;
+  const slug = `${base}-${n}`;
+  used.add(slug);
+  return slug;
+}
+
 export function buildIndex(dir: string): IndexItem[] {
   const files = listAudioFiles(dir);
-  const used = new Map<string, number>();
-  const items: IndexItem[] = [];
+  const raw = files.map((audioFile) => ({
+    audioFile,
+    meta: metaFor(dir, audioFile),
+    sidecar: readSidecar(dir, audioFile),
+  }));
 
-  for (const audioFile of files) {
-    const meta = metaFor(dir, audioFile);
-    const sidecar = readSidecar(dir, audioFile);
-
-    // dedupe slugs (two files resolving to the same slug)
-    let slug = meta.slug || slugify(meta.title);
-    const count = used.get(slug) ?? 0;
-    used.set(slug, count + 1);
-    if (count > 0) slug = `${slug}-${count + 1}`;
-
-    items.push({
-      ...meta,
-      slug,
-      audioFile,
-      hasSidecar: sidecar !== null,
-      yml: sidecar !== null && Array.isArray(sidecar.regions) && sidecar.regions.length > 0,
+  // Slug ownership: authored sidecar songs claim their slug first, then
+  // sidecar-less files; within those the plain drycell file before its variants
+  // (drumhits / beat / vocal sample …), so unusual files get unusual slugs.
+  const authored = raw.filter((r) => r.sidecar !== null);
+  const derived = raw
+    .filter((r) => r.sidecar === null)
+    .sort((a, b) => {
+      const av = filenameVariant(a.audioFile, a.meta.title) ? 1 : 0;
+      const bv = filenameVariant(b.audioFile, b.meta.title) ? 1 : 0;
+      return av - bv || a.audioFile.localeCompare(b.audioFile);
     });
+
+  const used = new Set<string>();
+  const slugByFile = new Map<string, string>();
+  for (const r of [...authored, ...derived]) {
+    const base = r.meta.slug || slugify(r.meta.title);
+    slugByFile.set(r.audioFile, claimSlug(base, r.audioFile, r.meta.title, used));
   }
+
+  const items: IndexItem[] = raw.map((r) => ({
+    ...r.meta,
+    slug: slugByFile.get(r.audioFile) as string,
+    audioFile: r.audioFile,
+    hasSidecar: r.sidecar !== null,
+    yml: r.sidecar !== null && Array.isArray(r.sidecar.regions) && r.sidecar.regions.length > 0,
+  }));
 
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item.title, (counts.get(item.title) ?? 0) + 1);
@@ -130,13 +164,14 @@ function asRecord(v: unknown): Record<string, any> {
 
 // Rebuild in canonical key order with defaults. Lenient on input.
 // Removed/legacy keys (`channel`, `channels`) are ignored on import and dropped on export.
-export function canonicalize(raw: unknown): Drycell {
+export function canonicalize(raw: unknown, source?: string): Drycell {
   const r = asRecord(raw);
   const meta = asRecord(r.drycell);
   const metaTitle = typeof meta.title === 'string' ? meta.title : '';
 
   // independent effect units (flattened: effect kinds are direct keys; target is category)
   const effects: EffectUnit[] = [];
+  const seenEffectTargets = new Set<string>();
   const rawEffects = Array.isArray(r.effects) ? r.effects : [];
   const KIND_KEYS = ['filter', 'delay', 'reverb'];
   for (const e of rawEffects) {
@@ -145,6 +180,14 @@ export function canonicalize(raw: unknown): Drycell {
     // target must be a category; accept legacy 'instrument'; channel targets dropped
     const cat = typeof eRec.category === 'string' ? eRec.category : typeof eRec.instrument === 'string' ? eRec.instrument : null;
     if (!cat) continue;
+    // one effect unit per target: keep the first, warn on duplicates
+    if (seenEffectTargets.has(cat)) {
+      console.warn(
+        `[drycells] duplicate effect unit for category "${cat}" ignored (one unit per category)${source ? ` in ${source}` : ''}`
+      );
+      continue;
+    }
+    seenEffectTargets.add(cat);
     unit.category = cat as CategoryName;
     for (const kind of KIND_KEYS) {
       const p = asRecord(eRec[kind]);
@@ -196,13 +239,13 @@ export function canonicalize(raw: unknown): Drycell {
 export function loadDrycell(dir: string, audioFile: string): Drycell {
   const meta = metaFor(dir, audioFile);
   const sidecar = readSidecar(dir, audioFile);
-  const canonical = canonicalize(sidecar ?? {});
+  const canonical = canonicalize(sidecar ?? {}, audioFile);
   canonical.drycell = { ...canonical.drycell, ...meta };
   return canonical;
 }
 
 export function saveDrycell(dir: string, audioFile: string, drycell: Drycell): Drycell {
-  const canonical = canonicalize(drycell);
+  const canonical = canonicalize(drycell, audioFile);
   // keep slug/title consistent with the canonical meta if absent
   if (!canonical.drycell.slug) canonical.drycell.slug = slugify(canonical.drycell.title);
   const out = stringifySidecar(canonical) + '\n';

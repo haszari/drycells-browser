@@ -62,14 +62,41 @@ a {
 }
 
 .mantine-Input-section {
-  // sections are controlled semantically per component: SelectField passes
-  // rightSection (chevron) per usage; NumberInputs pass hideControls
+  // sections are controlled semantically per component: SelectField passes its
+  // chevron section (see `.SelectField--*`); NumberInputs pass hideControls
 }
 
-// Mantine pads the input when a right section exists — the flat theme's
-// fixed padding overrides it, so restore it for inputs that have a section
-.mantine-Input-input[data-with-right-section] {
+// Mantine pads the input side that holds a section — the flat theme's fixed
+// padding overrides it, so restore it per side (the section marker lives on the
+// input wrapper, not the input itself)
+.mantine-Input-wrapper[data-with-right-section] .mantine-Input-input {
   padding-right: var(--input-right-section-size);
+}
+
+.mantine-Input-wrapper[data-with-left-section] .mantine-Input-input {
+  padding-left: var(--input-left-section-size);
+}
+
+// SelectField: semantic mode × text alignment. The chevron always sits on the
+// side opposite the text — the input reserves that side via the section padding.
+//   field: stand-alone form control (Mantine's default section width)
+//   cell: inline grid/table cell (compact section, smaller chevron)
+.SelectField--cell {
+  --input-left-section-width: 0.75rem;
+  --input-right-section-width: 0.75rem;
+
+  .mantine-Input-section svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.SelectField--align-left .mantine-Input-input {
+  text-align: left;
+}
+
+.SelectField--align-right .mantine-Input-input {
+  text-align: right;
 }
 
 .mantine-Select-dropdown,
@@ -102,7 +129,14 @@ a {
 .App-nav {
   position: absolute;
   top: 1em;
-  right: 1em;
+  left: 1.5em;
+  right: 1.5em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.App-nav-group {
   display: flex;
   align-items: center;
   gap: 0.35em;
@@ -198,17 +232,6 @@ th.IndexCol--center {
   align-items: baseline;
   gap: 0.4em;
   margin-top: 1.5em;
-}
-
-.TagCloud-tag {
-  border: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.TagCloud-tag--active {
-  background: var(--accent-ink);
-  color: var(--bg);
 }
 
 // ---- song page ----
@@ -502,6 +525,11 @@ audio {
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
+
+  &:disabled {
+    background: var(--pale-grey);
+    cursor: default;
+  }
 }
 
 .Deck-play--lit {
@@ -526,6 +554,8 @@ audio {
   align-items: center;
   justify-content: flex-end;
   flex: 1 1 auto;
+  gap: 1.25em;
+  flex-wrap: wrap;
 }
 
 // two-deck page
@@ -663,29 +693,65 @@ audio {
   gap: 0.25em;
 }
 
-// filled pill for style tags: dark fill, light text (static span,
-// editable TagField button, and index tag-cloud buttons)
-.TagPill {
+// ---- tags ----
+// One tag look everywhere (`Tag` component): shape, typography and the standard
+// token fill (accent background, page-colour text) are shared; `--variant`
+// classes carry the behaviour.
+//   display / removable / filter → standard token fill (accent bg, page text)
+//   filter selected → inverted (surface bg, ink text) so a toggled-on filter
+//   reads clearly against the standard dark tags
+// Size: `--tag-size` (default 0.8em); the index tag cloud sets it per count.
+.Tag {
   display: inline-flex;
   align-items: center;
+  gap: 0.2em;
+  border: none;
   border-radius: 3px;
   background: var(--accent);
   color: var(--bg);
-  font-size: 0.8em;
+  font: inherit;
+  font-size: var(--tag-size, 0.8em);
   font-weight: 600;
   line-height: 1.2;
-  padding: 0.15em 0.35em;
+  padding: 0.15em 0.45em;
+  cursor: default;
+  transition: background-color 120ms ease, color 120ms ease;
+
+  svg {
+    flex-shrink: 0;
+  }
 }
 
-.TagField-pill {
-  gap: 0.2em;
-  border: none;
-  font: inherit;
+button.Tag {
   cursor: pointer;
 }
 
-.TagField-pill svg {
-  flex-shrink: 0;
+.Tag--removable:hover {
+  background: var(--accent-ink);
+}
+
+.Tag--filter:hover {
+  background: var(--accent-ink);
+}
+
+.Tag--filter.Tag--selected {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.Tag--filter.Tag--selected:hover {
+  background: var(--pale-grey);
+}
+
+button.Tag:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Tag {
+    transition: none;
+  }
 }
 
 .TagField-dropdown {
@@ -720,8 +786,7 @@ audio {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1.5em;
-  margin-top: 1.5em;
+  gap: 1.25em;
 }
 
 // ---- knob ----
@@ -978,7 +1043,44 @@ audio {
   outline-offset: 2px;
 }
 
-.CategoryPill {
+// ---- icon button ----
+.IconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.IconButton:hover {
+  background: var(--pale-grey);
+}
+
+.IconButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.VocabPill--tag .IconButton:hover {
+  background: var(--accent-ink);
+}
+
+.VocabPill--tag .IconButton:focus-visible {
+  outline-color: var(--bg);
+}
+
+// ---- config page vocabulary pills ----
+// Inline-editable definition rows for the two config vocabularies (region
+// categories and style tag names) — not content tags. Categories are draggable
+// and neutral (their colour group carries the colour); the tag vocabulary uses
+// the content-tag colour scheme.
+.VocabPill {
   display: inline-flex;
   align-items: center;
   gap: 0.2em;
@@ -986,19 +1088,26 @@ audio {
   color: var(--ink);
   border-radius: 3px;
   padding: 0.1em 0.2em 0.1em 0.4em;
-  cursor: grab;
-}
-
-.CategoryPill:active {
-  cursor: grabbing;
-}
-
-.TagPill,
-.TagPill:active {
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: default;
 }
 
-.ConfigTags {
+.VocabPill--tag {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.VocabPill--drag {
+  cursor: grab;
+}
+
+.VocabPill--drag:active {
+  cursor: grabbing;
+}
+
+.Vocab {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1007,19 +1116,19 @@ audio {
   margin-bottom: 1em;
 }
 
-.ConfigTags-pills {
+.Vocab-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35em;
   min-height: 1.6em;
 }
 
-.ConfigTags-unrecognised {
+.Vocab-unrecognised {
   width: 100%;
   margin-bottom: 0;
 }
 
-.TagSuggestion {
+.VocabSuggestion {
   border: none;
   background: var(--surface);
   color: var(--ink);
@@ -1031,10 +1140,10 @@ audio {
   cursor: pointer;
 }
 
-.CategoryPill-input {
+.VocabPill-input {
   border: none;
   background: transparent;
-  color: var(--ink);
+  color: inherit;
   font: inherit;
   font-size: 0.8em;
   font-weight: 600;
@@ -1044,9 +1153,13 @@ audio {
   outline: none;
 }
 
-.CategoryPill-input:focus-visible {
+.VocabPill-input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.VocabPill--tag .VocabPill-input:focus-visible {
+  outline-color: var(--bg);
 }
 
 .Drycell-edit-btn {
@@ -1072,10 +1185,6 @@ audio {
   gap: 0.5em;
   margin-bottom: 0.5em;
   color: var(--ink);
-
-  .mantine-Select-input {
-    text-align: left;
-  }
 }
 
 // filter | delay | reverb boxes side by side; wrap when there is no room
@@ -1103,7 +1212,7 @@ audio {
   margin-bottom: 0.6em;
 }
 
-.FxEditor-kind {
+.FxEditor-effect-head .mantine-Checkbox-label {
   font-size: 0.8em;
 }
 

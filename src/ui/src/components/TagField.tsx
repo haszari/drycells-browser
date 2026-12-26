@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Tag, X } from 'lucide-react';
+import { Tag as TagIcon } from 'lucide-react';
+import Tag from './Tag';
 
 interface Props {
   value: string[];
@@ -31,16 +32,9 @@ export default function TagField({ value, suggestions, onChange }: Props) {
       <div className="TagField-box">
         <div className="TagField-pills">
           {value.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              className="TagField-pill TagPill"
-              onClick={() => remove(tag)}
-              aria-label={`remove ${tag}`}
-            >
-              <X size={12} />
+            <Tag key={tag} variant="removable" onRemove={() => remove(tag)} removeLabel={`remove ${tag}`}>
               {tag}
-            </button>
+            </Tag>
           ))}
         </div>
         <input
@@ -64,7 +58,7 @@ export default function TagField({ value, suggestions, onChange }: Props) {
             }
           }}
         />
-        <Tag size={13} className="TagField-hint" aria-hidden="true" />
+        <TagIcon size={13} className="TagField-hint" aria-hidden="true" />
       </div>
       {open && filtered.length > 0 && (
         <div className="TagField-dropdown">

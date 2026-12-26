@@ -54,15 +54,15 @@ When a scene is selected for a scene group, regions in that scene group with tha
 
 ### Effects
 
-Effects are independent effect units, not derived from regions. Each unit has one target key, `category: <name>`, and any combination of `filter`, `delay`, `reverb` (presence means enabled).
+Effects are independent effect units, not derived from regions. There is one unit per category: target key `category: <name>`, holding any combination of `filter`, `delay`, `reverb` (presence means enabled).
 
-A region's chain is the units targeting its category (list order). The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
+Each unit is a persistent bus instantiated with the deck, independent of region and loop lifetime. A region routes into its category's bus; a category without a unit routes straight to the deck. Changing a region's category re-routes it live, and effect tails survive loop transitions. The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
 
-Effects are static config, not individually performable. While playing, parameter edits update playing chains live; add/remove/retarget rebuilds chains and reconnects the playing sources.
+Parameter defaults come from one shared table: the editor writes them when enabling a kind, the engine falls back to them for missing keys. On load static values apply first, then perform knob positions override their mapped params. While playing, parameter edits update the live bus; add/remove/retarget swaps the bus without stopping playback.
 
 ### Perform params
 
-The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect params (future: generic deck controls like level, mix, tempo). Each map entry owns a `segment` of the knob, driving a `range` with a `curve` (`linear | exp | log | invert`); outside its segment a target clamps at the segment end. A macro's `default` position applies on load; effect params not targeted stay at their static config.
+The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect params (future: generic deck controls like level, mix, tempo). Each map entry owns a `segment` of the knob, driving a `range` with a `curve` (`lin | exp | log`; direction comes from the range order); outside its segment a target clamps at the segment end. A macro's `default` position applies on load; effect params not targeted stay at their static config.
 
 ### Transport
 
@@ -70,20 +70,21 @@ The deck is the player unit, playing or paused via the main Play button. Playing
 
 Play, scene changes and (future) instrument toggles are triggers, not instant edits. A trigger sets a request that lands at the next phrase boundary (the derived longest-loop grid); a cold start (transport stopped) is immediate. Between request and boundary the control shows its pending state. Every control has four derived states — idle, armed (pulsing, will play), playing (lit), stopping (pulsing dim, will stop) — and untriggering before the boundary cancels. Transitions are diffs: at the boundary only newly-selected regions start and newly-deselected regions stop; shared regions keep looping with their tails intact.
 
-Scene controls sit inline with Play: one segmented pill per scene group with 4px outer corner rounding, each scene segment lit (accent) or dormant (surface); scene-group label on the left only when more than one scene group. Play and Edit use the same on/off colouring.
+Scene controls sit inline with Play: one segmented pill per scene group with 4px outer corner rounding, each scene segment lit (accent) or dormant (surface); scene-group label on the left (always, `~` shown as `other`). Play and Edit use the same on/off colouring.
 
 ## Data and metadata
 
-- The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell.
+- The YAML sidecar next to each audio file is the source of truth. Filenames are hints only (title, bpm, key). No sidecar means provisional slug and empty drycell; sidecar songs own the plain slug, sidecar-less files and variant files (drumhits, beat …) get variant-suffixed slugs.
 - Lenient import, canonical export. Field list, key order and collapse rules: see docs/data-format.md.
 - Categories come from `drycells.config.yml` in the drycells folder (colour table + category → colour name); built-in defaults match the original seven.
 - Style tags (`drycell.tags`) come from the config `tags` list; unknown tags remain valid as unrecognised suggestions. Rating is 0–5.
+- The config defines two vocabularies — lists of allowed labels: region categories (colour-grouped; each term belongs to a colour group) and style tags (one group, no colour). Both are edited the same way: inline-editable definition chips plus an unrecognised group for labels found in sidecars but not defined. Content tags on drycells are values picked from the style tag vocabulary.
 - Regions are flat in file order today. Visual hierarchy and drag-drop are open (TODO triage).
 - Audio files and sidecars live together in one folder (`DRYCELLS_DIR`); no database.
 
 ## Segmentation
 
-Deterministic DSP, no ML. Parts always have silence gaps: energy-gap detection finds candidate boundaries and a bar-grid snap aligns loops to the tempo. Detect regions continues from the end of the last region and appends results disabled; nothing is auto-written, so regions are reviewed and edited before Save.
+Deterministic DSP, no ML. Parts always have silence gaps: smart add finds the next onset after the last region (skipping the gap) and snaps it to the bar grid. Nothing is auto-written, so regions are reviewed and edited before Save.
 
 Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 
@@ -92,6 +93,10 @@ Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 - Lean, data and content first, icons, minimal copy. No filler prose, empty-state messages or status text.
 - Edit is a mode: the Edit button is lit while editing (`/edit` route), with the same layout as view plus edit affordances.
 - Direct manipulation: waveform regions are clickable; the edit table edits region fields (timeline drag pending).
+- Navigation is links; actions are buttons: anything that changes the URL is an anchor (`<a>`) so cmd-click opens it in a new tab. Only in-place actions (play, toggle, edit, delete, sort, save) are buttons.
+- Label every control: it names what it affects; a group label is shown even when it is the only group.
+- Controls sit next to what they control.
+- Disable controls that cannot act: no silent no-ops.
 - Confirm destructive or abandoning actions (delete category, discard unsaved edits) with a confirmation modal; no separate unsaved-warning chrome.
 - Per-page actions: see USAGE.md.
 

@@ -3,39 +3,32 @@ import { Select, type SelectProps } from '@mantine/core';
 import { ChevronDown } from 'lucide-react';
 
 interface SelectFieldProps extends SelectProps {
+  // semantic context: 'field' = stand-alone form control, 'cell' = inline grid/table cell
+  mode?: 'field' | 'cell';
+  // text alignment; the chevron always sits on the side opposite the text
   align?: 'left' | 'right';
-  // picker affordance: show the chevron in the right section. Narrow table
-  // cells pass false — semantic per-usage control, not a global CSS rule.
-  chevron?: boolean;
 }
 
-// Select with explicit per-usage options: text alignment and the chevron
-// affordance (the flat theme keeps Mantine inputs borderless).
+// Select with semantic context and text alignment as separate options. The
+// chevron is always shown, on the side opposite the text so it never collides
+// with the value (styling lives in index.scss: `.SelectField--*`).
 const SelectField = forwardRef<HTMLInputElement, SelectFieldProps>(function SelectField(
-  { align = 'left', chevron = true, styles, ...rest },
+  { mode = 'field', align = 'left', className, ...rest },
   ref
 ) {
-  const rightSection = chevron ? <ChevronDown size={14} /> : null;
-  if (typeof styles === 'function') {
-    const resolve = styles;
-    return (
-      <Select
-        {...rest}
-        ref={ref}
-        rightSection={rightSection}
-        styles={(theme, props, ctx) => {
-          const resolved = resolve(theme, props, ctx);
-          return { ...resolved, input: { textAlign: align, ...resolved?.input } };
-        }}
-      />
-    );
-  }
+  const chevron = <ChevronDown size={14} />;
+  const classes = ['SelectField', `SelectField--${mode}`, `SelectField--align-${align}`, className]
+    .filter(Boolean)
+    .join(' ');
   return (
     <Select
       {...rest}
       ref={ref}
-      rightSection={rightSection}
-      styles={{ ...styles, input: { textAlign: align, ...styles?.input } }}
+      className={classes}
+      // chevron on the side opposite the text; null suppresses Mantine's default
+      // right chevron when the chevron moves left
+      leftSection={align === 'right' ? chevron : undefined}
+      rightSection={align === 'right' ? null : chevron}
     />
   );
 });

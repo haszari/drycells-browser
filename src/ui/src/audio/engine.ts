@@ -20,7 +20,6 @@ export function mapKnob(
   t = clamp(t, 0, 1); // off-segment clamps at segment ends
   if (curve === 'exp') t = t * t;
   else if (curve === 'log') t = Math.sqrt(t);
-  else if (curve === 'invert') t = 1 - t;
   return range[0] + t * (range[1] - range[0]);
 }
 
@@ -124,6 +123,17 @@ export interface FxLive {
 
 const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
 
+// Canonical defaults per effect kind — the single source for yml values written
+// when enabling a kind in the editor, editor knob fallbacks, and engine node
+// construction when a yml param key is missing (partial block).
+export const FX_DEFAULTS = {
+  filter: { mode: 'lowpass', cutoff: 2000, q: 1 },
+  delay: { mix: 0.15, timeBeats: 0.75, feedback: 0.4 },
+  reverb: { mix: 0.3, decay: 2.5, size: 0.7 },
+} as const;
+
+export type FxKind = (typeof FX_KINDS)[number];
+
 // unit identity = target ("category:<name>")
 export function unitTarget(u: EffectUnit): string {
   return `category:${u.category}`;
@@ -156,19 +166,21 @@ export function buildUnitChain(
 
   for (const [kind, p] of Object.entries(fx)) {
     if (kind === 'filter') {
+      const d = FX_DEFAULTS.filter;
       const f = ctx.createBiquadFilter();
-      f.type = (p.mode as BiquadFilterType) ?? 'lowpass';
-      if (typeof p.cutoff === 'number') f.frequency.value = p.cutoff;
-      if (typeof p.q === 'number') f.Q.value = p.q;
+      f.type = (p.mode as BiquadFilterType) ?? d.mode;
+      f.frequency.value = typeof p.cutoff === 'number' ? p.cutoff : d.cutoff;
+      f.Q.value = typeof p.q === 'number' ? p.q : d.q;
       current.connect(f);
       current = f;
       live[kind] = { params: { cutoff: f.frequency, q: f.Q }, filterNode: f };
     } else if (kind === 'reverb') {
+      const d = FX_DEFAULTS.reverb;
       const wet = ctx.createGain();
-      wet.gain.value = typeof p.mix === 'number' ? p.mix : 0;
+      wet.gain.value = typeof p.mix === 'number' ? p.mix : d.mix;
       const convolver = ctx.createConvolver();
-      const decay = typeof p.decay === 'number' ? p.decay : 2.5;
-      const size = typeof p.size === 'number' ? p.size : 0.7;
+      const decay = typeof p.decay === 'number' ? p.decay : d.decay;
+      const size = typeof p.size === 'number' ? p.size : d.size;
       convolver.buffer = makeImpulse(ctx, decay, size);
       current.connect(convolver);
       convolver.connect(wet);
@@ -178,12 +190,13 @@ export function buildUnitChain(
       current = sum;
       live[kind] = { params: { mix: wet.gain }, convolver, reverbDecay: decay, reverbSize: size };
     } else if (kind === 'delay') {
+      const d = FX_DEFAULTS.delay;
       const delay = ctx.createDelay(20); // covers up to 4 bars (16 beats) at slow tempos
-      delay.delayTime.value = (typeof p.timeBeats === 'number' ? p.timeBeats : 0.5) * (60 / bpm);
+      delay.delayTime.value = (typeof p.timeBeats === 'number' ? p.timeBeats : d.timeBeats) * (60 / bpm);
       const fb = ctx.createGain();
-      fb.gain.value = typeof p.feedback === 'number' ? p.feedback : 0.3;
+      fb.gain.value = typeof p.feedback === 'number' ? p.feedback : d.feedback;
       const wet = ctx.createGain();
-      wet.gain.value = typeof p.mix === 'number' ? p.mix : 0;
+      wet.gain.value = typeof p.mix === 'number' ? p.mix : d.mix;
       current.connect(delay);
       delay.connect(fb);
       fb.connect(delay);
@@ -200,6 +213,39 @@ export function buildUnitChain(
   return { input, output: current, live };
 }
 
+// Write an AudioParam value through automation, never direct `.value =`: once a
+// param has automation events, direct writes are ignored (MDN). Cancel events
+// at/after `at`, then set the value there. Future tempo-dependent moves add
+// ramp variants alongside this single path (e.g. linearRampToValueAtTime).
+export function setParamAt(param: AudioParam, value: number, at: number): void {
+  try {
+    param.cancelScheduledValues(at);
+    param.setValueAtTime(value, at);
+  } catch {
+    param.value = value;
+  }
+}
+
+// Make-before-break graph swap, retirement half: the replacement branch is
+// already built and connected and sources are rewired to it. Ramp the retired
+// branch's output gain to silence from `at` over `dur`, then disconnect it
+// once the ramp has elapsed (the disconnect is cleanup; the fade is the
+// sample-accurate ramp).
+export function retireBranch(ctx: AudioContext, out: GainNode, at: number, dur: number): void {
+  const g = out.gain;
+  g.cancelScheduledValues(at);
+  g.setValueAtTime(g.value, at);
+  g.linearRampToValueAtTime(0, at + dur);
+  const delayMs = (Math.max(0, at - ctx.currentTime) + dur + 0.05) * 1000;
+  setTimeout(() => {
+    try {
+      out.disconnect();
+    } catch {
+      // already disconnected
+    }
+  }, delayMs);
+}
+
 // Apply one param value to a live chain (regenerate reverb IR only on decay/size change).
 export function applyFxParam(
   ctx: AudioContext,
@@ -207,7 +253,8 @@ export function applyFxParam(
   live: FxLive,
   kind: string,
   param: string,
-  value: number
+  value: number,
+  at: number
 ): void {
   if (kind === 'filter' && param === 'mode') {
     if (live.filterNode) live.filterNode.type = (value as unknown as BiquadFilterType) ?? 'lowpass';
@@ -225,7 +272,7 @@ export function applyFxParam(
   }
   const ap = live.params[param];
   if (ap) {
-    ap.value = kind === 'delay' && param === 'timeBeats' ? value * (60 / bpm) : value;
+    setParamAt(ap, kind === 'delay' && param === 'timeBeats' ? value * (60 / bpm) : value, at);
   }
 }
 

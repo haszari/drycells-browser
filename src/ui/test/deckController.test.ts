@@ -43,9 +43,15 @@ const clock = makeClock(0);
 const fakeCtx = new FakeAudioContext();
 _setCtxForTesting(fakeCtx as unknown as AudioContext);
 _setNowForTesting(clock.now);
+const loadedUrls: string[] = [];
 _setDeckAudioFactoryForTesting(() => {
   const d = new DeckAudio({ now: clock.now, ctx: fakeCtx as unknown as AudioContext });
-  d.buffer = {} as AudioBuffer;
+  // stub the decode: a full deck reset clears the buffer, so the load must
+  // provide one (as the real decode does)
+  d.load = async (url: string) => {
+    loadedUrls.push(url);
+    d.buffer = {} as AudioBuffer;
+  };
   return d;
 });
 configureEngine({ phrase: { min: 4, max: 32 } });
@@ -210,6 +216,96 @@ function tick(sec: number): void {
   assert(part('snare')?.visual === 'idle', 'other parts stay off');
 
   a.dispose();
+}
+
+// test 6: loading a different song is a full reset and reloads its own audio
+{
+  const a = createDeckController({ deckId: 'deck-x' });
+  const other: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'other', title: 'other' },
+  };
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-x', d: drycell });
+  a.dispatch({ type: 'toggleDeckPart', deckId: 'deck-x', partName: 'snare', on: false });
+  a.dispatch({ type: 'toggleDeckCategory', deckId: 'deck-x', category: 'bass', on: false });
+  const before = loadedUrls.length;
+  const beforeOld = loadedUrls.filter((u) => u === '/api/drycells/x/audio').length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-x', d: other });
+  const part = (name: string) =>
+    engineStore.getState().decks['deck-x'].categories.flatMap((c) => c.parts).find((p) => p.name === name);
+  assert(
+    loadedUrls.slice(before).includes('/api/drycells/other/audio'),
+    'a different song reloads its own audio'
+  );
+  assert(
+    loadedUrls.filter((u) => u === '/api/drycells/x/audio').length === beforeOld,
+    'the old song is not loaded again'
+  );
+  assert(part('snare')?.visual === 'selected', 'a different song resets toggles to defaults');
+  assert(
+    engineStore.getState().decks['deck-x'].categories.find((c) => c.name === 'bass')?.visual === 'selected',
+    'a different song resets category toggles to defaults'
+  );
+  a.dispose();
+}
+
+
+// test 7: loaded deck is fully live — tempo, static defaults, perform position
+{
+  const fxDrycell: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'fxsong', title: 'fxsong' },
+    effects: [
+      { category: 'drums', filter: { cutoff: 500, q: 1 } },
+      { category: 'bass', filter: { cutoff: 700, q: 1 } },
+    ],
+    perform: [
+      {
+        id: 'tone',
+        name: 'Tone',
+        default: 0,
+        map: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 'lin' }],
+      },
+    ],
+  };
+  const a = createDeckController({ deckId: 'deck-fx' });
+  setTransportTempo(150);
+  const before = fakeCtx.biquads.length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-fx', d: fxDrycell });
+  assert(fakeCtx.biquads.length === before + 2, 'effect units built at load with no loop playing');
+  assert(fakeCtx.biquads[before].frequency.value === 500, 'engine constructs from yml values');
+
+  const lastSet = (param: { events: { method: string; value: number }[] }) => {
+    const sets = param.events.filter((e) => e.method === 'set');
+    return sets.length ? sets[sets.length - 1].value : undefined;
+  };
+  assert(
+    lastSet(fakeCtx.biquads[before].frequency) === 200,
+    'perform default position applied on load, overriding the static yml value'
+  );
+  assert(lastSet(fakeCtx.biquads[before + 1].frequency) === 700, 'unmapped param keeps the yml value');
+  assert(
+    (a.audio as unknown as { targetBpm: number }).targetBpm === 150,
+    'load applies the runtime tempo'
+  );
+
+  setTransportTempo(160);
+  assert(
+    (a.audio as unknown as { targetBpm: number }).targetBpm === 160,
+    'tempo change while stopped propagates to loaded decks'
+  );
+
+  a.dispatch({
+    type: 'loadDeckDrycell',
+    deckId: 'deck-fx',
+    d: { ...fxDrycell, effects: [{ category: 'drums', filter: { cutoff: 5000, q: 1 } }, { category: 'bass', filter: { cutoff: 700, q: 1 } }] },
+  });
+  assert(
+    lastSet(fakeCtx.biquads[before].frequency) === 200,
+    'perform-mapped param stays knob-owned after a metadata re-apply'
+  );
+  a.dispose();
+  setTransportTempo(120);
 }
 
 if (failures) {

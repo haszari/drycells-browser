@@ -4,36 +4,35 @@
 
 - Browse drycells: title, tempo, key, yml complete, rating (5 stars), style tags; click column icons to sort; undecodable files are hidden (AIFF is skipped in Chromium; use WAV for maximum compatibility) and duplicate titles get a filename variant suffix.
 - Tag cloud at the bottom filters by selected tags (all must match).
-- Click a row to open the song page.
+- Click a row (or the title link) to open the song page; cmd-click opens it in a new tab.
 
 ## Song page
 
 - Waveform coloured per region category; a region's tail shows as a faded continuation of the region colour, and a triangle on the selected region's outline.
-- Play plays the enabled loops for the selected scenes, in sync. Click again to stop; the stop lands on the next phrase boundary and the Play button pulses while pending. A cold start (nothing playing) is immediate.
-- Scene tag pills switch each derived scene group; changes land on the next phrase boundary — the incoming scene pulses (willPlay), the outgoing one pulses dim (willStop). Scene groups combine independently; a left label appears when there is more than one scene group. Scene triggers are ignored while a stop is pending.
+- Play plays the enabled loops for the selected scenes, in sync. Click again to stop; the stop lands on the next phrase boundary and the Play button pulses while pending. A cold start (nothing playing) is immediate. Play is disabled when there are no playable loops.
+- Scene tag pills switch each derived scene group; changes land on the next phrase boundary — the incoming scene pulses (willPlay), the outgoing one pulses dim (willStop). Scene groups combine independently; each group is labelled on the left. Scene triggers are ignored while a stop is pending.
 - The trigger grid under the transport row toggles each category (instrument) and its parts: category pill first, part pills after. Regions sharing a label are one part across scenes — the toggle gates all of them and the scene selection picks which region sounds; unlabeled regions are each their own part. Toggling while stopped pre-configures the mute map (the deck starts with the chosen subset); while playing, changes land on the next phrase boundary. Re-triggering a category with every part off enables one part automatically (the first that can sound in the current scene) so the toggle always does something. Parts that cannot sound in the current scene are dimmed but still toggleable — their scene is not selected, or their category is off.
 - Turn perform knobs while playing (applied immediately).
 - Edit mode: click stars next to bpm/key to rate (0–5); style tag field on the play row (right-aligned) with suggestions, pills and remove X.
-- Pencil icon next to the title enters edit mode (lit while editing).
+- Pencil icon next to the title enters edit mode (lit while editing); it is a link, so cmd-click opens edit in a new tab. Entering or leaving edit resets the deck (playback stops, clean state).
 
 ## Two decks
 
-- `/decks` shows two decks side by side. Each has a drycell picker (disabled while the deck is playing — stop the deck to load), the standard deck (waveform, Play, scene pills, perform knobs), a source-tempo control (the audio's bpm, default sidecar) and a level fader.
+- `/decks` shows two decks side by side. Each has a drycell picker (disabled while the deck is playing — stop the deck to load; picking a different drycell resets the deck and loads its audio), the standard deck (waveform, Play, scene pills, perform knobs) and a level fader.
 - A global tempo control (50–200 bpm) sits above the decks. Both decks time-stretch to it (`playbackRate = global / source`), so they stay in sync on one beat grid.
 - Decks share one clock: the first to play anchors beat 0, the second joins at the next phrase boundary; the transport stops when the last deck stops.
-- Tempo changes (global or source) land on the next phrase boundary, like scene changes.
+- Global tempo changes land on the next phrase boundary, like scene changes.
 
 ## Edit page
 
 - Regions table: id, type, category, start, length, tail, scene, label.
-- Detect regions: segments the audio from the last region onward, or from the start when empty. Added disabled.
-- Add region: new loop after the last region.
+- Add region: new region after the last one, at the next onset after it (bar-snapped), copying the last row's type, category, length, tail, scene and label.
 - Click a waveform region or its play button to audition it; click again to stop.
 - Disable a region: skipped by Play, still auditionable.
 - Start: nudge one bar back or forward, or type a beat value.
 - Length: double/half stepper, or type a beat value.
 - Save: top right, writes the sidecar YAML; Cancel left of Save abandons edits (confirms when dirty).
-- Effects: add an effect unit, pick its target category, enable filter, delay or reverb, set params with the knobs.
+- Effects: add an effect unit (one per category; the picker offers unused categories), enable filter, delay or reverb (click its name or checkbox), set params with the knobs.
 
 Data format: [docs/data-format.md](./docs/data-format.md)
 

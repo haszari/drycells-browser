@@ -49,6 +49,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Each map entry: `target`, `segment` (knob slice), `range` (param value range), `curve`.
 - One macro can drive several params across the chain (segmented).
 - Curves v1: `linear | exp | log | invert`.
+- Superseded by D37: curve names are `lin | exp | log`; `invert` dropped (flip `range` instead).
 - Off-segment: target clamps at its segment end value.
 - fx are static config only, not individually performable. Perform macros are the only exposed controls.
 - Future perform targets include generic deck controls (per-instrument level/mix, tempo), not just `instrument.fx.<kind>.<param>`.
@@ -66,6 +67,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - No instrument guessing, no `.asd` parsing (Live 12 format unsupported, mixed ages).
 - Drafts shown in edit mode; user confirms → writes sidecar. Never auto-write to source.
 - Refined: gap threshold 0.9 bar (tempo-relative); detected regions `disabled: true` by default; Detect regions appends from the end of the last region (full pass when empty).
+- Superseded by D37: Detect regions removed; smart add (next onset + bar snap) is the only region add.
 
 ## D10: API / domain model
 - One collection: the drycell. Sidecar metadata *is* the drycell; audio is a representation of it.
@@ -165,6 +167,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Deck scene controls are flat lit tag radio buttons.
 - Disabled and one-shot regions contribute no scenes; solo region click is edit-mode only.
 - Scene controls render as segmented pills per scope inline with Play: outer-corner 4px rounding only, lit accent / dormant surface; scope label on the left only when more than one scope. Play and Edit share the same on/off colouring.
+- Superseded by D37: the scene-group label is always shown (single-category groups included).
 
 ## D27: Folder category config
 - Defaults live in source at `src/api/src/config/drycells.config.yml`; a `drycells.config.yml` in `DRYCELLS_DIR` replaces them entirely (no merge).
@@ -227,3 +230,48 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Visual states renamed armed→`willPlay`, stopping→`willStop` (they mean "definitely plays/stops at the boundary"). Future: editor-time mapping of which triggers the deck exposes (hardware mapping).
 - Part identity (rev 1 play-test): parts are keyed by `label ?? id`, not region id. Regions sharing a label are one musical part across scenes — one toggle gates all of them, the scene selection picks which region sounds. Unlabeled regions are each their own part (label them in the editor to unify).
 - Rev 2 (play-test, overrides the D35 "inert parts stay clickable" rule): parts confined to a single scene are not triggers — they render as informational labels and the scene pill is the boss. Clicking such a part while another scene plays only edits a mute map entry that cannot sound, which read as broken. Scene-independent parts (un-scened, or label-spanning) stay clickable; category toggles always work across scenes. Fully synced part+scene clicks (part click also selects its scene) were considered and rejected as too stateful.
+
+## D36: Stop commit point — commit before you render
+- A transition (start/stop/tempo) is a single decision with a deadline: apply it before its audio enters the lookahead horizon (where a boundary copy is first scheduled), and no earlier than the request (so changes before the boundary overwrite requested state, never undo). Scheduling ahead and deciding late are the same commitment, not two principles.
+- Stop race (play-test): a stop applied only at the boundary tick could land after the boundary copy — already rendered in the lookahead — had started, leaking its transient. Fix: `reconcileEarlyStops` commits the stop immediately (`markStop`: set `stopAt` + mute the boundary copy) only once the boundary is inside the lookahead horizon; outside it the stop stays deferred to the boundary tick (reversible, and `stopAt` is recomputed at tick time so a tempo re-anchor can't stale it). `resume` un-does a still-future stop when a later action re-includes the region.
+
+## D37: UI bugfix batch — editor cleanups, play gates, scene labels, SelectField, curve names, nav
+- Remove Detect regions: smart add (next onset after the last region, bar-snapped) is the only region add. `detectRegions`/`draftRegions` removed (supersedes D9). Add buttons (region, effect) sit below their item rows.
+- Delay default time 3/16 (`timeBeats: 0.75`) in the editor defaults and engine fallback.
+- Play is disabled when there are no playable loops (`type != oneshot`, not disabled) — the exact set Play can sound.
+- Scene-group labels are always shown (single-category groups included; `~` → `other`), superseding D26's "only when more than one scope".
+- SelectField takes two orthogonal options: `mode: field | cell` (stand-alone form control vs inline grid cell — compact chevron section) and `align: left | right`. The chevron always shows, on the side opposite the text; the input reserves that side via the section padding (Mantine's per-side padding is restored by wrapper `data-with-*-section` selectors; the old input-level selector never applied). Effects target selector is `field`/left. No inline text-align overrides.
+- Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves.
+- Nav: icon-only top bar — home (`Disc3`) + decks (`Turntable`) left, config (`Settings`) right.
+- Perform knobs sit right-aligned in the transport row (with the two-deck level knob), directly under the waveform.
+
+## D38: Slug ownership + full deck reset on song load
+- Slug identity: sidecar-authored songs claim their authored slug first, then sidecar-less files (the plain drycell file before its variants); a taken slug is disambiguated with the filename's distinguishing bits (`foundation-slab-drumhits`, `manas-beat`), numbers (`-2`) only as a last resort. Route responses carry the resolved index slug in `drycell.slug` (GET and PUT), so the audio URL derived from it always resolves to the same file. Fixes wrong-audio loads where sidecar-less drumhits/beat files stole a song's slug.
+- Loading a different song (drycell slug change) is a full deck reset (`resetDeck`): audio unloaded (`DeckAudio.unload`) and reloaded with a `loadSeq` stale-resolve guard; triggers, scenes, knobs, pending transitions cleared; `Deck` component keyed by slug so local knob state resets; deck picker guards out-of-order `fetchDrycell` responses. Same-slug loads remain metadata re-applies (live edits keep performer state and audio).
+
+## D39: Effect buses, param defaults, deck init
+- Effect units are persistent per-category buses, one unit per category, instantiated with the deck in `applyFx` independent of loops. Loop copies and one-shots route into their category's bus (no unit → master). Changing a region's category re-routes live; loop lifetime never touches effect nodes.
+- Topology change is make-before-break (`retireBranch`): build the replacement bus graph, rewire copies, ramp the old bus output to 0 over 30 ms, disconnect after the ramp. Param-only changes never rebuild.
+- One effect unit per target: import keeps the first unit and warns on duplicates (no merge); editor pickers offer unused categories only; engine identity is the category.
+- Defaults: one `FX_DEFAULTS` table in `engine.ts` (editor new-kind values, knob fallbacks, engine fallbacks for partial yml). Deferred yml completion is out of scope.
+- Load order invariant: static yml/default values apply, then perform knob positions override mapped params; mapped params stay knob-owned on metadata re-apply. Loaded decks also get the runtime tempo; tempo changes while stopped and a joining deck apply it too.
+- AudioParam writes go through `setParamAt` (`cancelScheduledValues` + `setValueAtTime`); tempo-dependent params (delay timeBeats) are re-derived at the boundary time via `setTargetTempo(bpm, at)` + `applyPerform(deck, at)`. Future tempo ramps add ramp variants to the same helper.
+- Edit mode is a clean deck: the controller is recreated on entering/leaving edit; Play remains available in edit. Add region copies everything from the last row except id and start (type, category, length, tail, scene, label).
+- Effect enable checkbox labels toggle (whole label click target).
+
+## D40: One tag component for content tags
+- One `Tag` component + `.Tag` SCSS base for every content tag (index rows, song meta, deck header, edit tag field, index tag cloud). Standard look is the dark token pill (`--accent` fill, `--bg` text); the style guide's plain-text/pale-grey tag schemes were wrong and are corrected.
+- Variants are behaviour: `display` (static), `removable` (edit field: X, click removes), `filter` (index cloud: neutral off `--pale-grey`/ink → hover ink → selected accent). Ad-hoc tag classes removed.
+- The tag cloud keeps count-based size via the `--tag-size` custom property; every other tag uses the default 0.8em.
+- Config page known/unrecognised tag lists are definition editing, not content tags — out of scope, unchanged.
+
+## D41: Config page vocabulary pills (not tags)
+- The config page's editable lists (categories, known style tag names) are definition editing, not content tags. Renamed `.CategoryPill`/`.TagPill`/`.CategoryPill-input`/`.TagSuggestion`/`.ConfigTags*` to `.VocabPill` (+ `--drag` for draggable categories), `.VocabPill-input`, `.VocabSuggestion`, `.ConfigVocab*`. Same look and behaviour as before.
+
+## D42: Vocabulary semantics — categories and style tags
+- The config defines two vocabularies (lists of allowed labels): region categories (colour-grouped, terms live in colour boxes and are dragged between them) and style tags (one group, no colour). Both share one definition chip, `VocabPill` (inline-editable input + remove), and `VocabSuggestion` for unrecognised labels found in sidecars.
+- Category terms stay neutral surface pills (their group carries the colour); style tag terms use the content-tag colour scheme (`VocabPill--tag`: accent fill, page text). Visual distinction from the song tag editor is the inline-editable definition field vs the selectable content chip.
+- Content tags remain the `Tag` component (`display | filter | removable`).
+
+## D43: Tag cloud filter uses the standard tag fill
+- Index tag cloud filters share the standard dark tag fill (accent bg, page text) — same colours as every other tag; selected filters invert (surface fill, ink text), hover accent-ink. D40/D42's neutral pale-grey off state was wrong: it left the cloud looking different from all other tags.

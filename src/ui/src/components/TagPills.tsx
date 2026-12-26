@@ -1,3 +1,5 @@
+import Tag from './Tag';
+
 interface TagPillsProps {
   tags: string[];
 }
@@ -9,9 +11,7 @@ export default function TagPills({ tags }: TagPillsProps) {
   return (
     <span className="TagPills">
       {tags.map((t) => (
-        <span key={t} className="TagPill">
-          {t}
-        </span>
+        <Tag key={t}>{t}</Tag>
       ))}
     </span>
   );
