@@ -2,11 +2,10 @@
 
 ### Current priorities
 - Thorough testing - test with a wide range of material and log bugs.
-- Polish / bugfix pass.
 - Performance params (UI/edit).
 
 #### Bugs to triage / prioritise if quick wins
-- List: tags at bottom use random different style/colours.
+- Perform params: edit ui to add/manage/configre.
 - Perform params: normalised or true range (confusing with Hz etc).
 - Perform params: no need to show knob value (different knob mode). Or maybe not… e.g. Hz fine tuning
 - Perform params: "presets" e.g. cutoff knob, add from fx end with good defaults, then customise.
@@ -49,7 +48,7 @@
 
 ## Global / general
 
-- Filled icon set — preference for filled, not outline icons; may need a new icon set (parked).
+- Filled icon set — preference for filled, not outline icons; may need a new icon set.
 - Keyboard shortcuts — decks, edit, nav.
 - Empty/loading states polish across screens.
 
@@ -67,7 +66,6 @@
 - `.asd` (Ableton) parsing as a segmentation hint (Live 12 format unsupported by known libs; mixed ages).
 
 ## Bugs / minor
-- Edit: going in or out of edit screen should stop? Or … better support for "quick edit" while playing e.g. region rename, change rating/stars?
 - Components: keyboard selection in dropdowns (arrows).
 - Docs - document all yml fields meaningfully, with full example. Fence non-domain stuff like `version` in footer/bottom. 
 - Docs - document workflow in simple terms; wave file => edit => play/part trigger => mix/jam. `scene` is confusing (I forgot). TLDR set scene when multiple alternate regions of same category that aren't supposed to play together, e.g. `beat1` `beat2`.
