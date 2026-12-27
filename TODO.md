@@ -1,9 +1,22 @@
 # Todos
 
 ### Current priorities
-- Thorough testing - test with a wide range of material and log bugs.
+- Test & polish macro knobs.
+
+#### macros / perform params polish
+- Mapped effect params … can't be adjusted on effect unit (i.e. like ableton)? Or add/mult mode? Show mapped range on knob and disabled? 
+- Perform knob on deck vs. macro editor - moving either knob should move other - need bind/observability in code. Or just hide on deck?
+- Add button needs to be aligned
+- Table width excessively given to target dropdown, more even and/or more compact.
+- Reverb … are params mappable? Do we need a nicer reverb?
+- Visual / UI needs box to connect table to knob. Note can't use category colour, since knobs can map to multiple categories/intruments. 
+- Is gear needed? e.g. just move knob to select one to edit.
+- Dropdown for curve since is standard range. Maybe no need for curve, go back to lin exp, visual dropdown might be easier to use.
+- Moving knob in editor is slow(er) than in deck?
 
 #### Bugs to triage / prioritise if quick wins
+
+
 - Macros: presets (e.g. cutoff knob — add from fx end with good defaults, then customise).
 - Editor: can't see waveform when editing ~13th region, need to scroll up/down.
 - Editor: authoring regions out of order in file (i.e. "fill" gap) is a little confusing. Seems fine but UI was designed with file order in mind.
