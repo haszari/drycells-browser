@@ -10,6 +10,7 @@ import { configureEngine, createDeckController, engineStore, setTransportTempo, 
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
+import MacroEditor from '../components/MacroEditor';
 import RatingStars from '../components/RatingStars';
 import TagPills from '../components/TagPills';
 import TagField from '../components/TagField';
@@ -297,6 +298,17 @@ export default function DrycellPage() {
               setDraft({ ...draft, effects: es });
               setDirty(true);
             }}
+          />
+          <MacroEditor
+            effects={draft.effects}
+            macros={draft.macros}
+            onChange={(ms) => {
+              setDraft({ ...draft, macros: ms });
+              setDirty(true);
+            }}
+            onMoveKnob={(slug, value) =>
+              controller?.dispatch({ type: 'moveDeckMacroKnob', deckId: id, slug, value })
+            }
           />
         </>
       )}

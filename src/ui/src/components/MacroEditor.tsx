@@ -1,0 +1,273 @@
+import { useState } from 'react';
+import { ActionIcon, Button, Group, Modal, NumberInput, TextInput } from '@mantine/core';
+import { Plus, Settings, Trash2 } from 'lucide-react';
+import type { EffectUnit, Macro, MacroMapping } from '../data/types';
+import { fxTargets, lastFxTarget, type FxTarget } from '../data/fxParams';
+import SelectField from './SelectField';
+import Knob from './Knob';
+
+interface Props {
+  effects: EffectUnit[];
+  macros: Macro[];
+  onChange: (macros: Macro[]) => void;
+  // live audition: drives the deck's knob so the mapping is heard as it is set
+  onMoveKnob: (slug: string, value: number) => void;
+}
+
+interface PendingDelete {
+  slug: string;
+  index: number;
+}
+
+function uniqueSlug(macros: Macro[]): string {
+  const used = new Set(macros.map((m) => m.slug));
+  let n = 1;
+  while (used.has(`macro${n}`)) n++;
+  return `macro${n}`;
+}
+
+function newMapping(target: FxTarget): MacroMapping {
+  return { target: target.value, segment: [0, 1], range: target.range, curve: 0 };
+}
+
+export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: Props) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<PendingDelete | null>(null);
+
+  const targets = fxTargets(effects);
+  const defaultTarget = lastFxTarget(effects);
+
+  function addMacro() {
+    if (!defaultTarget) return;
+    const slug = uniqueSlug(macros);
+    onChange([...macros, { slug, default: 0.5, mappings: [newMapping(defaultTarget)] }]);
+    setOpen(slug);
+  }
+
+  function patchMacro(slug: string, patch: Partial<Macro>) {
+    onChange(macros.map((m) => (m.slug === slug ? { ...m, ...patch } : m)));
+  }
+
+  function setSlug(oldSlug: string, raw: string) {
+    const next = raw.trim();
+    if (!next || next === oldSlug) return;
+    if (macros.some((m) => m.slug === next)) return; // duplicate — ignore
+    onChange(macros.map((m) => (m.slug === oldSlug ? { ...m, slug: next } : m)));
+    if (open === oldSlug) setOpen(next);
+  }
+
+  function knobChange(macro: Macro, v: number) {
+    onMoveKnob(macro.slug, v);
+    patchMacro(macro.slug, { default: v });
+  }
+
+  function addMapping(slug: string) {
+    if (!defaultTarget) return;
+    const macro = macros.find((m) => m.slug === slug);
+    if (!macro) return;
+    patchMacro(slug, { mappings: [...macro.mappings, newMapping(defaultTarget)] });
+  }
+
+  function patchMapping(slug: string, index: number, patch: Partial<MacroMapping>) {
+    const macro = macros.find((m) => m.slug === slug);
+    if (!macro) return;
+    patchMacro(slug, {
+      mappings: macro.mappings.map((mm, j) => (j === index ? { ...mm, ...patch } : mm)),
+    });
+  }
+
+  function changeTarget(slug: string, index: number, v: string | null) {
+    if (!v) return;
+    const t = targets.find((x) => x.value === v);
+    patchMapping(slug, index, t ? { target: v, range: t.range } : { target: v });
+  }
+
+  function confirmDelete() {
+    if (!confirm) return;
+    const { slug, index } = confirm;
+    setConfirm(null);
+    const macro = macros.find((m) => m.slug === slug);
+    if (!macro) return;
+    if (macro.mappings.length === 1) {
+      onChange(macros.filter((m) => m.slug !== slug));
+      if (open === slug) setOpen(null);
+    } else {
+      patchMacro(slug, { mappings: macro.mappings.filter((_, j) => j !== index) });
+    }
+  }
+
+  const openMacro = macros.find((m) => m.slug === open) ?? null;
+  const confirmingLast = confirm
+    ? (macros.find((m) => m.slug === confirm.slug)?.mappings.length ?? 0) === 1
+    : false;
+
+  return (
+    <div className="MacroEditor">
+      <div className="MacroEditor-row">
+        {macros.map((m) => (
+          <div key={m.slug} className="MacroEditor-knob">
+            <Knob
+              label={m.slug}
+              value={m.default}
+              defaultValue={0.5}
+              format={(v) => String(Math.round(v * 100))}
+              unit="%"
+              onChange={(v) => knobChange(m, v)}
+            />
+            <ActionIcon
+              size="xs"
+              variant="transparent"
+              className="MacroEditor-gear"
+              aria-label={`${m.slug} settings`}
+              aria-pressed={open === m.slug}
+              onClick={() => setOpen(open === m.slug ? null : m.slug)}
+            >
+              <Settings size={12} />
+            </ActionIcon>
+          </div>
+        ))}
+        <Button
+          size="xs"
+          variant="subtle"
+          leftSection={<Plus size={14} />}
+          onClick={addMacro}
+          disabled={!defaultTarget}
+        >
+          Add macro
+        </Button>
+      </div>
+
+      {openMacro && (
+        <div key={openMacro.slug} className="MacroEditor-panel">
+          <div className="MacroEditor-settings">
+            <TextInput
+              size="xs"
+              aria-label="macro slug"
+              value={openMacro.slug}
+              onChange={(e) => setSlug(openMacro.slug, e.target.value)}
+            />
+          </div>
+
+          <div className="MacroEditor-table">
+            <div className="MacroEditor-head">
+              <span className="MacroEditor-th MacroEditor-th--right">curve</span>
+              <span className="MacroEditor-th MacroEditor-th--right">start pos</span>
+              <span className="MacroEditor-th MacroEditor-th--right">end pos</span>
+              <span className="MacroEditor-th">target</span>
+              <span className="MacroEditor-th MacroEditor-th--right">min</span>
+              <span className="MacroEditor-th MacroEditor-th--right">max</span>
+              <span />
+            </div>
+
+            {openMacro.mappings.map((mm, j) => {
+              const seg = mm.segment ?? [0, 1];
+              return (
+                <div className="MacroEditor-row-item" key={j}>
+                  <NumberInput
+                    size="xs"
+                    aria-label="curve"
+                    value={mm.curve}
+                    min={-10}
+                    max={10}
+                    step={1}
+                    hideControls
+                    onChange={(v) => typeof v === 'number' && patchMapping(openMacro.slug, j, { curve: v })}
+                  />
+                  <NumberInput
+                    size="xs"
+                    aria-label="start pos"
+                    value={seg[0]}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    decimalScale={2}
+                    hideControls
+                    onChange={(v) => typeof v === 'number' && patchMapping(openMacro.slug, j, { segment: [v, seg[1]] })}
+                  />
+                  <NumberInput
+                    size="xs"
+                    aria-label="end pos"
+                    value={seg[1]}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    decimalScale={2}
+                    hideControls
+                    onChange={(v) => typeof v === 'number' && patchMapping(openMacro.slug, j, { segment: [seg[0], v] })}
+                  />
+                  <SelectField
+                    size="xs"
+                    searchable
+                    data={targets}
+                    value={mm.target}
+                    onChange={(v) => changeTarget(openMacro.slug, j, v)}
+                    mode="cell"
+                    align="left"
+                  />
+                  <NumberInput
+                    size="xs"
+                    aria-label="value min"
+                    value={mm.range[0]}
+                    hideControls
+                    decimalScale={2}
+                    onChange={(v) => typeof v === 'number' && patchMapping(openMacro.slug, j, { range: [v, mm.range[1]] })}
+                  />
+                  <NumberInput
+                    size="xs"
+                    aria-label="value max"
+                    value={mm.range[1]}
+                    hideControls
+                    decimalScale={2}
+                    onChange={(v) => typeof v === 'number' && patchMapping(openMacro.slug, j, { range: [mm.range[0], v] })}
+                  />
+                  <ActionIcon
+                    size="sm"
+                    variant="transparent"
+                    aria-label="remove mapping"
+                    onClick={() => setConfirm({ slug: openMacro.slug, index: j })}
+                  >
+                    <Trash2 size={14} />
+                  </ActionIcon>
+                </div>
+              );
+            })}
+          </div>
+
+          <Group gap="xs" mt="xs">
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<Plus size={14} />}
+              onClick={() => addMapping(openMacro.slug)}
+              disabled={!defaultTarget}
+            >
+              Add mapping
+            </Button>
+          </Group>
+        </div>
+      )}
+
+      <Modal
+        opened={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Delete mapping?"
+        centered
+        size="sm"
+      >
+        <p className="Drycell-sub">
+          {confirmingLast
+            ? 'This is the last mapping — the macro is deleted with it.'
+            : 'This removes the mapping.'}
+        </p>
+        <div className="Modal-actions">
+          <Button size="xs" variant="filled" onClick={confirmDelete}>
+            Delete
+          </Button>
+          <Button size="xs" variant="subtle" onClick={() => setConfirm(null)}>
+            Cancel
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
