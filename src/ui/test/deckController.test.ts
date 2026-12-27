@@ -35,7 +35,7 @@ const drycell: Drycell = {
     { id: 'hats', type: 'loop', category: 'drums', scene: 'chorus', start: 0, length: 16 },
     { id: 'bass', type: 'loop', category: 'bass', start: 0, length: 16 },
   ],
-  perform: [],
+  macros: [],
 };
 
 // Shared fakes: one virtual clock drives both the controller and the decks.
@@ -250,7 +250,7 @@ function tick(sec: number): void {
 }
 
 
-// test 7: loaded deck is fully live — tempo, static defaults, perform position
+// test 7: loaded deck is fully live — tempo, static defaults, macro position
 {
   const fxDrycell: Drycell = {
     ...drycell,
@@ -259,12 +259,11 @@ function tick(sec: number): void {
       { category: 'drums', filter: { cutoff: 500, q: 1 } },
       { category: 'bass', filter: { cutoff: 700, q: 1 } },
     ],
-    perform: [
+    macros: [
       {
-        id: 'tone',
-        name: 'Tone',
+        slug: 'tone',
         default: 0,
-        map: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 'lin' }],
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
       },
     ],
   };
@@ -281,7 +280,7 @@ function tick(sec: number): void {
   };
   assert(
     lastSet(fakeCtx.biquads[before].frequency) === 200,
-    'perform default position applied on load, overriding the static yml value'
+    'macro default position applied on load, overriding the static yml value'
   );
   assert(lastSet(fakeCtx.biquads[before + 1].frequency) === 700, 'unmapped param keeps the yml value');
   assert(
@@ -302,7 +301,7 @@ function tick(sec: number): void {
   });
   assert(
     lastSet(fakeCtx.biquads[before].frequency) === 200,
-    'perform-mapped param stays knob-owned after a metadata re-apply'
+    'macro-mapped param stays knob-owned after a metadata re-apply'
   );
   a.dispose();
   setTransportTempo(120);

@@ -82,11 +82,22 @@ export default function Deck({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const deckRootRef = useRef<HTMLDivElement | null>(null);
   const knobRef = useRef<Record<string, number>>({});
-  const [knob, setKnob] = useState<Record<string, number>>(() => {
-    const init = Object.fromEntries(drycell.perform.map((p) => [p.id, p.default ?? 0.5]));
-    knobRef.current = init;
-    return init;
-  });
+  const [knob, setKnob] = useState<Record<string, number>>({});
+
+  // Keep local knob state in step with the macro list: new macros join at their
+  // default, removed ones drop, and the performer's live positions are preserved
+  // across metadata re-applies.
+  useEffect(() => {
+    const defaults = Object.fromEntries(drycell.macros.map((m) => [m.slug, m.default ?? 0.5]));
+    setKnob((prev) => {
+      const next: Record<string, number> = {};
+      for (const slug of Object.keys(defaults)) {
+        next[slug] = prev[slug] !== undefined ? prev[slug] : defaults[slug];
+      }
+      knobRef.current = next;
+      return next;
+    });
+  }, [drycell.macros]);
 
   const deckState = useStore(engineStore, (s) => s.decks[id]);
   const loaded = deckState?.loaded ?? false;
@@ -206,11 +217,11 @@ export default function Deck({
   // Play sounds only playable loops (not oneshots, not disabled) — nothing to play otherwise
   const canPlay = playableLoops(drycell).length > 0;
 
-  function onKnob(knobId: string, v: number) {
-    const next = { ...knobRef.current, [knobId]: v };
+  function onKnob(slug: string, v: number) {
+    const next = { ...knobRef.current, [slug]: v };
     knobRef.current = next;
     setKnob(next);
-    controller.dispatch({ type: 'moveDeckMacroKnob', deckId: id, knobId, value: v });
+    controller.dispatch({ type: 'moveDeckMacroKnob', deckId: id, slug, value: v });
   }
 
   const playCls = deckVisual === 'playing'
@@ -310,17 +321,19 @@ export default function Deck({
           })}
         </div>
 
-        {(transportEnd || drycell.perform.length > 0) && (
+        {(transportEnd || drycell.macros.length > 0) && (
           <div className="Deck-transport-end">
-            {drycell.perform.length > 0 && (
-              <div className="Deck-perform">
-                {drycell.perform.map((p) => (
+            {drycell.macros.length > 0 && (
+              <div className="Deck-macros">
+                {drycell.macros.map((p) => (
                   <Knob
-                    key={p.id}
-                    label={p.name}
-                    value={knob[p.id] ?? p.default ?? 0.5}
+                    key={p.slug}
+                    label={p.slug}
+                    value={knob[p.slug] ?? p.default ?? 0.5}
                     defaultValue={p.default ?? 0.5}
-                    onChange={(v) => onKnob(p.id, v)}
+                    format={(v) => String(Math.round(v * 100))}
+                    unit="%"
+                    onChange={(v) => onKnob(p.slug, v)}
                   />
                 ))}
               </div>

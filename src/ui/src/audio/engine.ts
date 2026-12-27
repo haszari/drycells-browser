@@ -2,24 +2,28 @@
 // The dumb audio engine (audioEngine.ts) and the smart deck controller
 // (deckController.ts) build on these. Framework-agnostic.
 
-import type { Drycell, EffectUnit, FxChain, FxEffect, PerformParam, Region } from '../data/types';
+import type { Drycell, EffectUnit, FxChain, FxEffect, Region } from '../data/types';
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
 }
 
-// Map a 0–1 knob value through a segment + range + curve (D7).
+// Map a 0–1 knob value through a segment + range + curve.
+// `curve` is continuous -10..+10: 0 linear; negative slow→fast (t^>1);
+// positive fast→slow (t^<1). exponent = 10^(-curve/10).
 export function mapKnob(
   v: number,
   segment: [number, number] | undefined,
   range: [number, number],
-  curve: PerformParam['map'][number]['curve']
+  curve: number
 ): number {
   const [s0, s1] = segment ?? [0, 1];
   let t = (v - s0) / (s1 - s0);
   t = clamp(t, 0, 1); // off-segment clamps at segment ends
-  if (curve === 'exp') t = t * t;
-  else if (curve === 'log') t = Math.sqrt(t);
+  if (curve !== 0) {
+    const exponent = Math.pow(10, -curve / 10);
+    t = Math.pow(t, exponent);
+  }
   return range[0] + t * (range[1] - range[0]);
 }
 

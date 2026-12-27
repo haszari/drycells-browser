@@ -251,7 +251,7 @@ export class DeckAudio {
   }
 
   // Re-derive tempo-dependent params from the effects config at the current
-  // target tempo; perform-mapped overrides are re-applied by the controller.
+  // target tempo; macro-mapped overrides are re-applied by the controller.
   private retimeDelays(at: number): void {
     for (const u of this.effects) {
       const delay = unitFx(u).delay;

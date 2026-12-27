@@ -41,20 +41,21 @@ export interface Region {
   tail?: number; // beats past the loop point (start + length); absent = 0
 }
 
-export type Curve = 'lin' | 'exp' | 'log';
-
-export interface PerformMapEntry {
+// One macro→param mapping. `segment` is the active part of the macro knob
+// (start pos / end pos, 0–1); `range` is the param's value min / value max;
+// `curve` is continuous -10..+10 (0 linear, negative slow→fast, positive
+// fast→slow). `lin`/`exp`/`log` are accepted as import aliases only.
+export interface MacroMapping {
   target: string; // category:<name>.<kind>.<param>
   segment?: [number, number];
   range: [number, number];
-  curve: Curve;
+  curve: number;
 }
 
-export interface PerformParam {
-  id: string;
-  name: string;
+export interface Macro {
+  slug: string;
   default: number; // 0–1
-  map: PerformMapEntry[];
+  mappings: MacroMapping[];
 }
 
 export interface DrycellMeta {
@@ -72,5 +73,5 @@ export interface Drycell {
   drycell: DrycellMeta;
   effects: EffectUnit[];
   regions: Region[];
-  perform: PerformParam[];
+  macros: Macro[];
 }

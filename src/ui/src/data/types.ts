@@ -29,20 +29,19 @@ export interface Region {
   tail?: number; // beats past the loop point (start + length); absent = 0
 }
 
-export type Curve = 'lin' | 'exp' | 'log';
-
-export interface PerformMapEntry {
+// One macro→param mapping. `segment` = active knob part (start/end pos, 0–1);
+// `range` = value min/max; `curve` = -10..+10 (0 linear, − slow→fast, + fast→slow).
+export interface MacroMapping {
   target: string;
   segment?: [number, number];
   range: [number, number];
-  curve: Curve;
+  curve: number;
 }
 
-export interface PerformParam {
-  id: string;
-  name: string;
+export interface Macro {
+  slug: string;
   default: number;
-  map: PerformMapEntry[];
+  mappings: MacroMapping[];
 }
 
 export interface Drycell {
@@ -58,7 +57,7 @@ export interface Drycell {
   };
   effects: EffectUnit[];
   regions: Region[];
-  perform: PerformParam[];
+  macros: Macro[];
 }
 
 export interface DrycellIndexItem {
