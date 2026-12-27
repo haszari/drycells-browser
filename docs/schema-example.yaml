@@ -56,19 +56,18 @@ regions:                  # flat, file/timeline order
     length: 0.4
     category: hit
 
-perform:                  # song-level macros (knobs 0–1)
-  - id: tone
-    name: Tone
-    default: 0.5
-    map:
+macros:                  # song-level macro controls (knobs 0–1)
+  - slug: tone
+    default: 0.5          # 0–1; the load position
+    mappings:
       - target: category:drums.reverb.decay   # <target>.<kind>.<param>
-        segment: [0.0, 0.5]
-        range: [0.5, 4.0]
-        curve: exp
+        segment: [0.0, 0.5]   # start pos / end pos (active part of the knob)
+        range: [0.5, 4.0]     # value min / value max (order sets direction)
+        curve: -3             # -10..+10; 0 linear, − slow→fast, + fast→slow
       - target: category:bass.filter.cutoff
         segment: [0.5, 1.0]
         range: [200, 12000]
-        curve: lin
+        curve: 0
 ```
 
 ## Rules
@@ -80,5 +79,6 @@ perform:                  # song-level macros (knobs 0–1)
 - effects target a category (independent effect units).
 - A scene group is derived at play time: categories sharing a scene value collapse into one scene group, transitively.
 - Un-scened region = always plays.
-- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last).
+- Legacy macro shape (`perform`, `id`/`name`, `map`, `curve: lin|exp|log`) is accepted on import and migrated; export writes `macros` with numeric `curve`.
+- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last); macro `slug, default, mappings`; mapping `target, segment, range, curve`.
 - Strings quoted only when required; booleans literal; numbers for time/params.

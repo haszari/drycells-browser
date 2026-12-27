@@ -241,7 +241,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Play is disabled when there are no playable loops (`type != oneshot`, not disabled) — the exact set Play can sound.
 - Scene-group labels are always shown (single-category groups included; `~` → `other`), superseding D26's "only when more than one scope".
 - SelectField takes two orthogonal options: `mode: field | cell` (stand-alone form control vs inline grid cell — compact chevron section) and `align: left | right`. The chevron always shows, on the side opposite the text; the input reserves that side via the section padding (Mantine's per-side padding is restored by wrapper `data-with-*-section` selectors; the old input-level selector never applied). Effects target selector is `field`/left. No inline text-align overrides.
-- Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves.
+- Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves. *(Curve model superseded by D44: numeric -10..+10, with lin/exp/log as import aliases.)*
 - Nav: icon-only top bar — home (`Disc3`) + decks (`Turntable`) left, config (`Settings`) right.
 - Perform knobs sit right-aligned in the transport row (with the two-deck level knob), directly under the waveform.
 
@@ -275,3 +275,11 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D43: Tag cloud filter uses the standard tag fill
 - Index tag cloud filters share the standard dark tag fill (accent bg, page text) — same colours as every other tag; selected filters invert (surface fill, ink text), hover accent-ink. D40/D42's neutral pale-grey off state was wrong: it left the cloud looking different from all other tags.
+
+## D44: Perform params → macro controls; numeric curve -10..+10
+- Rename `perform` → `macros`, `PerformParam` → `Macro`, `PerformMapEntry` → `MacroMapping`. Per macro: `slug` (was `id`; `name` dropped — slug is the label), `default`, `mappings` (was `map`). Per mapping: `target`, `segment`, `range`, `curve`.
+- Lenient import accepts the legacy shape (`perform`, `id`/`name`, `map`) and migrates on export; supersedes D7's field names.
+- Curve is now a continuous number `-10..+10` (`t^(10^(-curve/10))`: 0 linear, negative slow→fast, positive fast→slow). `lin`/`exp`/`log` are kept as import aliases only (`lin`→0, `exp`→-3, `log`→+3), superseding D37's curve-name rule (D37 said no lenient aliases; the user asked to keep these three as aliases).
+- Macros are edited in a new `MacroEditor` below `FxEditor` in edit mode: a row of knobs (slug label, % value flash) + Add macro; gear icon per knob toggles the slug field and mapping table (curve, start pos, end pos, target, min, max, delete; Add mapping). Add macro targets the last effect param by default; deleting the last mapping deletes the macro (confirmed).
+- FX param metadata (labels, ranges, steps, units, macro-targetable params) is extracted to a shared `data/fxParams.ts` table, consumed by both `FxEditor` and `MacroEditor`.
+- Note for later: standardise id/slug naming across yml (regions use `id`, drycells and macros use `slug`).

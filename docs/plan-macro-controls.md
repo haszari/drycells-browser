@@ -2,7 +2,7 @@
 
 Branch: `feat/macro-controls`
 
-Status: approved. All 4 questions resolved (below); implementing.
+Status: implemented (commits cb12842, 41950ba, 30cd27a, and docs).
 
 ## Goal
 

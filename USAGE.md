@@ -12,13 +12,13 @@
 - Play plays the enabled loops for the selected scenes, in sync. Click again to stop; the stop lands on the next phrase boundary and the Play button pulses while pending. A cold start (nothing playing) is immediate. Play is disabled when there are no playable loops.
 - Scene tag pills switch each derived scene group; changes land on the next phrase boundary — the incoming scene pulses (willPlay), the outgoing one pulses dim (willStop). Scene groups combine independently; each group is labelled on the left. Scene triggers are ignored while a stop is pending.
 - The trigger grid under the transport row toggles each category (instrument) and its parts: category pill first, part pills after. Regions sharing a label are one part across scenes — the toggle gates all of them and the scene selection picks which region sounds; unlabeled regions are each their own part. Toggling while stopped pre-configures the mute map (the deck starts with the chosen subset); while playing, changes land on the next phrase boundary. Re-triggering a category with every part off enables one part automatically (the first that can sound in the current scene) so the toggle always does something. Parts that cannot sound in the current scene are dimmed but still toggleable — their scene is not selected, or their category is off.
-- Turn perform knobs while playing (applied immediately).
+- Turn macro knobs while playing (applied immediately).
 - Edit mode: click stars next to bpm/key to rate (0–5); style tag field on the play row (right-aligned) with suggestions, pills and remove X.
 - Pencil icon next to the title enters edit mode (lit while editing); it is a link, so cmd-click opens edit in a new tab. Entering or leaving edit resets the deck (playback stops, clean state).
 
 ## Two decks
 
-- `/decks` shows two decks side by side. Each has a drycell picker (disabled while the deck is playing — stop the deck to load; picking a different drycell resets the deck and loads its audio), the standard deck (waveform, Play, scene pills, perform knobs) and a level fader.
+- `/decks` shows two decks side by side. Each has a drycell picker (disabled while the deck is playing — stop the deck to load; picking a different drycell resets the deck and loads its audio), the standard deck (waveform, Play, scene pills, macro knobs) and a level fader.
 - A global tempo control (50–200 bpm) sits above the decks. Both decks time-stretch to it (`playbackRate = global / source`), so they stay in sync on one beat grid.
 - Decks share one clock: the first to play anchors beat 0, the second joins at the next phrase boundary; the transport stops when the last deck stops.
 - Global tempo changes land on the next phrase boundary, like scene changes.
@@ -33,6 +33,7 @@
 - Length: double/half stepper, or type a beat value.
 - Save: top right, writes the sidecar YAML; Cancel left of Save abandons edits (confirms when dirty).
 - Effects: add an effect unit (one per category; the picker offers unused categories), enable filter, delay or reverb (click its name or checkbox), set params with the knobs.
+- Macros: below effects, a row of macro knobs (each shows its slug; the % value flashes while turning) with Add macro on the right. Each macro's gear icon opens its slug field and mapping table (curve, start pos, end pos, target, min, max); Add mapping adds a row. Add macro starts with one mapping targeting the last effect param. Deleting a mapping confirms; deleting the last one deletes the macro.
 
 Data format: [docs/data-format.md](./docs/data-format.md)
 

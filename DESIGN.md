@@ -24,11 +24,11 @@ The app runs locally: a Node server owns the audio folder and its sidecar YAML f
 - scene: optional string on a region; picks that region when its scene group selects the same scene. Un-scened regions always play.
 - scene group: derived at play time, never authored or serialized. Categories sharing a scene value collapse into one scene group, transitively; disjoint scene values form independent scene groups.
 - effect unit: independent multi-effects box (filter, delay, reverb) targeted at a category.
-- perform param: song-level macro knob (0-1) driving effect params via segment, range and curve.
+- macro (macro control): song-level knob (0-1) mapping onto effect params via mappings; each mapping has a curve, a segment (active part of the knob) and a range (value min/max).
 - transport: the shared tempo clock. Runs while at least one deck is playing; stops when all decks stop. Beat 0 anchors at a cold start.
 - global tempo: the transport clock's tempo (50–200 bpm); every deck time-stretches to play at it. Overridable by an external clock (Ableton Link).
 - source tempo: a deck's audio's recorded bpm (defaults to the sidecar bpm); drives the deck's stretch ratio (global / source).
-- deck: player unit for a drycell: waveform, transport, scene tags, perform knobs. Playing or paused; multiple decks coordinate to the shared clock.
+- deck: player unit for a drycell: waveform, transport, scene tags, macro knobs. Playing or paused; multiple decks coordinate to the shared clock.
 - triggered: a deck, scene or part requested to play (or to stop). Pending requests apply at the next phrase boundary; untriggering before then cancels.
 - playing: a deck, scene or part currently sounding.
 - slug: the drycell id (`acoustic-handshake`).
@@ -58,11 +58,11 @@ Effects are independent effect units, not derived from regions. There is one uni
 
 Each unit is a persistent bus instantiated with the deck, independent of region and loop lifetime. A region routes into its category's bus; a category without a unit routes straight to the deck. Changing a region's category re-routes it live, and effect tails survive loop transitions. The chain is linear; reverb and delay are inserts with internal wet/dry; canonical order is filter, delay, reverb.
 
-Parameter defaults come from one shared table: the editor writes them when enabling a kind, the engine falls back to them for missing keys. On load static values apply first, then perform knob positions override their mapped params. While playing, parameter edits update the live bus; add/remove/retarget swaps the bus without stopping playback.
+Parameter defaults come from one shared table: the editor writes them when enabling a kind, the engine falls back to them for missing keys. On load static values apply first, then macro knob positions override their mapped params. While playing, parameter edits update the live bus; add/remove/retarget swaps the bus without stopping playback.
 
-### Perform params
+### Macros
 
-The only exposed controls are `perform` macros: knobs (0-1) mapping onto effect params (future: generic deck controls like level, mix, tempo). Each map entry owns a `segment` of the knob, driving a `range` with a `curve` (`lin | exp | log`; direction comes from the range order); outside its segment a target clamps at the segment end. A macro's `default` position applies on load; effect params not targeted stay at their static config.
+The only exposed controls are macros: knobs (0-1, shown as %) mapping onto effect params (future: generic deck controls like level, mix, tempo). Each mapping owns a `segment` of the knob (its active part), a `range` (value min/max, direction from the range order), and a `curve` (continuous `-10..+10`: 0 linear, negative slow→fast, positive fast→slow); outside its segment a target clamps at the segment end. A macro's `default` position applies on load; effect params not targeted stay at their static config.
 
 ### Transport
 

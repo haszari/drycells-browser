@@ -70,7 +70,7 @@ phrase:
 - `drycell`: slug, title, bpm, key, rating (0–5), firstBeatSec, tags (style tags).
 - `effects`: independent effect units. Each targets a `category: <name>` and holds any of `filter`, `delay`, `reverb`.
 - `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `tail` (beats past the loop point, optional), `category`, `scene`, `label`, `disabled`.
-- `perform`: song-level macro knobs mapping to effect params. Each map entry has `target` (`<target>.<kind>.<param>`), optional `segment` `[0,1]` slice, `range` `[from, to]` (order sets direction), and `curve` `lin | exp | log`.
+- `macros`: song-level macro knobs mapping to effect params. Each macro has `slug`, `default` (0–1), and `mappings`; each mapping has `target` (`<target>.<kind>.<param>`), optional `segment` `[start, end]` (active part of the knob), `range` `[from, to]` (value min/max; order sets direction), and `curve` `-10..+10` (0 linear, negative slow→fast, positive fast→slow). Legacy `lin`/`exp`/`log` curve names are accepted on import only.
 
 ## Rules
 
@@ -90,5 +90,7 @@ phrase:
 - drycell: `slug, title, bpm, key, rating, firstBeatSec, tags`
 - region: `id, type, start, length, tail, category, scene, label, disabled` (unknown custom keys kept last)
 - effect unit: `category`, then `filter, delay, reverb`
+- macro: `slug, default, mappings`
+- mapping: `target, segment, range, curve`
 
 Annotated example: [schema-example.yaml](./schema-example.yaml)

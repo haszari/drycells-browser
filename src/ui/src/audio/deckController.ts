@@ -203,7 +203,7 @@ function updateStore(): void {
   });
 }
 
-function applyPerform(deck: DeckRuntime, at?: number): void {
+function applyMacros(deck: DeckRuntime, at?: number): void {
   for (const p of deck.macros) {
     const v = deck.knob[p.slug] ?? p.default ?? 0.5;
     for (const m of p.mappings) {
@@ -367,7 +367,7 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
   // values, then macro knob positions (mapped params are knob-owned)
   deck.audio.setTargetTempo(clock.tempo);
   deck.audio.applyFx(d.effects ?? []);
-  applyPerform(deck);
+  applyMacros(deck);
   for (const r of d.regions) deck.audio.updateRegion(r);
   if (newSong) {
     // full audio load; a stale resolve (a newer song picked meanwhile) must not
@@ -412,7 +412,7 @@ function triggerDeck(deck: DeckRuntime): void {
   } else {
     // joining the running transport: bring the deck's tempo and params in line
     deck.audio.setTargetTempo(clock.tempo);
-    applyPerform(deck);
+    applyMacros(deck);
     markPending(deck);
   }
   updateStore();
@@ -501,7 +501,7 @@ function togglePart(deck: DeckRuntime, partName: string, on: boolean): void {
 
 function moveKnob(deck: DeckRuntime, slug: string, value: number): void {
   deck.knob[slug] = value;
-  applyPerform(deck);
+  applyMacros(deck);
 }
 
 function setDeckSourceTempo(deck: DeckRuntime, bpm: number): void {
@@ -538,7 +538,7 @@ function onTick(): void {
         for (const deck of decks.values()) {
           deck.audio.setTargetTempo(pendingTempo.bpm, boundaryTime);
           if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
-          applyPerform(deck, boundaryTime);
+          applyMacros(deck, boundaryTime);
         }
         pendingTempo.scheduled = true;
       }
@@ -644,7 +644,7 @@ export function setTransportTempo(bpm: number): void {
     clock = { ...clock, tempo };
     for (const deck of decks.values()) {
       deck.audio.setTargetTempo(tempo);
-      applyPerform(deck);
+      applyMacros(deck);
     }
     updateStore();
     return;
