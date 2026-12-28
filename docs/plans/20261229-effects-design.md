@@ -29,6 +29,26 @@ Table schema:
 
 Table row order is param display order in UI.
 
+## Macro mapping defaults
+
+- Each param preset defines default mapping `range` and `curve`; `segment` has no preset.
+- Presets defined for tweakable 1 and 2 params only; tweakable 3 params remain selectable with fallback mapping `range = full param range`, `curve = 0`.
+- New mapping: `range` and `curve` from target param preset; `segment = [0, 1]`.
+- Changing an existing mapping's target:
+  - same param type (same param key, e.g. `cutoff` on another effect unit): keep all mapping values, only target changes.
+  - different param type: apply new target's preset `range` and `curve`; keep existing `segment` unchanged.
+- Macro target dropdown order: tweakable ascending (1, then 2, then 3), then unit type order level → filter → delay → reverb, then hierarchy (top-level unit params before nested prefilter params), then param display order.
+
+### Mapping presets
+
+| Param | Preset range; display | Curve |
+|---|---|---|
+| level `fader`, filter `mix`, delay `send`, delay `mix`, reverb `send`, reverb `character`, reverb `mix`, prefilter `mix` | 0–1; % | 0 |
+| filter `cutoff`, prefilter `cutoff` | 200–12000 Hz | -5 |
+| filter `q`, prefilter `q` | 0.7–8 | 0 |
+| delay `feedback` | 0–1; % | 0 |
+| reverb `decay` | 0.1–20 s | 0 |
+
 ## Effect UI controls (shared component library)
 
 - Shared standard components: `PillToggle` (effect enable toggle, label inside pill) and `PillRadio` (segmented mode radio, label beside).
@@ -71,6 +91,8 @@ Table row order is param display order in UI.
 
 Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in each using effect's row.
 
+- Nested/secondary module: params are tweakable 2 (mode 3), UI renders its controls with small knobs, and macro target dropdown sorts its items after the unit's top-level params.
+
 ## 3. Delay
 
 | Param | Role | Range; display | Default | Tweakable |
@@ -86,14 +108,9 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | Param | Role | Range; display | Default | Tweakable |
 |---|---|---|---|---|
 | `send` | adjust input signal to reverb unit | 0–1; % | 1 | 1 |
-| `decay` | tail length | single performable reverb length/tail/time/decay param, e.g. envelope on longest impulse response/delay | 8s | 1 |
+| `decay` | tail length | 0.1–20 s, linear; s | 8s | 1 |
 | `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
-| `character` | space/character TBD needs better definition, e.g. booth=cathedral or density | 0–1; % | cavernous/80% | 2 |
+| `character` | density/texture morph: 0 dense/smooth/plate-like → 1 sparse/diffuse/roomy (allpass diffusion, damping, early-reflection density) | 0–1; % | 80% | 2 |
 | `mix` | wet/dry adjust | 0–1; % | 25% | 2 |
 
 - Algorithm: Freeverb-style algorithmic reverb (8 parallel damped feedback combs + 4 series allpass per channel). See [reverb architecture options](./20261229-reverb-architecture-options.md).
-
-## todo / open
-
-- Reverb design & tweakable time.
-- Smart default ranges when add macro mapping. 
