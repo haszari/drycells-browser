@@ -307,6 +307,70 @@ function tick(sec: number): void {
   setTransportTempo(120);
 }
 
+// test 8: targeted macro updates — default-only is silent; mapping changes
+// re-apply static fx then macros; knob positions are preserved
+{
+  const macrosDrycell: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'macrosong', title: 'macrosong' },
+    effects: [
+      { category: 'drums', filter: { cutoff: 500, q: 1 } },
+      { category: 'bass', filter: { cutoff: 700, q: 1 } },
+    ],
+    macros: [
+      {
+        slug: 'tone',
+        default: 0,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
+      },
+    ],
+  };
+  const a = createDeckController({ deckId: 'deck-macro-set' });
+  const before = fakeCtx.biquads.length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-macro-set', d: macrosDrycell });
+  const freq = fakeCtx.biquads[before].frequency;
+  const sets = () => freq.events.filter((e) => e.method === 'set');
+  const lastSet = () => {
+    const s = sets();
+    return s.length ? s[s.length - 1].value : undefined;
+  };
+  assert(lastSet() === 200, 'macro default applied on load');
+
+  const setsBeforeDefault = sets().length;
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-macro-set',
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.9,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
+      },
+    ],
+  });
+  assert(
+    sets().length === setsBeforeDefault && lastSet() === 200,
+    'default-only macro change does no audio work'
+  );
+
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-macro-set',
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.9,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [400, 2000], curve: 0 }],
+      },
+    ],
+  });
+  assert(lastSet() === 400, 'mapping change re-applies with the preserved knob position');
+
+  a.dispatch({ type: 'setDeckMacros', deckId: 'deck-macro-set', macros: [] });
+  assert(lastSet() === 500, 'removing a macro restores the static yml value');
+  a.dispose();
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

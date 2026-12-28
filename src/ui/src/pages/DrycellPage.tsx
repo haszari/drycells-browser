@@ -60,7 +60,9 @@ export default function DrycellPage() {
     };
   }, [id, categoryConfig, editMode]);
 
-  // load (or refresh) the drycell into the deck — audio loads once, metadata applies live
+  // load (or refresh) the drycell into the deck — audio loads once, metadata applies live.
+  // Macro changes have their own targeted effect below; they do not replay the
+  // whole drycell.
   useEffect(() => {
     if (!controller || !data) return;
     setTransportTempo(data.drycell.bpm ?? 120); // single-deck page plays at the drycell's own bpm
@@ -70,7 +72,24 @@ export default function DrycellPage() {
       d: draft ?? data,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, controller, data, draft]);
+  }, [
+    id,
+    controller,
+    data,
+    draft?.drycell.slug,
+    draft?.drycell.bpm,
+    draft?.drycell.firstBeatSec,
+    draft?.effects,
+    draft?.regions,
+  ]);
+
+  // Macro definition changes are a targeted controller update (default-only
+  // changes skip audio work).
+  useEffect(() => {
+    if (!controller || !draft) return;
+    controller.dispatch({ type: 'setDeckMacros', deckId: id, macros: draft.macros });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, controller, draft?.macros]);
 
   // The draft is the whole working drycell and exists only in edit mode.
   // View mode reads `data` directly — the draft is never a display source.

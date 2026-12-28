@@ -504,6 +504,35 @@ function moveKnob(deck: DeckRuntime, slug: string, value: number): void {
   applyMacros(deck);
 }
 
+// Structure of the macro definitions ignoring `default` (a load-time value).
+function macrosSig(macros: Macro[]): string {
+  return macros
+    .map((m) => {
+      const mappings = m.mappings
+        .map((mm) => `${mm.target}|${mm.segment?.join(',') ?? ''}|${mm.range.join(',')}|${mm.curve}`)
+        .join(';');
+      return `${m.slug}:${mappings}`;
+    })
+    .join('||');
+}
+
+// Targeted macro definition update from the edit draft. Default-only changes
+// need no audio work (live positions came through moveDeckMacroKnob). Mapping or
+// slug changes re-apply static fx then macros so removed mappings restore
+// static values without reloading the drycell.
+function setDeckMacros(deck: DeckRuntime, macros: Macro[]): void {
+  const prevSig = macrosSig(deck.macros);
+  deck.macros = macros;
+  const nextKnob: Record<string, number> = {};
+  for (const m of macros) {
+    nextKnob[m.slug] = deck.knob[m.slug] ?? m.default ?? 0.5;
+  }
+  deck.knob = nextKnob;
+  if (macrosSig(macros) === prevSig) return;
+  if (deck.drycell) deck.audio.applyFx(deck.drycell.effects ?? []);
+  applyMacros(deck);
+}
+
 function setDeckSourceTempo(deck: DeckRuntime, bpm: number): void {
   const tempo = Math.min(200, Math.max(50, bpm));
   deck.dirtyState = true;
@@ -619,6 +648,9 @@ function dispatchAction(action: DeckAction): void {
       break;
     case 'moveDeckMacroKnob':
       moveKnob(deck, action.slug, action.value);
+      break;
+    case 'setDeckMacros':
+      setDeckMacros(deck, action.macros);
       break;
     case 'setDeckSourceTempo':
       setDeckSourceTempo(deck, action.bpm);

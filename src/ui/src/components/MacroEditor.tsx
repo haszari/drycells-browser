@@ -57,7 +57,11 @@ export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: P
   }
 
   function knobChange(macro: Macro, v: number) {
+    // live audition only; the default is persisted on gesture end
     onMoveKnob(macro.slug, v);
+  }
+
+  function knobCommit(macro: Macro, v: number) {
     patchMacro(macro.slug, { default: v });
   }
 
@@ -113,6 +117,7 @@ export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: P
               format={(v) => String(Math.round(v * 100))}
               unit="%"
               onChange={(v) => knobChange(m, v)}
+              onChangeEnd={(v) => knobCommit(m, v)}
             />
             <ActionIcon
               size="xs"

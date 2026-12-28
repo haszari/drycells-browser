@@ -10,5 +10,6 @@ export type DeckAction =
   | { type: 'toggleDeckCategory'; deckId: string; category: string; on: boolean }
   | { type: 'toggleDeckPart'; deckId: string; partName: string; on: boolean }
   | { type: 'moveDeckMacroKnob'; deckId: string; slug: string; value: number }
+  | { type: 'setDeckMacros'; deckId: string; macros: Drycell['macros'] }
   | { type: 'setDeckSourceTempo'; deckId: string; bpm: number }
   | { type: 'setDeckLevel'; deckId: string; level: number };
