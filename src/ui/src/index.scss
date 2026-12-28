@@ -796,6 +796,8 @@ button.Tag:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 0.15em;
+  // standard box: dial size is the minimum width; caption content may widen it
+  min-width: var(--knob-size, 46px);
   user-select: none;
 }
 
@@ -822,14 +824,16 @@ button.Tag:focus-visible {
   fill: var(--ink);
 }
 
-// label below, snug + centred; value crossfades in while adjusting
+// label below, snug + centred; value crossfades in while adjusting.
+// Spans the whole knob box so the edit input has the full box width.
 .Knob-caption {
+  position: relative;
   display: grid;
   align-items: center;
   justify-items: center;
+  width: 100%;
   font-size: 0.72em;
   line-height: 1.2;
-  min-width: 3.5em;
   cursor: text;
 }
 
@@ -845,22 +849,34 @@ button.Tag:focus-visible {
   opacity: 0;
 }
 
-// value entry on double-click: same box as the caption, no layout shift
+.Knob-caption--editing .Knob-caption-label,
+.Knob-caption--editing .Knob-caption-value {
+  visibility: hidden;
+}
+
+// value entry on double-click: overlays the whole caption box, never changes
+// the knob's footprint (spans stay in layout, hidden)
 .Knob-input {
+  position: absolute;
+  inset: 0;
   box-sizing: border-box;
   width: 100%;
-  min-width: 3.5em;
+  min-width: 0;
   margin: 0;
-  padding: 0 0.1em;
+  padding: 0;
   border: none;
-  border-bottom: 1px solid var(--muted);
-  background: none;
+  background: transparent;
+  color: var(--ink);
   outline: none;
   font: inherit;
-  font-size: 0.72em;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   text-align: center;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
 }
 
 // the label↔value crossfade applies only in label mode; value mode's caption
@@ -875,24 +891,6 @@ button.Tag:focus-visible {
 
 .Knob--readonly .Knob-caption {
   cursor: default;
-}
-
-.Knob-input {
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.72em;
-  line-height: 1.2;
-  text-align: center;
-  padding: 0;
-  min-width: 3.5em;
-  outline: none;
-
-  &:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
