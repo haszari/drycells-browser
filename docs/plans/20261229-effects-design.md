@@ -2,16 +2,20 @@
 
 Status: intended-state draft. Order: level → filter → delay → reverb.
 
-## Shared model
+## Effects principles
 
 - One effect unit per category; canonical chain/editor order: level → filter → delay → reverb.
-- Presence enables an effect.
+- Presence enables level/delay/reverb effects; filter enable is its mode pill-radio (`off` bypasses).
 - Delay and reverb standard layout: prefilter + send + mix (mix still tunes).
+- Delay/reverb `send`/`mix` routing: parallel wet-send, dry unity — `out = in + (in * send → prefilter → effect) * mix`. `send` adjusts input to effect/prefilter/feedback loop; `mix` trims wet output after effect.
 - Per-param definition: name, range/display, default, tweakable, preset.
 - Param order:
   - Common tweakable/mappable params prioritised left/first.
   - Config and less common or less tweakable params in middle.
   - Mix last.
+- Two knob sizes based on tweakability:
+  - 1 = current knob size
+  - 2/3 = 70% of current knob size, value field aligned, bottom of knob aligned with full size knobs
 
 Table schema:
 
@@ -23,66 +27,73 @@ Table schema:
 | `Default` | Intended value on enable / missing key. `Open` = undecided. |
 | `Tweakable` | `1` popular macro target · `2` available · `3` avoid. |
 
-Notes live as bullets below each table, keyed by param.
+Table row order is param display order in UI.
+
+## Effect UI controls (shared component library)
+
+- Shared standard components: `PillToggle` (effect enable toggle, label inside pill) and `PillRadio` (segmented mode radio, label beside).
+- Pill styling/behaviour follows app pill conventions: flat, solid active fill, hover/focus states, no borders/shadows.
+- Filter mode uses `PillRadio`, replacing the effect name/checkbox toggle:
+
+```
+[ level ]
+[ lo | band | hi | off ] filter
+[ delay ]
+[ reverb ]
+```
+
+- `level`, `delay`, `reverb` use `PillToggle` (`[ level ]`, `[ delay ]`, `[ reverb ]`).
+- Filter/prefilter `off` bypasses the filter; selecting a mode enables it.
+- Prefilter module inside delay/reverb uses the same `PillRadio` filter control.
 
 ## 1. Level
 
 | Param | Role | Range; display | Default | Tweakable |
 |---|---|---|---|---|
-| `level` | perform fader | 0–1; % | 1 | 1 |
-| `gain` | trim | -24..+24 dB; dB | 0 dB | 3 |
+| `fader` | performable/mappable part level, pre-effects | 0–1; % | 1 | 1 |
+| `gain` | trim | -24..+24 dB, linear, step 0.5; dB | 0 dB | 3 |
 
-- `level`: macro level moves/fades.
 - `gain`: adjustment only, not performance.
-- Open: keys/labels (`level`/`fader`, `gain`/`trim`); order inside level; gain taper; relation to deck master level.
+- Deck master level stays separate; this `level` block is per-category pre-effects.
 
 ## 2. Filter
 
 | Param | Role | Range; display | Default | Tweakable |
 |---|---|---|---|---|
-| `mode` | filter type | lowpass / bandpass / highpass | lowpass | 3 |
-| `cutoff` | frequency | 20–20000 Hz, log; Hz | 2000 Hz (open: nicer default) | 1 |
+| `mode` | filter type | off / lowpass / bandpass / highpass; lo / band / hi / off | lowpass | 3 |
+| `cutoff` | frequency | 20–20000 Hz, log; Hz | 20000 | 1 |
 | `q` | resonance | 0.1–20 | 1 | 2 |
+| `mix` | wet/dry adjust, smooth enable | 0–1; % | 100% | 2 |
 
-- `cutoff`: preset sweep range, not full spec.
-- Insert only, no send/mix.
-- Open: cutoff default + preset; param order.
+- `mix`: full wet/dry crossfade `out = in * (1 − mix) + filtered(in) * mix`; 0 = dry bypass, 100% = full filter (smooth enable).
+
+## Prefilter module for delay + reverb
+
+Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in each using effect's row.
 
 ## 3. Delay
 
 | Param | Role | Range; display | Default | Tweakable |
 |---|---|---|---|---|
-| `prefilter.*` | input tone | shared prefilter: params open | Open | 2 |
-| `time` | delay time | 1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 3/4, 1, 2/1, 4/1 (beats); division | 3/16 | 3 |
-| `feedback` | feedback | 0–1; % | 40% | 1 |
-| `send` | send amount | 0–1; % | Open | 1 |
-| `mix` | wet/dry tune | 0–1; % | 15% | 2 |
-
-- `prefilter`: same design as reverb.
-- `send`: main macro lever for delay amount.
-- Open: prefilter params/defaults; send vs mix semantics; insert/send mode; send/feedback defaults + presets.
+| `send` | adjust input signal to delay unit | 0–1; % | 1 | 1 |
+| `feedback` | feedback | 0–1; % | 50% | 1 |
+| `time` | delay time | 1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 3/4, 1, 2/1, 4/1 (beats) | 3/16 | 3 |
+| `filter.*` | filter input signal to delay unit |  | mode=off, cutoff=20000Hz, q=1, mix=100% | 2 |
+| `mix` | wet/dry adjust | 0–1; % | 25% | 2 |
 
 ## 4. Reverb
 
 | Param | Role | Range; display | Default | Tweakable |
 |---|---|---|---|---|
-| `prefilter.*` | input tone | shared prefilter: params open | Open | 2 |
-| `length` / `decay` | tail length | single performable time control, TBD | Open | 1 |
-| `size` | space/character (if kept) | 0–1; % | Open | 2 |
-| `send` | send amount | 0–1; % | Open | 1 |
-| `mix` | wet/dry tune | 0–1; % | 30% | 2 |
+| `send` | adjust input signal to reverb unit | 0–1; % | 1 | 1 |
+| `decay` | tail length | single performable reverb length/tail/time/decay param, e.g. envelope on longest impulse response/delay | 8s | 1 |
+| `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
+| `character` | space/character TBD needs better definition, e.g. booth=cathedral or density | 0–1; % | cavernous/80% | 2 |
+| `mix` | wet/dry adjust | 0–1; % | 25% | 2 |
 
-- `prefilter`: same design as delay.
-- `length`/`decay`: replace/absorb current size+decay; performable.
-- `send`: main macro lever (e.g. Wet Paint).
-- Open: length/decay vs size shape; send default; prefilter; send vs mix; presets.
-
-## Cross-effect
-
-- Param order in block: prefilter → main character → `send` → `mix` last.
-- Insert vs send mode / unit type: define delay/reverb routing with both send and mix.
-- Tweakable summary: level 1/gain 3; filter cutoff 1, q 2, mode 3; delay feedback+send 1, prefilter+mix 2, time 3; reverb length+send 1, prefilter+size+mix 2.
-- Defaults + presets: settle per param, notably cutoff default/preset, prefilter, send amounts, reverb length.
+- Algorithm: Freeverb-style algorithmic reverb (8 parallel damped feedback combs + 4 series allpass per channel). See [reverb architecture options](./20261229-reverb-architecture-options.md).
 
 ## todo / open
-- Filter type as dropdown vs. knob.
+
+- Reverb design & tweakable time.
+- Smart default ranges when add macro mapping. 
