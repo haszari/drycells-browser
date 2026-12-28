@@ -278,7 +278,11 @@ export default function DrycellPage() {
         <Deck
           key={liveDrycell.drycell.slug}
           id={id}
-          drycell={liveDrycell}
+          regions={liveDrycell.regions}
+          bpm={liveDrycell.drycell.bpm ?? 120}
+          firstBeatSec={liveDrycell.drycell.firstBeatSec ?? 0}
+          macros={liveDrycell.macros}
+          showMacros={!editMode}
           categoryConfig={categoryConfig}
           controller={controller}
           soloEnabled={editMode}
