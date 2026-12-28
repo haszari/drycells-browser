@@ -84,6 +84,7 @@ phrase:
 - `disabled: true` regions are skipped by Play but can still be auditioned.
 - Old `channel` region values and the `channels` block are ignored on import and dropped on save.
 - Lenient on import, canonical on export (quoting only when required).
+- Don't save defaults: only user-authored fields/params are written; omitted values resolve from app defaults. Canonical export orders/preserves present values and drops legacy keys, without injecting defaults.
 
 ## Canonical key order (export)
 

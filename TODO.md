@@ -4,6 +4,7 @@
 - Test & polish macro knobs.
 
 #### macros / perform params polish
+- Default new mapping target to last touched/adjusted effect param (instead of list position / first tweakable-1).
 
 #### Bugs to triage / prioritise if quick wins
 

@@ -5,6 +5,7 @@ How the codebase is built and maintained.
 ## Data and schema
 
 - Format and canonical key order are specified in docs/data-format.md. Code must match: lenient import, canonical export, sidecar as source of truth, beats for time, category/scene naming.
+- Don't save defaults: persist only user-authored values in sidecars; omitted fields resolve from shared/app defaults. Removing an edit restores the default.
 - UI and API types mirror each other in `src/api/src/types.ts` and `src/ui/src/data/types.ts`; change both together.
 - When schema or behaviour changes, update `docs/data-format.md`, `docs/schema-example.yaml`, `DESIGN.md`, `docs/architecture.md` and `docs/decisions.md`.
 
