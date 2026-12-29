@@ -113,4 +113,8 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
 | `wet` | wet level | 0–1; % | 25% | 2 |
 
-- Algorithm: Freeverb-style algorithmic reverb (8 parallel damped feedback combs + 4 series allpass per channel). See [reverb architecture options](./20261229-reverb-architecture-options.md).
+- Algorithm: Freeverb-style algorithmic reverb (extended 12 damped combs + 6 allpass per channel). See [reverb architecture options](./20261229-reverb-architecture-options.md).
+
+## todo / open
+
+- Reverb sound quality: current native Freeverb implementation is too ringy/coloured for a lush wash; revisit convolution IR or FDN/Dattorro (AudioWorklet) per [reverb architecture options](./20261229-reverb-architecture-options.md).

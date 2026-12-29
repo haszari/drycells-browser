@@ -75,6 +75,10 @@ Consequences:
 - Watch for DelayNode pitch glide when character changes delay lengths live; smooth/ramp or crossfade, or use worklet fractional delay lines.
 - Stereo: Freeverb doubles delay lines with +23 sample spread; mono categories still need stereo/bus output; check existing bus routing (mono/stereo channels in deck).
 
+## Current implementation gap / TODO
+
+- Native-node Freeverb (extended 12 damped combs + 6 allpass per channel, biquad damping) is stable but sounds too ringy/coloured, not a lush wash. Needs a nicer algorithm revisit: convolution with generated/dense stereo IR (ConvolverNode), or FDN/Dattorro in an AudioWorklet (see options above). Native-node Freeverb alternative tweaks (more/longer combs, true allpass, modulation, less feedback) are fallbacks, not a full fix.
+
 ## References
 
 - CCRMA Freeverb overview: https://ccrma.stanford.edu/~jos/pasp/Freeverb.html
