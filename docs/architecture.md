@@ -69,7 +69,7 @@ Key API files:
 - Canonical key orders:
   - drycell: `slug, title, bpm, key, firstBeatSec, tags`
   - region: `id, type, start, length, category, scene, label, disabled`
-  - effect unit: `category`, then `level, filter, delay, reverb`; level `fader, gain`; filter/prefilter `mode, cutoff, q, mix`; delay `send, feedback, time, filter, mix`; reverb `send, decay, filter, character, mix`
+  - effect unit: `category`, then `level, filter, delay, reverb`; level `fader, gain`; filter/prefilter `mode, cutoff, q, mix`; delay `send, feedback, time, filter, mix`; reverb `send, decay, character, filter, mix`
 - YAML: lenient parse with the `yaml` package; stringify with `indent: 2`, `lineWidth: 0` (plain unless quoting is required).
 - Filename hints (`filename.ts`): bpm regex `(\d+(\.\d+)?)\s*bpm`; key is the last remaining token matching `^[A-G](#|b)?(maj|m)?$`; descriptors stripped (`drycell(l)`, `semi drycell`, `drum hits`, `drumhits`, `vocal sample`, `stem`, `samples only`, `beat`). Sidecar values always win.
 

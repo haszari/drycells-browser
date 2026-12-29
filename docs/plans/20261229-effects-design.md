@@ -109,8 +109,8 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 |---|---|---|---|---|
 | `send` | adjust input signal to reverb unit | 0–1; % | 1 | 1 |
 | `decay` | tail length | 0.1–20 s, linear; s | 8s | 1 |
-| `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
 | `character` | density/texture morph: 0 dense/smooth/plate-like → 1 sparse/diffuse/roomy (allpass diffusion, damping, early-reflection density) | 0–1; % | 80% | 2 |
+| `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
 | `mix` | wet/dry adjust | 0–1; % | 25% | 2 |
 
 - Algorithm: Freeverb-style algorithmic reverb (8 parallel damped feedback combs + 4 series allpass per channel). See [reverb architecture options](./20261229-reverb-architecture-options.md).

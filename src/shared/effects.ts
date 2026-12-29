@@ -301,7 +301,7 @@ export const EFFECT_ROW_KEYS: Record<FxKind, readonly string[]> = {
   level: ['fader', 'gain'],
   filter: ['mode', 'cutoff', 'q', 'mix'],
   delay: ['send', 'feedback', 'time', 'filter', 'mix'],
-  reverb: ['send', 'decay', 'filter', 'character', 'mix'],
+  reverb: ['send', 'decay', 'character', 'filter', 'mix'],
 };
 
 export function isPrefilterKey(kind: FxKind, key: string): boolean {

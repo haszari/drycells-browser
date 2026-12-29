@@ -92,7 +92,7 @@ phrase:
 - drycell: `slug, title, bpm, key, rating, firstBeatSec, tags`
 - region: `id, type, start, length, tail, category, scene, label, disabled` (unknown custom keys kept last)
 - effect unit: `category`, then `level, filter, delay, reverb`
-- level: `fader, gain`; filter/prefilter: `mode, cutoff, q, mix`; delay: `send, feedback, time, filter, mix`; reverb: `send, decay, filter, character, mix`
+- level: `fader, gain`; filter/prefilter: `mode, cutoff, q, mix`; delay: `send, feedback, time, filter, mix`; reverb: `send, decay, character, filter, mix`
 - macro: `slug, default, mappings`
 - mapping: `target, segment, range, curve`
 

@@ -269,12 +269,23 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
 
     return (
       <div className={`FxEditor-effect${enabled ? ' FxEditor-effect--on' : ''}`} key={kind}>
-        <div className="FxEditor-effect-grid">
+        <div className="FxEditor-effect-grid FxEditor-effect-grid--cols">
           {EFFECT_ROW_KEYS[kind].map((key, col) => {
             const pre = isPrefilterKey(kind, key);
             const top =
               col === 0 ? (
-                <PillToggle label={kind} on={enabled} onChange={(on) => toggleKind(idx, kind, on)} />
+                <div className="FxEditor-head-inline">
+                  <PillToggle label={kind} on={enabled} onChange={(on) => toggleKind(idx, kind, on)} />
+                  {hasPrefilter && enabled && pfMode === 'off' && (
+                    <PillRadio
+                      options={filterModeOptions()}
+                      value={pfMode}
+                      label="filter"
+                      labelSide="left"
+                      onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
+                    />
+                  )}
+                </div>
               ) : pre ? (
                 <div className="FxEditor-prefilter-head">
                   <PillRadio
@@ -282,7 +293,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
                     value={pfMode}
                     label="filter"
                     labelSide="left"
-                    disabled={!enabled}
+                    disabled={!enabled || pfMode === 'off'}
                     onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
                   />
                 </div>
@@ -313,12 +324,13 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
               })()
             );
 
+            const preTopHidden = pre && (!enabled || pfMode === 'off');
             return (
               <Fragment key={key}>
                 <div
                   className={`FxEditor-cell FxEditor-cell--top${top ? '' : ' FxEditor-cell--empty'}${
                     pre ? ' FxEditor-cell--prefilter' : ''
-                  }`}
+                  }${preTopHidden ? ' FxEditor-cell--hidden' : ''}`}
                 >
                   {top}
                 </div>

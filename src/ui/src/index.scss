@@ -1311,8 +1311,8 @@ button.Tag:focus-visible {
 }
 
 // two-row grid, column-major: header cell (effect toggle / prefilter mode)
-// above its knob cell. Collapsing knob cells shrinks columns so the prefilter
-// mode pill shifts from next to the toggle into place above its knobs.
+// above its knob cell. Knob columns set the track widths; header cells use
+// inline-size containment so wider pills never widen knob columns.
 .FxEditor-effect-grid {
   display: grid;
   grid-template-rows: auto auto;
@@ -1320,11 +1320,19 @@ button.Tag:focus-visible {
   align-items: end;
   column-gap: var(--fx-gap);
   row-gap: 0.6em;
-  transition: column-gap 180ms ease, row-gap 180ms ease;
+  transition: row-gap 180ms ease;
 }
 
 .FxEditor-effect-grid--single {
   grid-template-columns: max-content;
+}
+
+.FxEditor-effect-grid--cols {
+  column-gap: 0;
+}
+
+.FxEditor-effect--on .FxEditor-effect-grid--cols .FxEditor-cell--top {
+  contain: inline-size;
 }
 
 .FxEditor-cell {
@@ -1334,16 +1342,23 @@ button.Tag:focus-visible {
 }
 
 .FxEditor-cell--bottom {
+  min-width: 0;
   max-width: 30em;
   max-height: 12em;
+  margin-right: var(--fx-gap);
   opacity: 1;
   overflow: hidden;
-  transition: max-width 180ms ease, max-height 180ms ease, opacity 160ms ease;
+  transition: max-width 180ms ease, max-height 180ms ease, opacity 160ms ease, margin-right 160ms ease;
+}
+
+.FxEditor-cell--bottom:last-child {
+  margin-right: 0;
 }
 
 .FxEditor-cell--hidden {
   max-width: 0;
   max-height: 0;
+  margin-right: 0;
   opacity: 0;
   pointer-events: none;
 }
@@ -1356,6 +1371,7 @@ button.Tag:focus-visible {
 .FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-cell--bottom {
   max-width: 0;
   max-height: 0;
+  margin-right: 0;
   opacity: 0;
   pointer-events: none;
 }
@@ -1378,6 +1394,13 @@ button.Tag:focus-visible {
   max-height: 0;
   opacity: 0;
   pointer-events: none;
+}
+
+.FxEditor-head-inline {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55em;
+  white-space: nowrap;
 }
 
 .FxEditor-cell-inner {
