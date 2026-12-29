@@ -305,3 +305,6 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 ## D48: Macro-owned effect knobs disabled; reverb level protection
 - Effect params targeted by a macro mapping render disabled (no drag/wheel/key/edit) in FxEditor; macro ownership stays per D39/D45 until a fuller mapped-param UX lands.
 - Reverb Freeverb output gain is compensated against comb feedback (sqrt(1-g²) relative to reference 0.84) so long decay values do not build up into runaway level; numeric params are clamped to their defined ranges at application time; migration clamps out-of-range macro mapping ranges. `wet` max 1 prevents out-of-spec macro mappings from exploding gain.
+
+## D49: Reverb beef-up / extended diffusion
+- Freeverb core extended to 12 damped combs + 6 allpass diffusers per channel (from 8+4), brighter damping (12 kHz dense → 6 kHz sparse) for a more white-noise tail; decay compensation reference raised to 0.98 so 50%+ decay values build into large hall tails instead of being attenuated. Allpass DC gain ~1 kept; damping Q remains -6 dB (stable, no positive feedback).

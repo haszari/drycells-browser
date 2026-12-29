@@ -148,7 +148,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
 
   const reverb = live.reverb!;
   assert(reverb.kind === 'reverb' && close(reverb.send.gain.value, 0.6) && close(reverb.wet.gain.value, 0.3), 'reverb send/wet values');
-  assert(reverb.freeverb.combs.length === 16 && reverb.freeverb.allpasses.length === 8 && reverb.freeverb.early.length === 6, 'Freeverb graph: 16 combs, 8 allpass, 6 early taps');
+  assert(reverb.freeverb.combs.length === 24 && reverb.freeverb.allpasses.length === 12 && reverb.freeverb.early.length === 6, 'Freeverb graph: 24 combs, 12 allpass, 6 early taps');
   assert(ctx.mergers.length === 1, 'Freeverb stereo merger created');
   assert(reverb.freeverb.combs.every((c) => c.damp.Q.value === -6), 'Freeverb damping Q -6 dB (no resonant >1 gain in feedback loop)');
   assert(reverb.freeverb.combs.every((c) => c.feedback.gain.value < 1), 'Freeverb comb feedback < 1');

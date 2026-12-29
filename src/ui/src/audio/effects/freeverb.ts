@@ -6,23 +6,23 @@
 
 import { setParamAt } from './params';
 
-const COMB_TUNINGS = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617];
-const ALLPASS_TUNINGS = [556, 441, 341, 225];
+const COMB_TUNINGS = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617, 1663, 1759, 1847, 1933];
+const ALLPASS_TUNINGS = [556, 441, 341, 225, 157, 109];
 const STEREO_SPREAD = 23;
 const REFERENCE_RATE = 44100;
 const INPUT_GAIN = 0.015;
 const MAX_DELAY_SEC = 1;
 
 // character 0 = dense/smooth/plate-like; 1 = sparse/diffuse/roomy
-const DAMPING_HZ_DENSE = 9000;
-const DAMPING_HZ_SPARSE = 2500;
-const ALLPASS_GAIN_DENSE = 0.52;
+const DAMPING_HZ_DENSE = 12000;
+const DAMPING_HZ_SPARSE = 6000;
+const ALLPASS_GAIN_DENSE = 0.54;
 const ALLPASS_GAIN_SPARSE = 0.5;
 const EARLY_DELAYS_SEC = [0.007, 0.011, 0.017];
 const EARLY_GAIN_DENSE = [0.3, 0.2, 0.12];
 const EARLY_GAIN_SPARSE = [0.12, 0.04, 0];
 // Reference comb feedback for gentle long-decay level compensation.
-const REFERENCE_FEEDBACK = 0.95;
+const REFERENCE_FEEDBACK = 0.98;
 // Compensate Freeverb's low input fixedgain so wet is audible at normal mix levels.
 const OUTPUT_GAIN = 4;
 
