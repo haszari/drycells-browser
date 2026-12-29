@@ -103,7 +103,7 @@ export function applyReverbParam(
   if (param === 'send') setParamAt(live.send.gain, Math.min(1, Math.max(0, raw)), at);
   else if (param === 'wet') setParamAt(live.wet.gain, Math.min(1, Math.max(0, raw)), at);
   else if (param === 'decay') {
-    const v = Math.min(20, Math.max(0.1, raw));
+    const v = Math.min(8, Math.max(0.1, raw));
     live.decay = v;
     if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'decay', v, at);
     else applyConvolutionParam(ctx, live.core.live, 'decay', v, at);

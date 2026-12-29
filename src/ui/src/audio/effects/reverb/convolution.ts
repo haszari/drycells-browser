@@ -20,6 +20,11 @@ export const REVERB_PROFILES: readonly IrProfile[] = [
 ] as const;
 
 export const REVERB_IR_FADE_SEC = 0.2;
+const REVERB_DECAY_MIN = 0.1;
+const REVERB_DECAY_MAX = 8;
+const ECHO_DELAY_SEC = 0.42;
+const ECHO_FEEDBACK_MAX = 0.25;
+const ECHO_GAIN_MAX = 0.8;
 
 interface ConvolutionSlot {
   convolver: ConvolverNode;
@@ -32,6 +37,9 @@ export interface ConvolutionLive {
   input: GainNode;
   output: GainNode;
   slots: [ConvolutionSlot, ConvolutionSlot];
+  echoDelay: DelayNode;
+  echoGain: GainNode;
+  echoFeedback: GainNode;
   decay: number;
   character: number;
   currentKey: string;
@@ -165,6 +173,7 @@ export function buildConvolutionReverb(
   character: number
 ): { input: GainNode; output: GainNode; live: ConvolutionLive } {
   const input = ctx.createGain();
+  const slotsSum = ctx.createGain();
   const output = ctx.createGain();
   const makeSlot = (): ConvolutionSlot => {
     const convolver = ctx.createConvolver();
@@ -172,7 +181,7 @@ export function buildConvolutionReverb(
     const gain = ctx.createGain();
     input.connect(convolver);
     convolver.connect(gain);
-    gain.connect(output);
+    gain.connect(slotsSum);
     return { convolver, gain, key: null };
   };
   const slots: [ConvolutionSlot, ConvolutionSlot] = [makeSlot(), makeSlot()];
@@ -185,18 +194,64 @@ export function buildConvolutionReverb(
   slots[0].gain.gain.value = 1;
   slots[1].gain.gain.value = 0;
 
+  // Above 50% decay, add a feedback delay echo into the wet wash (up to 25% feedback).
+  slotsSum.connect(output);
+  const echoDelay = ctx.createDelay(2);
+  echoDelay.delayTime.value = ECHO_DELAY_SEC;
+  const echoGain = ctx.createGain();
+  echoGain.gain.value = 0;
+  const echoFeedback = ctx.createGain();
+  echoFeedback.gain.value = 0;
+  slotsSum.connect(echoDelay);
+  echoDelay.connect(echoGain);
+  echoGain.connect(output);
+  echoDelay.connect(echoFeedback);
+  echoFeedback.connect(echoDelay);
+
   const live: ConvolutionLive = {
     kind: 'convolution',
     input,
     output,
     slots,
+    echoDelay,
+    echoGain,
+    echoFeedback,
     decay: clamp(decay, 0.1, 20),
     character: clamp01(character),
     currentKey: key,
     gains: [1, 0],
     fade: null,
   };
+  updateEcho(live, decay, undefined);
   return { input, output, live };
+}
+
+function echoAmount(decay: number): number {
+  const mid = (REVERB_DECAY_MIN + REVERB_DECAY_MAX) / 2;
+  return clamp((decay - mid) / (REVERB_DECAY_MAX - mid), 0, 1);
+}
+
+function updateEcho(live: ConvolutionLive, decay: number, at: number | undefined): void {
+  const t = echoAmount(decay);
+  const gain = t * ECHO_GAIN_MAX;
+  const fb = t * ECHO_FEEDBACK_MAX;
+  if (at === undefined) {
+    live.echoGain.gain.value = gain;
+    live.echoFeedback.gain.value = fb;
+  } else {
+    rampParam(live.echoGain.gain, gain, at);
+    rampParam(live.echoFeedback.gain, fb, at);
+  }
+}
+
+function rampParam(param: AudioParam, value: number, at: number): void {
+  try {
+    param.cancelScheduledValues(at);
+    param.setValueAtTime(param.value, at);
+    param.linearRampToValueAtTime(value, at + 0.1);
+  } catch {
+    param.value = value;
+  }
 }
 
 function fadeTo(live: ConvolutionLive, ctx: AudioContext, decay: number, character: number, at: number): void {
@@ -230,7 +285,9 @@ export function applyConvolutionParam(
   value: number,
   at: number
 ): void {
-  if (param === 'decay') live.decay = clamp(value, 0.1, 20);
-  else live.character = clamp01(value);
+  if (param === 'decay') {
+    live.decay = clamp(value, REVERB_DECAY_MIN, REVERB_DECAY_MAX);
+    updateEcho(live, live.decay, at);
+  } else live.character = clamp01(value);
   fadeTo(live, ctx, live.decay, live.character, at);
 }

@@ -76,7 +76,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   const q = targets.find((t) => t.value === 'category:drums.filter.q');
   assert(q?.range[0] === 0.7 && q?.range[1] === 8 && q?.curve === 0, 'q preset');
   const decay = targets.find((t) => t.value === 'category:drums.reverb.decay');
-  assert(decay?.range[0] === 0.1 && decay?.range[1] === 20 && decay?.curve === 0, 'decay preset');
+  assert(decay?.range[0] === 0.1 && decay?.range[1] === 8 && decay?.curve === 0, 'decay preset');
   const fb = targets.find((t) => t.value === 'category:drums.delay.feedback');
   assert(fb?.range[0] === 0 && fb?.range[1] === 1 && fb?.curve === 0, 'feedback preset full range linear');
   const gain = targets.find((t) => t.value === 'category:drums.level.gain');

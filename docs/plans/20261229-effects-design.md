@@ -47,7 +47,7 @@ Table row order is param display order in UI.
 | filter `cutoff`, prefilter `cutoff` | 200–12000 Hz | -5 |
 | filter `q`, prefilter `q` | 0.7–8 | 0 |
 | delay `feedback` | 0–1; % | 0 |
-| reverb `decay` | 0.1–20 s | 0 |
+| reverb `decay` | 0.1–8 s | 0 |
 
 ## Effect UI controls (shared component library)
 
@@ -108,12 +108,12 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | Param | Role | Range; display | Default | Tweakable |
 |---|---|---|---|---|
 | `send` | adjust input signal to reverb unit | 0–1; % | 1 | 1 |
-| `decay` | tail length | 0.1–20 s, linear; s | 8s | 1 |
+| `decay` | tail length | 0.1–8 s, linear; s | 8s | 1 |
 | `character` | density/texture morph: 0 dense/smooth/plate-like → 1 sparse/diffuse/roomy (allpass diffusion, damping, early-reflection density) | 0–1; % | 80% | 2 |
 | `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
 | `wet` | wet level | 0–1; % | 25% | 2 |
 
-- Algorithm: convolution reverb with a lazy cached stereo IR bank (4 character profiles × 4 decay bands up to 8 s) and two ConvolverNodes crossfading on param changes; Freeverb module remains as an alternative engine constant. See [reverb architecture options](./20261229-reverb-architecture-options.md).
+- Algorithm: convolution reverb with a lazy cached stereo IR bank (4 character profiles × 4 decay bands up to 8 s), two ConvolverNodes crossfading on param changes, and an internal 0.42 s feedback-delay echo above 50% decay (up to 25% feedback) for large hall/huge snare tails; Freeverb module remains as an alternative engine constant. See [reverb architecture options](./20261229-reverb-architecture-options.md).
 
 ## todo / open
 

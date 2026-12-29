@@ -313,3 +313,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - `src/ui/src/audio/effects/reverb/convolution.ts`: lazy cached stereo IRs (4 character profiles plate/room/hall/cathedral × decay bands 0.3/1/3/8 s, 8 s cap), normalized dense noise wash with profile pre-delay/damping/attack; two ConvolverNodes with linear 200 ms gain crossfade on band/profile change; ConvolverNode normalize false (manual IR energy normalization).
 - `reverb.ts` selects `REVERB_ENGINE = 'convolution'`; native Freeverb module retained as alternate option.
 - IR bank limits: decay bands quantized, max 8 s; revisit after listening (more bands/FDN/Dattorro if needed).
+
+## D51: Reverb decay range 8 s + internal echo delay above 50%
+- Decay param range is 0.1–8 s (default 8 s) matching the convolution IR cap; knob display no longer claims 20 s.
+- Convolution reverb adds an internal 0.42 s feedback delay on the wet path: above 50% decay (≈4.05 s), echo gain ramps to 0.8 and feedback to 0.25, extending long-decay tails into a large echoey hall/snare wash; short decays unchanged.
