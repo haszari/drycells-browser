@@ -33,7 +33,7 @@ import MappedParamKnob from './MappedParamKnob';
 import PillToggle from './PillToggle';
 import PillRadio, { type PillRadioOption } from './PillRadio';
 
-const KNOB_SIZE = 46;
+const KNOB_SIZE = 48;
 const SMALL_KNOB_SIZE = Math.round(KNOB_SIZE * 0.9);
 const EMPTY_MACRO_KNOBS: Record<string, number> = {};
 

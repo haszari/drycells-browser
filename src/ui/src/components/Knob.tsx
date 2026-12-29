@@ -41,7 +41,7 @@ export default function Knob({
   max = 1,
   step,
   defaultValue,
-  size = 46,
+  size = 48,
   label,
   unit,
   log = false,

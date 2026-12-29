@@ -802,7 +802,7 @@ button.Tag:focus-visible {
   align-items: center;
   gap: 0.15em;
   // standard box: dial size is the minimum width; caption content may widen it
-  min-width: var(--knob-size, 46px);
+  min-width: var(--knob-size, 48px);
   user-select: none;
 }
 

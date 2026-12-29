@@ -18,7 +18,7 @@ import { engineStore } from '../audio/deckController';
 import SelectField from './SelectField';
 import Knob from './Knob';
 
-const FULL_KNOB_SIZE = 46;
+const FULL_KNOB_SIZE = 48;
 const MAPPING_KNOB_SIZE = Math.round(FULL_KNOB_SIZE * 0.7);
 const EMPTY_MACRO_KNOBS: Record<string, number> = {};
 

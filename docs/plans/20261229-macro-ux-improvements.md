@@ -58,7 +58,7 @@ Visual design (separate `MappedParamKnob` component):
 - Keep existing rule: same `paramKey` (last target segment, e.g. `cutoff` filter/prefilter or another unit; `wet` delay/reverb) preserves mapping `range`, `curve`, `segment`; different param key applies new target's preset `range`/`curve`, keeps `segment`.
 - Factor into shared helper/unit-test (`changeMappingTarget(mapping, newTarget)`); ensure disabled state preserved too.
 - Category-prefix rewrite (section 5) also preserves the rest of target and all mapping values.
-- Mapping row `min`/`max` are rotary knobs, not number inputs, sized at 70% of the full knob (32px at full 46px, using the same 90%/caption scaling rules); range values use the target param spec's min/max/log/scale/unit/decimals.
+- Mapping row `min`/`max` are rotary knobs, not number inputs, sized at 70% of the full knob (34px at full 48px, using the same 90%/caption scaling rules); range values use the target param spec's min/max/log/scale/unit/decimals.
 
 ## 5. Effect unit category change rewrites mapped targets
 
@@ -82,7 +82,7 @@ Visual design (separate `MappedParamKnob` component):
 - Shared macro math/time helpers: move/duplicate-safe `mapKnob`/effective param helper; target category rewrite; category blend helper.
 - Engine store: macro knob positions observable; `moveKnob` publish; `loadDeck`/`resetDeck`/`setDeckMacros` reconcile; `applyMacros` skips disabled; `macrosSig` includes disabled.
 - FxEditor: `MappedParamKnob` arc/effective dot/redirect; last-touched callback; category rewrite with combined draft; macro positions subscription.
-- MacroEditor: enabled checkbox column, row styling, target taken state, min/max knobs at 70% size (32px), default target chain; colored knob tab + panel box; disable freezes applied value into static effects.
+- MacroEditor: enabled checkbox column, row styling, target taken state, min/max knobs at 70% size (34px), default target chain; colored knob tab + panel box; disable freezes applied value into static effects.
 - Tests: pure tests for mapping disabled apply/skip, target rewrite, changeTarget preservation, effective mapping math, hue blend (single/multiple/wrap), default target selection; existing engine tests updated. Manual UI validation for dot motion/arcs/colorbox.
 
 ## Decisions
