@@ -555,11 +555,15 @@ export function defaultFxTarget(effects: EffectUnit[]): FxTarget | null {
   return targets.find((t) => t.tweakable === 1) ?? targets[0] ?? null;
 }
 
-// Display formatter for cutoff knobs/captions: Hz below 1 kHz, kHz with two
+// Display formatter/unit for cutoff knobs: Hz below 1 kHz, kHz with two
 // decimals from 1 kHz up (always including trailing zeros).
+export function cutoffUnit(value: number): 'kHz' | 'Hz' {
+  return value >= 1000 ? 'kHz' : 'Hz';
+}
+
 export function formatCutoff(value: number): string {
-  if (value >= 1000) return `${(value / 1000).toFixed(2)} kHz`;
-  return `${Math.round(value)} Hz`;
+  if (value >= 1000) return (value / 1000).toFixed(2);
+  return String(Math.round(value));
 }
 
 export function targetParamKey(target: string): string {

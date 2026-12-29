@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { START_ANGLE, SWEEP, knobGeometry, polar } from './knobMath';
 import { useKnobInteraction } from './knobInteraction';
+import { KnobValue } from './Knob';
 
 // Effect parameter knob owned by a macro mapping: separate from Knob because
 // it shows a dim mapped-range arc and the live effective value, and its
@@ -61,6 +62,7 @@ export default function MappedParamKnob({
   const currentAngle = START_ANGLE + ratio * SWEEP;
   const dot = polar(cx, cy, dotPathR, currentAngle);
   const shown = format ? format(displayed) : displayed.toFixed(decimals);
+  const ariaShown = format ? format(value * scale) : (value * scale).toFixed(decimals);
   const rootStyle = { '--knob-size': `${size}px`, '--knob-scale': String(knobScale) } as CSSProperties;
 
   const a0 = Math.max(0, Math.min(1, Math.min(arc[0], arc[1])));
@@ -75,7 +77,7 @@ export default function MappedParamKnob({
 
   return (
     <div
-      className={`Knob Knob--mapped${active ? ' Knob--active' : ''}${editing ? ' Knob--editing' : ''}`}
+      className={`Knob Knob--mapped Knob--label${active ? ' Knob--active' : ''}${editing ? ' Knob--editing' : ''}`}
       style={rootStyle}
       title={label}
     >
@@ -86,11 +88,7 @@ export default function MappedParamKnob({
         aria-valuemin={min * scale}
         aria-valuemax={max * scale}
         aria-valuenow={value * scale}
-        aria-valuetext={
-          format
-            ? format(value * scale)
-            : `${(value * scale).toFixed(decimals)}${unit ? ` ${unit}` : ''}`
-        }
+        aria-valuetext={`${ariaShown}${unit ? ` ${unit}` : ''}`}
         className="Knob-dial"
         style={{ width: size, height: size }}
         {...handlers}
@@ -105,9 +103,9 @@ export default function MappedParamKnob({
         className={`Knob-caption${editing ? ' Knob-caption--editing' : ''}`}
         onDoubleClick={!editing ? startEdit : undefined}
       >
-        <span className="Knob-caption-label">
-          {shown}
-          {unit ? ` ${unit}` : ''}
+        <span className="Knob-caption-label">{label}</span>
+        <span className="Knob-caption-value">
+          <KnobValue shown={shown} unit={unit} />
         </span>
         {editing && (
           <input

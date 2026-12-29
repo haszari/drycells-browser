@@ -3,7 +3,7 @@ import { useStore } from 'zustand';
 import { ActionIcon, Button, Checkbox, Group, Modal, NumberInput, TextInput } from '@mantine/core';
 import { Plus, Settings, Trash2 } from 'lucide-react';
 import type { CategoryConfig, EffectUnit, Macro, MacroMapping } from '../data/types';
-import { formatCutoff, fxTargets, type FxTarget } from '../../../shared/effects';
+import { cutoffUnit, formatCutoff, fxTargets, type FxTarget } from '../../../shared/effects';
 import {
   changeMappingTarget,
   chooseDefaultTarget,
@@ -93,7 +93,7 @@ function RangeKnob({
       defaultValue={value * scale}
       log={spec?.log ?? false}
       decimals={spec?.decimals ?? 2}
-      unit={isCutoff ? undefined : spec?.unit}
+      unit={isCutoff ? cutoffUnit(value) : spec?.unit}
       size={MAPPING_KNOB_SIZE}
       onChange={(v) => onChange(v / scale)}
     />

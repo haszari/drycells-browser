@@ -801,7 +801,8 @@ button.Tag:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 0.15em;
-  // standard box: dial size is the minimum width; caption content may widen it
+  // fixed box: dial size is the width; caption content never widens it
+  width: var(--knob-size, 48px);
   min-width: var(--knob-size, 48px);
   user-select: none;
 }
@@ -857,6 +858,7 @@ button.Tag:focus-visible {
   align-items: center;
   justify-items: center;
   width: 100%;
+  overflow: hidden;
   font-size: calc(0.72em * var(--knob-scale, 1));
   line-height: 1.2;
   cursor: text;
@@ -865,9 +867,19 @@ button.Tag:focus-visible {
 .Knob-caption-label,
 .Knob-caption-value {
   grid-area: 1 / 1;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
   white-space: nowrap;
+  text-align: center;
+  text-overflow: clip;
   font-variant-numeric: tabular-nums;
   transition: opacity 120ms ease;
+}
+
+// space + unit sit smaller (60%) so values like "20.00 kHz" fit the fixed box
+.Knob-unit {
+  font-size: 60%;
 }
 
 .Knob-caption-value {

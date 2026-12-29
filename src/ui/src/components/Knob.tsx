@@ -12,6 +12,17 @@ import { useKnobInteraction } from './knobInteraction';
 // interaction finishes (pointer release, or each discrete keyboard/wheel/typed
 // change) for consumers that persist the final value.
 
+// Caption value with the space + unit rendered smaller (60%) so wide readouts
+// fit the fixed knob box without widening it.
+export function KnobValue({ shown, unit }: { shown: string; unit?: string }) {
+  return (
+    <>
+      {shown}
+      {unit ? <span className="Knob-unit">{` ${unit}`}</span> : null}
+    </>
+  );
+}
+
 interface KnobProps {
   value: number;
   onChange: (v: number) => void;
@@ -88,7 +99,7 @@ export default function Knob({
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={displayed}
-        aria-valuetext={format ? format(displayed) : undefined}
+        aria-valuetext={`${shown}${unit ? ` ${unit}` : ''}`}
         className="Knob-dial"
         style={{ width: size, height: size }}
         {...handlers}
@@ -104,12 +115,11 @@ export default function Knob({
           onDoubleClick={editable && !disabled && !editing ? startEdit : undefined}
         >
           <span className="Knob-caption-label">
-            {mode === 'value' ? `${shown}${unit ? ` ${unit}` : ''}` : label}
+            {mode === 'value' ? <KnobValue shown={shown} unit={unit} /> : label}
           </span>
           {mode === 'label' && (
             <span className="Knob-caption-value">
-              {shown}
-              {unit ? ` ${unit}` : ''}
+              <KnobValue shown={shown} unit={unit} />
             </span>
           )}
           {editing && (

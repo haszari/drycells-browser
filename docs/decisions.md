@@ -331,3 +331,9 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Changing an effect unit's category atomically rewrites all macro mapping target prefixes `category:<old>.` → `category:<new>.` preserving kind/param path, segment, range, curve, disabled (`rewriteMacroTargetCategory`, combined draft patch). Region category edits/config renames do not migrate macros.
 - Open macro's knob+gear tab and edit panel share one flat fill blended in HSL hue space from unique target categories of its enabled mappings, weighted equally; one category uses its exact configured colour, none uses surface; ink text on fill. Mapping row min/max controls are regular `Knob`s at 70% of full size (34px) with value captions.
 - Mapping retarget rule factored into `changeMappingTarget`: same param key preserves range/curve/segment/disabled, different key applies target preset range/curve and keeps segment/disabled. Mapping helpers live in `src/ui/src/data/macroMappings.ts`.
+
+
+## D54: Fixed knob width, compact units, mapped caption behaviour
+- Knob box width is fixed to dial `size` (48px regular): captions never widen it. Overlong labels clip inside the caption; the space + unit in value readouts render at 60% font so wide values (`20.00 kHz`) fit. Applies to `Knob`, `MappedParamKnob` and mapping row range knobs.
+- `MappedParamKnob` caption matches regular Knob: param label at rest, effective value flashes while adjusting (label retained in aria/title). The earlier permanently-shown effective value is superseded.
+- Cutoff formatting supplies number + dynamic unit separately (`formatCutoff` + `cutoffUnit`) so the kHz/Hz switch uses the compact unit styling.

@@ -18,7 +18,7 @@ import {
 } from '../src/data/macroMappings';
 import { blendCategoryColors } from '../src/data/categories';
 import { canonicalize } from '../../api/src/lib/drycellStore';
-import { formatCutoff } from '../../shared/effects';
+import { cutoffUnit, formatCutoff } from '../../shared/effects';
 import type { CategoryConfig, EffectUnit, Macro } from '../src/data/types';
 
 let failures = 0;
@@ -278,11 +278,11 @@ const effects: EffectUnit[] = [
 
 // ---- cutoff display formatting ----
 {
-  assert(formatCutoff(500) === '500 Hz', 'cutoff below 1 kHz shows whole Hz');
-  assert(formatCutoff(999) === '999 Hz', 'cutoff just below 1 kHz stays Hz');
-  assert(formatCutoff(1000) === '1.00 kHz', 'cutoff at 1 kHz switches to kHz with 2dp');
-  assert(formatCutoff(1050) === '1.05 kHz', 'cutoff kHz keeps 2 decimals');
-  assert(formatCutoff(12000) === '12.00 kHz', 'cutoff kHz always shows 2dp including trailing zeros');
+  assert(formatCutoff(500) === '500' && cutoffUnit(500) === 'Hz', 'cutoff below 1 kHz shows whole Hz');
+  assert(formatCutoff(999) === '999' && cutoffUnit(999) === 'Hz', 'cutoff just below 1 kHz stays Hz');
+  assert(formatCutoff(1000) === '1.00' && cutoffUnit(1000) === 'kHz', 'cutoff at 1 kHz switches to kHz with 2dp');
+  assert(formatCutoff(1050) === '1.05' && cutoffUnit(1050) === 'kHz', 'cutoff kHz keeps 2 decimals');
+  assert(formatCutoff(12000) === '12.00', 'cutoff kHz always shows 2dp including trailing zeros');
 }
 
 // ---- category color blend ----

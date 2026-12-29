@@ -19,6 +19,7 @@ import {
   FILTER_MODE_OPTIONS,
   PREFILTER_PARAM_SPECS,
   formatCutoff,
+  cutoffUnit,
   isPrefilterKey,
   resolvedEffectParams,
   resolvedParamDefault,
@@ -262,7 +263,7 @@ export default function FxEditor({
         <MappedParamKnob
           key={paramPath}
           label={spec.label}
-          unit={isCutoff ? undefined : spec.unit}
+          unit={isCutoff ? cutoffUnit(value) : spec.unit}
           value={value}
           defaultValue={defaultValue as number}
           min={min}
@@ -310,7 +311,7 @@ export default function FxEditor({
         <ParamKnob
           key={paramPath}
           label={spec.label}
-          unit={spec.key === 'cutoff' ? undefined : spec.unit}
+          unit={spec.key === 'cutoff' ? cutoffUnit(value as number) : spec.unit}
           format={spec.key === 'cutoff' ? formatCutoff : undefined}
           value={value as number}
           defaultValue={defaultValue as number}
