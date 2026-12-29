@@ -31,7 +31,7 @@ export interface DelayParams {
   feedback?: number;
   time?: number;
   filter?: PrefilterParams;
-  mix?: number;
+  wet?: number;
 }
 
 export interface ReverbParams {
@@ -39,7 +39,7 @@ export interface ReverbParams {
   decay?: number;
   filter?: PrefilterParams;
   character?: number;
-  mix?: number;
+  wet?: number;
 }
 
 export interface EffectUnit {
@@ -172,9 +172,9 @@ const sendSpec = (): ParamSpec => ({
   preset: { range: [0, 1], curve: 0 },
 });
 
-const unitMixSpec = (defaultValue: number): ParamSpec => ({
-  key: 'mix',
-  label: 'mix',
+const unitWetSpec = (defaultValue: number): ParamSpec => ({
+  key: 'wet',
+  label: 'wet',
   control: 'knob',
   min: 0,
   max: 1,
@@ -251,7 +251,7 @@ export const TOP_LEVEL_PARAM_SPECS: Record<FxKind, ParamSpec[]> = {
       tweakable: 3,
       macroTargetable: true,
     },
-    unitMixSpec(0.25),
+    unitWetSpec(0.25),
   ],
   reverb: [
     sendSpec(),
@@ -284,7 +284,7 @@ export const TOP_LEVEL_PARAM_SPECS: Record<FxKind, ParamSpec[]> = {
       macroTargetable: true,
       preset: { range: [0, 1], curve: 0 },
     },
-    unitMixSpec(0.25),
+    unitWetSpec(0.25),
   ],
 };
 
@@ -300,8 +300,8 @@ export const PREFILTER_PARAM_KEYS = ['mode', 'cutoff', 'q', 'mix'] as const;
 export const EFFECT_ROW_KEYS: Record<FxKind, readonly string[]> = {
   level: ['fader', 'gain'],
   filter: ['mode', 'cutoff', 'q', 'mix'],
-  delay: ['send', 'feedback', 'time', 'filter', 'mix'],
-  reverb: ['send', 'decay', 'character', 'filter', 'mix'],
+  delay: ['send', 'feedback', 'time', 'filter', 'wet'],
+  reverb: ['send', 'decay', 'character', 'filter', 'wet'],
 };
 
 export function isPrefilterKey(kind: FxKind, key: string): boolean {
@@ -363,7 +363,7 @@ export function resolveDelayParams(raw?: DelayParams): Required<Omit<DelayParams
     feedback: num(raw?.feedback, 0.5),
     time: num(raw?.time, 0.75),
     filter: resolvePrefilterParams('delay', raw?.filter),
-    mix: num(raw?.mix, 0.25),
+    wet: num(raw?.wet, 0.25),
   };
 }
 
@@ -375,7 +375,7 @@ export function resolveReverbParams(raw?: ReverbParams): Required<Omit<ReverbPar
     decay: num(raw?.decay, 8),
     filter: resolvePrefilterParams('reverb', raw?.filter),
     character: num(raw?.character, 0.8),
-    mix: num(raw?.mix, 0.25),
+    wet: num(raw?.wet, 0.25),
   };
 }
 
@@ -421,19 +421,19 @@ export function resolvedEffectParams(
       ['filter.cutoff', p.filter.cutoff],
       ['filter.q', p.filter.q],
       ['filter.mix', p.filter.mix],
-      ['mix', p.mix],
+      ['wet', p.wet],
     ];
   }
   const p = resolveReverbParams(raw as ReverbParams);
   return [
     ['send', p.send],
     ['decay', p.decay],
+    ['character', p.character],
     ['filter.mode', p.filter.mode],
     ['filter.cutoff', p.filter.cutoff],
     ['filter.q', p.filter.q],
     ['filter.mix', p.filter.mix],
-    ['character', p.character],
-    ['mix', p.mix],
+    ['wet', p.wet],
   ];
 }
 

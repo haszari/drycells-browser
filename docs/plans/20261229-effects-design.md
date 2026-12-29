@@ -6,8 +6,8 @@ Status: intended-state draft. Order: level → filter → delay → reverb.
 
 - One effect unit per category; canonical chain/editor order: level → filter → delay → reverb.
 - Presence enables level/delay/reverb effects; filter enable is its mode pill-radio (`off` bypasses).
-- Delay and reverb standard layout: prefilter + send + mix (mix still tunes).
-- Delay/reverb `send`/`mix` routing: parallel wet-send, dry unity — `out = in + (in * send → prefilter → effect) * mix`. `send` adjusts input to effect/prefilter/feedback loop; `mix` trims wet output after effect.
+- Delay and reverb standard layout: prefilter + send + wet (wet trims output).
+- Delay/reverb `send`/`wet` routing: parallel wet-send, dry unity — `out = in + (in * send → prefilter → effect) * wet`. `send` adjusts input to effect/prefilter/feedback loop; `wet` trims output after effect.
 - Per-param definition: name, range/display, default, tweakable, preset.
 - Param order:
   - Common tweakable/mappable params prioritised left/first.
@@ -43,7 +43,7 @@ Table row order is param display order in UI.
 
 | Param | Preset range; display | Curve |
 |---|---|---|
-| level `fader`, filter `mix`, delay `send`, delay `mix`, reverb `send`, reverb `character`, reverb `mix`, prefilter `mix` | 0–1; % | 0 |
+| level `fader`, filter `mix`, delay `send`, delay `wet`, reverb `send`, reverb `character`, reverb `wet`, prefilter `mix` | 0–1; % | 0 |
 | filter `cutoff`, prefilter `cutoff` | 200–12000 Hz | -5 |
 | filter `q`, prefilter `q` | 0.7–8 | 0 |
 | delay `feedback` | 0–1; % | 0 |
@@ -101,7 +101,7 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | `feedback` | feedback | 0–1; % | 50% | 1 |
 | `time` | delay time | 1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 3/4, 1, 2/1, 4/1 (beats) | 3/16 | 3 |
 | `filter.*` | filter input signal to delay unit |  | mode=off, cutoff=20000Hz, q=1, mix=100% | 2 |
-| `mix` | wet/dry adjust | 0–1; % | 25% | 2 |
+| `wet` | wet level | 0–1; % | 25% | 2 |
 
 ## 4. Reverb
 
@@ -111,6 +111,6 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | `decay` | tail length | 0.1–20 s, linear; s | 8s | 1 |
 | `character` | density/texture morph: 0 dense/smooth/plate-like → 1 sparse/diffuse/roomy (allpass diffusion, damping, early-reflection density) | 0–1; % | 80% | 2 |
 | `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
-| `mix` | wet/dry adjust | 0–1; % | 25% | 2 |
+| `wet` | wet level | 0–1; % | 25% | 2 |
 
 - Algorithm: Freeverb-style algorithmic reverb (8 parallel damped feedback combs + 4 series allpass per channel). See [reverb architecture options](./20261229-reverb-architecture-options.md).

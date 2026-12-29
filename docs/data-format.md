@@ -68,7 +68,7 @@ phrase:
 
 - `version`: 3.
 - `drycell`: slug, title, bpm, key, rating (0–5), firstBeatSec, tags (style tags).
-- `effects`: independent effect units. Each targets a `category: <name>` and holds any of `level` (`fader`, `gain`), `filter` (`mode`, `cutoff`, `q`, `mix`), `delay` (`send`, `feedback`, `time`, `filter`, `mix`), `reverb` (`send`, `decay`, `filter`, `character`, `mix`). Nested `filter` is the prefilter module (`mode`, `cutoff`, `q`, `mix`). Omitted params resolve from shared defaults; only authored params are written.
+- `effects`: independent effect units. Each targets a `category: <name>` and holds any of `level` (`fader`, `gain`), `filter` (`mode`, `cutoff`, `q`, `mix`), `delay` (`send`, `feedback`, `time`, `filter`, `wet`), `reverb` (`send`, `decay`, `character`, `filter`, `wet`). Nested `filter` is the prefilter module (`mode`, `cutoff`, `q`, `mix`). Omitted params resolve from shared defaults; only authored params are written.
 - `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `tail` (beats past the loop point, optional), `category`, `scene`, `label`, `disabled`.
 - `macros`: song-level macro knobs mapping to effect params. Each macro has `slug`, `default` (0–1), and `mappings`; each mapping has `target` (`<target>.<kind>.<param>`, or `<target>.<kind>.filter.<param>` for prefilter params), optional `segment` `[start, end]` (active part of the knob), `range` `[from, to]` (value min/max; order sets direction), and `curve` `-10..+10` (0 linear, negative slow→fast, positive fast→slow).
 
@@ -80,8 +80,8 @@ phrase:
 - Scenes are plain strings; un-scened regions always play.
 - A scene group is derived at play time, never written: categories sharing a scene value collapse into one scene group, transitively.
 - Categories with disjoint scene values form independent scene groups, each with one selected scene (default first in file order).
-- Effects target a category (all regions of that category), in list order; canonical chain order is `level → filter → delay → reverb`. `level` fader/gain are pre-effects; `filter` uses wet/dry `mix` crossfade (`off` bypasses); `delay`/`reverb` use parallel wet send (`out = in + (in * send → prefilter → effect) * mix`). Reverb is Freeverb-style algorithmic.
-- Existing sidecars were migrated once to the new effects schema (`delay.timeBeats → time`, `reverb.size → character`, macro targets rewritten); old effect keys are not accepted at runtime.
+- Effects target a category (all regions of that category), in list order; canonical chain order is `level → filter → delay → reverb`. `level` fader/gain are pre-effects; `filter` uses wet/dry `mix` crossfade (`off` bypasses); `delay`/`reverb` use parallel wet send (`out = in + (in * send → prefilter → effect) * wet`). Reverb is Freeverb-style algorithmic.
+- Existing sidecars were migrated once to the new effects schema (`delay.timeBeats → time`, `reverb.size → character`, delay/reverb `mix → wet`, macro targets rewritten); old effect keys are not accepted at runtime.
 - `disabled: true` regions are skipped by Play but can still be auditioned.
 - Old `channel` region values and the `channels` block are ignored on import and dropped on save.
 - Lenient on import, canonical on export (quoting only when required).
@@ -92,7 +92,7 @@ phrase:
 - drycell: `slug, title, bpm, key, rating, firstBeatSec, tags`
 - region: `id, type, start, length, tail, category, scene, label, disabled` (unknown custom keys kept last)
 - effect unit: `category`, then `level, filter, delay, reverb`
-- level: `fader, gain`; filter/prefilter: `mode, cutoff, q, mix`; delay: `send, feedback, time, filter, mix`; reverb: `send, decay, character, filter, mix`
+- level: `fader, gain`; filter/prefilter: `mode, cutoff, q, mix`; delay: `send, feedback, time, filter, wet`; reverb: `send, decay, character, filter, wet`
 - macro: `slug, default, mappings`
 - mapping: `target, segment, range, curve`
 

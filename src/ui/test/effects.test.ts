@@ -34,12 +34,12 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   assert(f.mode === 'lowpass' && f.cutoff === 20000 && f.q === 1 && f.mix === 1, 'filter defaults');
   const d = resolveDelayParams({});
   assert(
-    d.send === 1 && d.feedback === 0.5 && d.time === 0.75 && d.mix === 0.25 && d.filter.mode === 'off',
+    d.send === 1 && d.feedback === 0.5 && d.time === 0.75 && d.wet === 0.25 && d.filter.mode === 'off',
     'delay defaults'
   );
   const r = resolveReverbParams({});
   assert(
-    r.send === 1 && r.decay === 8 && r.character === 0.8 && r.mix === 0.25 &&
+    r.send === 1 && r.decay === 8 && r.character === 0.8 && r.wet === 0.25 &&
       r.filter.mode === 'highpass' && r.filter.cutoff === 350 && close(r.filter.q, 0.75) && r.filter.mix === 1,
     'reverb defaults incl prefilter highpass 350 q0.75'
   );
@@ -63,7 +63,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   assert(order('category:drums.filter.cutoff') < order('category:drums.delay.send'), 'unit order level→filter→delay→reverb');
   assert(order('category:drums.delay.send') < order('category:drums.reverb.send'), 'delay before reverb in same tweakable');
   assert(
-    order('category:drums.reverb.mix') < order('category:drums.reverb.filter.cutoff'),
+    order('category:drums.reverb.wet') < order('category:drums.reverb.filter.cutoff'),
     'reverb top-level param before nested prefilter'
   );
   assert(!values.some((v) => v.includes('delay.filter.')), 'delay prefilter default off hides prefilter targets');
@@ -100,14 +100,14 @@ function close(a: number, b: number, eps = 1e-6): boolean {
         send: 0.8,
         feedback: 0.3,
         time: 1,
-        mix: 0.4,
+        wet: 0.4,
         filter: { mode: 'highpass', cutoff: 500, q: 0.9, mix: 0.5 },
       },
       reverb: {
         send: 0.6,
         decay: 4,
         character: 0.2,
-        mix: 0.3,
+        wet: 0.3,
         filter: { mode: 'off', cutoff: 1000, q: 1, mix: 1 },
       },
     },
@@ -132,7 +132,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   );
 
   const delay = live.delay!;
-  assert(delay.kind === 'delay' && close(delay.send.gain.value, 0.8) && close(delay.feedback.gain.value, 0.3) && close(delay.mix.gain.value, 0.4), 'delay send/feedback/mix values');
+  assert(delay.kind === 'delay' && close(delay.send.gain.value, 0.8) && close(delay.feedback.gain.value, 0.3) && close(delay.wet.gain.value, 0.4), 'delay send/feedback/wet values');
   assert(close(delay.delay.delayTime.value, 0.5), 'delay time beats→seconds at 120 bpm');
   assert(close(delay.prefilter.dry.gain.value, 0.5) && close(delay.prefilter.wet.gain.value, 0.5), 'delay prefilter mix crossfade');
   applyFxParam(ctx as unknown as AudioContext, 120, delay, 'time', 2, 3);
@@ -147,7 +147,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   );
 
   const reverb = live.reverb!;
-  assert(reverb.kind === 'reverb' && close(reverb.send.gain.value, 0.6) && close(reverb.mix.gain.value, 0.3), 'reverb send/mix values');
+  assert(reverb.kind === 'reverb' && close(reverb.send.gain.value, 0.6) && close(reverb.wet.gain.value, 0.3), 'reverb send/wet values');
   assert(reverb.freeverb.combs.length === 16 && reverb.freeverb.allpasses.length === 8 && reverb.freeverb.early.length === 6, 'Freeverb graph: 16 combs, 8 allpass, 6 early taps');
   assert(ctx.mergers.length === 1, 'Freeverb stereo merger created');
   assert(close(reverb.prefilter.dry.gain.value, 1) && close(reverb.prefilter.wet.gain.value, 0), 'reverb prefilter off bypasses');
@@ -178,7 +178,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
       {
         category: 'drums',
         level: {},
-        delay: { mix: 0.3, time: 1, feedback: 0.2 },
+        delay: { wet: 0.3, time: 1, feedback: 0.2 },
         reverb: { filter: { q: 0.8, mode: 'lowpass' }, character: 0.4 },
       },
     ],
@@ -187,8 +187,8 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   });
   assert(d.effects[0].level !== undefined && Object.keys(d.effects[0].level).length === 0, 'empty level block preserved');
   assert(
-    JSON.stringify(Object.keys(d.effects[0].delay ?? {})) === JSON.stringify(['feedback', 'time', 'mix']),
-    'delay params in canonical display order, present keys only'
+    JSON.stringify(Object.keys(d.effects[0].delay ?? {})) === JSON.stringify(['feedback', 'time', 'wet']),
+    'delay params in canonical display order, present keys only (wet)'
   );
   assert(
     JSON.stringify(Object.keys((d.effects[0].reverb?.filter ?? {}) as object)) === JSON.stringify(['mode', 'q']),

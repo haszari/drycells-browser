@@ -214,7 +214,7 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   const copyGain = ctx10.sources[0].connectedTo as FakeGain;
   const oldBusInput = ctx10.gains[1];
   const oldBusOutput = ctx10.gains[2];
-  deck10.applyFx([{ category: 'drums', filter: { cutoff: 800 }, reverb: { mix: 0.3, decay: 1, character: 0.5 } }]);
+  deck10.applyFx([{ category: 'drums', filter: { cutoff: 800 }, reverb: { wet: 0.3, decay: 1, character: 0.5 } }]);
   assert(ctx10.gains.length > 6, 'replacement bus graph built');
   assert(copyGain.outputs[0] !== oldBusInput, 'playing copy rewired to the replacement bus');
   assert(
@@ -231,7 +231,7 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   const deck11 = new DeckAudio({ now: clock11.now, ctx: ctx11 as unknown as AudioContext });
   deck11.buffer = {} as AudioBuffer;
   deck11.setTiming(120, 0);
-  deck11.applyFx([{ category: 'drums', delay: { time: 1, mix: 0.2, feedback: 0.4 } }]);
+  deck11.applyFx([{ category: 'drums', delay: { time: 1, wet: 0.2, feedback: 0.4 } }]);
   deck11.setTargetTempo(150, 5);
   assert(
     ctx11.delays[0].delayTime.events.some((e) => e.method === 'set' && e.time === 5 && Math.abs(e.value - 0.4) < 1e-9),

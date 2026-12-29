@@ -30,12 +30,12 @@ effects:                  # independent multi-effects units, targeted at a categ
       filter:             # nested prefilter module
         mode: highpass
         cutoff: 500
-      mix: 0.25
+      wet: 0.25
     reverb:
       send: 1
       decay: 2.5
       character: 0.7      # density/texture morph
-      mix: 0.3
+      wet: 0.3
   - category: drums       # category-wide unit (all drums regions)
     reverb: {}            # empty block = enabled at defaults (sparse: no defaults saved)
 

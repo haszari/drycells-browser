@@ -18,7 +18,9 @@ function asRecord(v: unknown): Rec | null {
 function migrateTarget(target: string): string {
   return target
     .replace(/\.delay\.timeBeats$/, '.delay.time')
-    .replace(/\.reverb\.size$/, '.reverb.character');
+    .replace(/\.reverb\.size$/, '.reverb.character')
+    .replace(/\.delay\.mix$/, '.delay.wet')
+    .replace(/\.reverb\.mix$/, '.reverb.wet');
 }
 
 function migrateRaw(raw: Rec): void {
@@ -30,11 +32,15 @@ function migrateRaw(raw: Rec): void {
       if (delay) {
         if (delay.time === undefined && delay.timeBeats !== undefined) delay.time = delay.timeBeats;
         delete delay.timeBeats;
+        if (delay.wet === undefined && delay.mix !== undefined) delay.wet = delay.mix;
+        delete delay.mix;
       }
       const reverb = asRecord(e.reverb);
       if (reverb) {
         if (reverb.character === undefined && reverb.size !== undefined) reverb.character = reverb.size;
         delete reverb.size;
+        if (reverb.wet === undefined && reverb.mix !== undefined) reverb.wet = reverb.mix;
+        delete reverb.mix;
       }
     }
   }

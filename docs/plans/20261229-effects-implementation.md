@@ -23,8 +23,8 @@ Status: implemented (2026-12-29); post-implementation review done. Design: [effe
   - chain order level → filter → delay → reverb; each unit's blocks route per design.
   - `level`: fader (0–1 linear) × gain (`10^(dB/20)`, -24..+24) pre-effects; live AudioParam.
   - `filter`: input → dry gain (`1-mix`) + Biquad → wet gain (`mix`) → sum; mode sets Biquad type (`off` bypasses); cutoff/q/mix live.
-  - `delay`: block `out = in + (in * send → prefilter → delay line → feedback loop) * mix`; dry unity; `filter` module = same wet/dry crossfade prefilter + `off` mode; time tempo-dependent; send/feedback/prefilter/mix live.
-  - `reverb`: block `out = in + (in * send → prefilter → Freeverb core) * mix`; dry unity; Freeverb core 100% wet; character = density/texture morph (B).
+  - `delay`: block `out = in + (in * send → prefilter → delay line → feedback loop) * wet`; dry unity; `filter` module = same wet/dry crossfade prefilter + `off` mode; time tempo-dependent; send/feedback/prefilter/wet live.
+  - `reverb`: block `out = in + (in * send → prefilter → Freeverb core) * wet`; dry unity; Freeverb core 100% wet; character = density/texture morph (B).
 - Freeverb core (`src/ui/src/audio/freeverb.ts` or engine module), native Web Audio graph (decided; AudioWorklet revisit later per options doc):
   - 8 parallel lowpass-feedback comb filters + 4 series allpass per channel; stereo spread 23 samples; delay lengths from Freeverb tunings scaled by sample rate.
   - `decay` 0.1–20 s (default 8 s) → comb feedback from RT60 (`g ≈ 10^(-3 * delaySec / RT60)`, clamped stable); damping in comb loop.
@@ -40,8 +40,8 @@ Status: implemented (2026-12-29); post-implementation review done. Design: [effe
 - `FxEditor` layout per effect unit, canonical order `level, filter, delay, reverb`:
   - `level`: `[ level ]` PillToggle; knobs `fader` then `gain` when on.
   - `filter`: `[ lo | band | hi | off ] filter` PillRadio; off removes the filter block (absence = off); selecting a mode creates defaults; knobs `cutoff`, `q`, `mix` when on.
-  - `delay`: `[ delay ]` PillToggle; knobs `send`, `feedback`, `time`, then nested prefilter module (`PillRadio` + small knobs `cutoff`, `q`, `mix`), then `mix` last.
-  - `reverb`: `[ reverb ]` PillToggle; knobs `send`, `decay`, nested prefilter, `character`, `mix` last.
+  - `delay`: `[ delay ]` PillToggle; knobs `send`, `feedback`, `time`, then nested prefilter module (`PillRadio` + small knobs `cutoff`, `q`, `mix`), then `wet` last.
+  - `reverb`: `[ reverb ]` PillToggle; knobs `send`, `decay`, `character`, nested prefilter, `wet` last.
   - Param rendering driven by definitions (no hardcoded per-effect fields); remove Checkbox.
   - Knob sizes by tweakability: 1 = current 46px; 2/3 = 70% (~32px) with value fields aligned and knob bottoms aligned; prefilter controls small (nested/tweakable 2); CSS tokens/classes, no per-usage inline sizing.
   - Sparse persistence: enabling level/delay/reverb writes minimal block (e.g. `delay: {}`), enabling filter writes selected mode; editing a param writes only that param; defaults resolved in UI/engine when omitted. Nested prefilter params omitted until edited; effective mode from shared defaults (delay off, reverb highpass).

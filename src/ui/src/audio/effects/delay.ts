@@ -1,5 +1,5 @@
 // Delay effect: parallel wet-send with dry unity.
-// out = in + (in * send → prefilter → delay line/feedback) * mix.
+// out = in + (in * send → prefilter → delay line/feedback) * wet.
 
 import type { PrefilterParams } from '../../../../shared/effects';
 import { buildFilterModule, applyFilterParam, type FilterLive } from './filter';
@@ -10,7 +10,7 @@ export interface DelayLive {
   send: GainNode;
   delay: DelayNode;
   feedback: GainNode;
-  mix: GainNode;
+  wet: GainNode;
   prefilter: FilterLive;
   time: number;
 }
@@ -20,7 +20,7 @@ export interface ResolvedDelayParams {
   feedback: number;
   time: number;
   filter: Required<PrefilterParams>;
-  mix: number;
+  wet: number;
 }
 
 export function buildDelay(
@@ -44,14 +44,14 @@ export function buildDelay(
   fb.gain.value = params.feedback;
   delay.connect(fb);
   fb.connect(delay);
-  const mix = ctx.createGain();
-  mix.gain.value = params.mix;
-  delay.connect(mix);
-  mix.connect(sum);
+  const wet = ctx.createGain();
+  wet.gain.value = params.wet;
+  delay.connect(wet);
+  wet.connect(sum);
 
   return {
     output: sum,
-    live: { kind: 'delay', send, delay, feedback: fb, mix, prefilter: pre.live, time: params.time },
+    live: { kind: 'delay', send, delay, feedback: fb, wet, prefilter: pre.live, time: params.time },
   };
 }
 
@@ -70,7 +70,7 @@ export function applyDelayParam(
   if (!Number.isFinite(v)) return;
   if (param === 'send') setParamAt(live.send.gain, v, at);
   else if (param === 'feedback') setParamAt(live.feedback.gain, v, at);
-  else if (param === 'mix') setParamAt(live.mix.gain, v, at);
+  else if (param === 'wet') setParamAt(live.wet.gain, v, at);
   else if (param === 'time') {
     live.time = v;
     setParamAt(live.delay.delayTime, v * (60 / bpm), at);
