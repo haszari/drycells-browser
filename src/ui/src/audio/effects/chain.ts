@@ -66,7 +66,7 @@ export function buildUnitChain(
       current = built.output;
       live.delay = built.live;
     } else if (kind === 'reverb') {
-      const built = buildReverb(ctx, current, resolveReverbParams(raw));
+      const built = buildReverb(ctx, current, resolveReverbParams(raw), bpm);
       current = built.output;
       live.reverb = built.live;
     }
@@ -87,5 +87,5 @@ export function applyFxParam(
   if (live.kind === 'level') applyLevelParam(live, param, value, at);
   else if (live.kind === 'filter') applyFilterParam(live, param, value, at);
   else if (live.kind === 'delay') applyDelayParam(live, param, value, bpm, at);
-  else applyReverbParam(ctx, live, param, value, at);
+  else applyReverbParam(ctx, live, param, value, at, bpm);
 }

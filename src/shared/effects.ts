@@ -316,6 +316,9 @@ export function prefilterParamSpec(key: string): ParamSpec | undefined {
   return PREFILTER_PARAM_SPECS.find((p) => p.key === key);
 }
 
+// Reverb internal echo delay time, tempo-synced in beats (above 50% decay).
+export const REVERB_ECHO_TIME_BEATS = 4;
+
 export const PREFILTER_DEFAULTS: Record<'delay' | 'reverb', Required<PrefilterParams>> = {
   delay: { mode: 'off', cutoff: 20000, q: 1, mix: 1 },
   reverb: { mode: 'highpass', cutoff: 350, q: 0.75, mix: 1 },

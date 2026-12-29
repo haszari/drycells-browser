@@ -19,10 +19,12 @@ export const REVERB_PROFILES: readonly IrProfile[] = [
   { name: 'cathedral', preDelaySec: 0.04, dampingHz: 4200, attackSec: 0.015, seed: 4 },
 ] as const;
 
+import { REVERB_ECHO_TIME_BEATS } from '../../../../../shared/effects';
+import { setParamAt } from '../params';
+
 export const REVERB_IR_FADE_SEC = 0.2;
 const REVERB_DECAY_MIN = 0.1;
 const REVERB_DECAY_MAX = 8;
-const ECHO_DELAY_SEC = 0.42;
 const ECHO_FEEDBACK_MAX = 0.25;
 const ECHO_GAIN_MAX = 0.8;
 
@@ -170,7 +172,8 @@ function gainsAt(live: ConvolutionLive, at: number): [number, number] {
 export function buildConvolutionReverb(
   ctx: AudioContext,
   decay: number,
-  character: number
+  character: number,
+  bpm: number
 ): { input: GainNode; output: GainNode; live: ConvolutionLive } {
   const input = ctx.createGain();
   const slotsSum = ctx.createGain();
@@ -196,8 +199,8 @@ export function buildConvolutionReverb(
 
   // Above 50% decay, add a feedback delay echo into the wet wash (up to 25% feedback).
   slotsSum.connect(output);
-  const echoDelay = ctx.createDelay(2);
-  echoDelay.delayTime.value = ECHO_DELAY_SEC;
+  const echoDelay = ctx.createDelay(4);
+  echoDelay.delayTime.value = (REVERB_ECHO_TIME_BEATS * 60) / Math.max(1, bpm);
   const echoGain = ctx.createGain();
   echoGain.gain.value = 0;
   const echoFeedback = ctx.createGain();
@@ -281,10 +284,15 @@ function fadeTo(live: ConvolutionLive, ctx: AudioContext, decay: number, charact
 export function applyConvolutionParam(
   ctx: AudioContext,
   live: ConvolutionLive,
-  param: 'decay' | 'character',
+  param: 'decay' | 'character' | 'echoTime',
   value: number,
-  at: number
+  at: number,
+  bpm = 120
 ): void {
+  if (param === 'echoTime') {
+    setParamAt(live.echoDelay.delayTime, (value * 60) / Math.max(1, bpm), at);
+    return;
+  }
   if (param === 'decay') {
     live.decay = clamp(value, REVERB_DECAY_MIN, REVERB_DECAY_MAX);
     updateEcho(live, live.decay, at);

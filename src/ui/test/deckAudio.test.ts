@@ -239,6 +239,22 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   );
 }
 
+// reverb internal echo delay is tempo-synced too
+{
+  const clock11b = makeClock(0);
+  const ctx11b = new FakeAudioContext();
+  const deck11b = new DeckAudio({ now: clock11b.now, ctx: ctx11b as unknown as AudioContext });
+  deck11b.buffer = {} as AudioBuffer;
+  deck11b.setTiming(120, 0);
+  deck11b.applyFx([{ category: 'drums', reverb: {} }]);
+  assert(Math.abs(ctx11b.delays[0].delayTime.value - 2) < 1e-9, 'reverb echo delay = 4 beats at 120 bpm');
+  deck11b.setTargetTempo(150, 5);
+  assert(
+    ctx11b.delays[0].delayTime.events.some((e) => e.method === 'set' && e.time === 5 && Math.abs(e.value - 1.6) < 1e-9),
+    'reverb echo delay re-derived at the boundary for new tempo'
+  );
+}
+
 // one-shot (solo audition) routes through the category bus
 {
   const clock12 = makeClock(0);

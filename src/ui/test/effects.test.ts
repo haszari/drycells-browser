@@ -155,6 +155,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   if (core.engine !== 'convolution') throw new Error('expected convolution');
   assert(ctx.convolvers.length === 2 && core.live.slots.length === 2, 'convolution reverb uses two convolver slots');
   assert(core.live.slots.some((s) => s.convolver.buffer != null), 'active convolver slot has IR buffer');
+  assert(close(core.live.echoDelay.delayTime.value, (4 * 60) / 120), 'reverb echo delay synced to 4 beats at bpm');
   const initialKey = core.live.currentKey;
   applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'decay', 8, 5);
   assert(core.live.currentKey !== initialKey, 'decay band change selects new IR');

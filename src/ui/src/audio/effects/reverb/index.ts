@@ -48,7 +48,8 @@ export interface ResolvedReverbParams {
 export function buildReverb(
   ctx: AudioContext,
   current: AudioNode,
-  params: ResolvedReverbParams
+  params: ResolvedReverbParams,
+  bpm: number
 ): { output: AudioNode; live: ReverbLive } {
   const sum = ctx.createGain();
   current.connect(sum); // dry unity
@@ -64,7 +65,7 @@ export function buildReverb(
           return { engine: 'freeverb' as const, input: fv.input, output: fv.output, live: fv.live };
         })()
       : (() => {
-          const cv = buildConvolutionReverb(ctx, params.decay, params.character);
+          const cv = buildConvolutionReverb(ctx, params.decay, params.character, bpm);
           return { engine: 'convolution' as const, input: cv.input, output: cv.output, live: cv.live };
         })();
   pre.output.connect(core.input);
@@ -92,7 +93,8 @@ export function applyReverbParam(
   live: ReverbLive,
   param: string,
   value: number | string,
-  at: number
+  at: number,
+  bpm = 120
 ): void {
   if (param.startsWith('filter.')) {
     applyFilterParam(live.prefilter, param.slice('filter.'.length), value, at);
@@ -106,11 +108,13 @@ export function applyReverbParam(
     const v = Math.min(8, Math.max(0.1, raw));
     live.decay = v;
     if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'decay', v, at);
-    else applyConvolutionParam(ctx, live.core.live, 'decay', v, at);
+    else applyConvolutionParam(ctx, live.core.live, 'decay', v, at, bpm);
   } else if (param === 'character') {
     const v = Math.min(1, Math.max(0, raw));
     live.character = v;
     if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'character', v, at);
-    else applyConvolutionParam(ctx, live.core.live, 'character', v, at);
+    else applyConvolutionParam(ctx, live.core.live, 'character', v, at, bpm);
+  } else if (param === 'echoTime') {
+    if (live.core.engine === 'convolution') applyConvolutionParam(ctx, live.core.live, 'echoTime', raw, at, bpm);
   }
 }

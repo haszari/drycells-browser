@@ -27,6 +27,7 @@ import {
 } from './effects/chain';
 import {
   EFFECT_ORDER,
+  REVERB_ECHO_TIME_BEATS,
   resolveDelayParams,
   resolvedEffectParams,
   type FxKind,
@@ -261,10 +262,14 @@ export class DeckAudio {
   // target tempo; macro-mapped overrides are re-applied by the controller.
   private retimeDelays(at: number): void {
     for (const u of this.effects) {
-      const delay = unitFx(u).delay;
-      if (!delay) continue;
-      const beats = resolveDelayParams(delay as Record<string, unknown>).time;
-      this.setFxParamByTarget(unitTarget(u), 'delay', 'time', beats, at);
+      const fx = unitFx(u);
+      if (fx.delay) {
+        const beats = resolveDelayParams(fx.delay as Record<string, unknown>).time;
+        this.setFxParamByTarget(unitTarget(u), 'delay', 'time', beats, at);
+      }
+      if (fx.reverb) {
+        this.setFxParamByTarget(unitTarget(u), 'reverb', 'echoTime', REVERB_ECHO_TIME_BEATS, at);
+      }
     }
   }
 

@@ -113,7 +113,7 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
 | `wet` | wet level | 0–1; % | 25% | 2 |
 
-- Algorithm: convolution reverb with a lazy cached stereo IR bank (4 character profiles × 4 decay bands up to 8 s), two ConvolverNodes crossfading on param changes, and an internal 0.42 s feedback-delay echo above 50% decay (up to 25% feedback) for large hall/huge snare tails; Freeverb module remains as an alternative engine constant. See [reverb architecture options](./20261229-reverb-architecture-options.md).
+- Algorithm: convolution reverb with a lazy cached stereo IR bank (4 character profiles × 4 decay bands up to 8 s), two ConvolverNodes crossfading on param changes, and an internal 4-beat tempo-synced feedback-delay echo above 50% decay (up to 25% feedback) for large hall/huge snare tails; Freeverb module remains as an alternative engine constant. See [reverb architecture options](./20261229-reverb-architecture-options.md).
 
 ## todo / open
 

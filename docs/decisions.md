@@ -316,4 +316,4 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D51: Reverb decay range 8 s + internal echo delay above 50%
 - Decay param range is 0.1–8 s (default 8 s) matching the convolution IR cap; knob display no longer claims 20 s.
-- Convolution reverb adds an internal 0.42 s feedback delay on the wet path: above 50% decay (≈4.05 s), echo gain ramps to 0.8 and feedback to 0.25, extending long-decay tails into a large echoey hall/snare wash; short decays unchanged.
+- Convolution reverb adds an internal 4-beat tempo-synced feedback delay on the wet path: above 50% decay (≈4.05 s), echo gain ramps to 0.8 and feedback to 0.25, extending long-decay tails into a large echoey hall/snare wash; short decays unchanged.
