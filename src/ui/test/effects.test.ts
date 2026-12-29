@@ -150,6 +150,8 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   assert(reverb.kind === 'reverb' && close(reverb.send.gain.value, 0.6) && close(reverb.wet.gain.value, 0.3), 'reverb send/wet values');
   assert(reverb.freeverb.combs.length === 16 && reverb.freeverb.allpasses.length === 8 && reverb.freeverb.early.length === 6, 'Freeverb graph: 16 combs, 8 allpass, 6 early taps');
   assert(ctx.mergers.length === 1, 'Freeverb stereo merger created');
+  assert(reverb.freeverb.combs.every((c) => c.damp.Q.value === -6), 'Freeverb damping Q -6 dB (no resonant >1 gain in feedback loop)');
+  assert(reverb.freeverb.combs.every((c) => c.feedback.gain.value < 1), 'Freeverb comb feedback < 1');
   assert(close(reverb.prefilter.dry.gain.value, 1) && close(reverb.prefilter.wet.gain.value, 0), 'reverb prefilter off bypasses');
 
   const comb = reverb.freeverb.combs[0];

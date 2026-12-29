@@ -130,7 +130,9 @@ export function buildFreeverb(
       const damp = ctx.createBiquadFilter();
       damp.type = 'lowpass';
       damp.frequency.value = dampingHz(character);
-      damp.Q.value = 0.5;
+      // Web Audio's lowpass Q is in dB; -6 dB = linear Q 0.5 (no resonant peak > 1).
+      // Positive Q would push the comb feedback loop gain above 1 at long decays.
+      damp.Q.value = -6;
       const feedback = ctx.createGain();
       feedback.gain.value = combFeedback(delaySec, decay);
 
