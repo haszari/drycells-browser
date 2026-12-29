@@ -22,7 +22,7 @@ import PillToggle from './PillToggle';
 import PillRadio, { type PillRadioOption } from './PillRadio';
 
 const KNOB_SIZE = 46;
-const SMALL_KNOB_SIZE = Math.round(KNOB_SIZE * 0.85);
+const SMALL_KNOB_SIZE = Math.round(KNOB_SIZE * 0.9);
 
 function knobSize(tweakable: ParamSpec['tweakable']): number {
   return tweakable === 1 ? KNOB_SIZE : SMALL_KNOB_SIZE;
