@@ -222,7 +222,7 @@ export default function Knob({
   const dotR = 3.4;
   const dot = polar(cx, cy, bodyR - 3 * scale - dotR, currentAngle);
   const shown = format ? format(displayed) : displayed.toFixed(decimals);
-  const rootStyle = { '--knob-size': `${size}px` } as CSSProperties;
+  const rootStyle = { '--knob-size': `${size}px`, '--knob-scale': String(scale) } as CSSProperties;
 
   return (
     <div

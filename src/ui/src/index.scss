@@ -826,13 +826,15 @@ button.Tag:focus-visible {
 
 // label below, snug + centred; value crossfades in while adjusting.
 // Spans the whole knob box so the edit input has the full box width.
+// Caption font scales with knob scale so the whole control (dial + label)
+// scales together and small knobs do not leave oversized gaps.
 .Knob-caption {
   position: relative;
   display: grid;
   align-items: center;
   justify-items: center;
   width: 100%;
-  font-size: 0.72em;
+  font-size: calc(0.72em * var(--knob-scale, 1));
   line-height: 1.2;
   cursor: text;
 }
@@ -1354,11 +1356,18 @@ button.Tag:focus-visible {
 }
 
 .FxEditor-cell--prefilter {
-  transition: margin-left 180ms ease;
+  max-width: 20em;
+  max-height: 4em;
+  opacity: 1;
+  overflow: hidden;
+  transition: max-width 180ms ease, max-height 180ms ease, opacity 160ms ease;
 }
 
 .FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-cell--prefilter {
-  margin-left: 0.75em;
+  max-width: 0;
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .FxEditor-cell-inner {
