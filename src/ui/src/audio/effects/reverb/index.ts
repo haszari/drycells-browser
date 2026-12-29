@@ -1,11 +1,11 @@
 // Reverb effect: parallel wet-send with dry unity.
 // out = in + (in * send → prefilter → reverb core) * wet.
 
-import type { PrefilterParams } from '../../../../shared/effects';
-import { buildFilterModule, applyFilterParam, type FilterLive } from './filter';
+import type { PrefilterParams } from '../../../../../shared/effects';
+import { buildFilterModule, applyFilterParam, type FilterLive } from '../filter';
 import { buildFreeverb, applyFreeverbParam, type FreeverbLive } from './freeverb';
 import { buildConvolutionReverb, applyConvolutionParam, type ConvolutionLive } from './convolution';
-import { setParamAt } from './params';
+import { setParamAt } from '../params';
 
 export type ReverbEngine = 'convolution' | 'freeverb';
 // Active reverb implementation. Freeverb stays available in ./freeverb.ts.

@@ -310,6 +310,6 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Freeverb core extended to 12 damped combs + 6 allpass diffusers per channel (from 8+4), brighter damping (12 kHz dense → 6 kHz sparse) for a more white-noise tail; decay compensation reference raised to 0.98 so 50%+ decay values build into large hall tails instead of being attenuated. Allpass DC gain ~1 kept; damping Q remains -6 dB (stable, no positive feedback).
 
 ## D50: Active reverb switched to convolution IR bank
-- `src/ui/src/audio/effects/convolution.ts`: lazy cached stereo IRs (4 character profiles plate/room/hall/cathedral × decay bands 0.3/1/3/8 s, 8 s cap), normalized dense noise wash with profile pre-delay/damping/attack; two ConvolverNodes with linear 200 ms gain crossfade on band/profile change; ConvolverNode normalize false (manual IR energy normalization).
+- `src/ui/src/audio/effects/reverb/convolution.ts`: lazy cached stereo IRs (4 character profiles plate/room/hall/cathedral × decay bands 0.3/1/3/8 s, 8 s cap), normalized dense noise wash with profile pre-delay/damping/attack; two ConvolverNodes with linear 200 ms gain crossfade on band/profile change; ConvolverNode normalize false (manual IR energy normalization).
 - `reverb.ts` selects `REVERB_ENGINE = 'convolution'`; native Freeverb module retained as alternate option.
 - IR bank limits: decay bands quantized, max 8 s; revisit after listening (more bands/FDN/Dattorro if needed).

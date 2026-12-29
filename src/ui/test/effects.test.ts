@@ -3,7 +3,7 @@
 // Run: npx tsx test/effects.test.ts
 import { FakeAudioContext } from './fakeAudio';
 import { buildUnitChain, applyFxParam } from '../src/audio/effects/chain';
-import { buildFreeverb, applyFreeverbParam } from '../src/audio/effects/freeverb';
+import { buildFreeverb, applyFreeverbParam } from '../src/audio/effects/reverb/freeverb';
 import {
   fxTargets,
   defaultFxTarget,

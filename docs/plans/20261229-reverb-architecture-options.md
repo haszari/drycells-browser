@@ -77,7 +77,7 @@ Consequences:
 
 ## Current implementation (2026-12-29)
 
-- Active reverb engine is convolution (`convolution.ts`): lazy cached stereo IR bank, 4 character profiles (plate/room/hall/cathedral) × 4 decay bands (0.3/1/3/8 s), two ConvolverNodes with 200 ms gain crossfade on band/profile changes. Freeverb module remains available as alternate engine (`REVERB_ENGINE` in `reverb.ts`).
+- Active reverb engine is convolution (`reverb/convolution.ts`): lazy cached stereo IR bank, 4 character profiles (plate/room/hall/cathedral) × 4 decay bands (0.3/1/3/8 s), two ConvolverNodes with 200 ms gain crossfade on band/profile changes. Freeverb module remains available as alternate engine (`REVERB_ENGINE` in `reverb.ts`).
 - Still to revisit after listening: IR bank tuning/density, smoother character/decay morph (more bands or multi-convolver interpolation), max decay cap, or FDN/Dattorro AudioWorklet if better wash/continuous performance needed.
 
 ## References

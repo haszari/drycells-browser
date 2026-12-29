@@ -4,7 +4,7 @@
 // morphs density/texture (damping, allpass diffusion, early-reflection density).
 // Revisit AudioWorklet/FDN later via docs/plans/20261229-reverb-architecture-options.md.
 
-import { setParamAt } from './params';
+import { setParamAt } from '../params';
 
 const COMB_TUNINGS = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617, 1663, 1759, 1847, 1933];
 const ALLPASS_TUNINGS = [556, 441, 341, 225, 157, 109];
