@@ -35,7 +35,7 @@ Mapped params are **still tweakable**, but look "mapped disabled" and are redire
 
 Visual design (separate `MappedParamKnob` component):
 - `MappedParamKnob` shares dial geometry (`knobMath.ts`), interaction logic (`knobInteraction.ts`) and `.Knob*` CSS with `Knob`; regular `Knob` carries no mapped state/arc logic. It renders a pale-grey body with ink dot and caption.
-- One dim range arc at the dot path between normalized mapped-range endpoints (using the param spec's min/max/log taper), stroke width slightly thicker than knob body border (2.5px vs 2px), muted color (no opacity per flat theme), same 270° sweep/START_ANGLE; inverted range spans the same interval.
+- One dim range arc at the dot path between normalized mapped-range endpoints (using the param spec's min/max/log taper), stroke width thicker than knob body border (3px vs 2px), softened muted grey, muted color (no opacity per flat theme), same 270° sweep/START_ANGLE; inverted range spans the same interval.
 - Same label/value caption behaviour as regular Knob (label at rest, value flashes while adjusting; label in aria/title); dot is at the live effective value clamped to param spec; motion follows macro knob drags live. Disabling the mapping returns the regular static knob/dot/value.
 - Interaction/redirection:
   - mapped knob pointer drag, wheel, arrow/Home/End, typed value: convert desired param value back to a macro position through the inverse mapping (invert segment → range → curve exponent; clamp 0–1); dispatch `moveDeckMacroKnob` live and commit the macro `default` on gesture end (same persistence path as the MacroEditor knob). Static param is not patched.
@@ -87,7 +87,7 @@ Visual design (separate `MappedParamKnob` component):
 
 ## Decisions
 
-1. Single mapping per param (direct manipulation, not modulation). One dim arc; arc stroke slightly thicker than body border (~2.5px vs 2px); effective value shown permanently while mapped, label retained in aria/title. Curve is shown as dim range arc, not a plot.
+1. Single mapping per param (direct manipulation, not modulation). One dim arc; arc stroke thicker than body border (~3px vs 2px), softened grey; effective value shown permanently while mapped, label retained in aria/title. Curve is shown as dim range arc, not a plot.
 2. Category rewrite applies when the effect unit category picker changes; region categories/config renames do not migrate macros.
 3. Macro knob and edit box share one flat blended category color; blend unique categories equally, exclude disabled mappings, exact category color when one category, surface when none; ink text on fill.
 4. A param cannot be targeted by more than one mapping. Taken params stay in target dropdown order but are greyed/disabled; no take-over/reassignment. Disabled mappings still reserve their target until deleted.
