@@ -3,6 +3,7 @@
 // Run: npx tsx test/effects.test.ts
 import { FakeAudioContext } from './fakeAudio';
 import { buildUnitChain, applyFxParam } from '../src/audio/effects/chain';
+import { buildFreeverb, applyFreeverbParam } from '../src/audio/effects/freeverb';
 import {
   fxTargets,
   defaultFxTarget,
@@ -148,27 +149,35 @@ function close(a: number, b: number, eps = 1e-6): boolean {
 
   const reverb = live.reverb!;
   assert(reverb.kind === 'reverb' && close(reverb.send.gain.value, 0.6) && close(reverb.wet.gain.value, 0.3), 'reverb send/wet values');
-  assert(reverb.freeverb.combs.length === 24 && reverb.freeverb.allpasses.length === 12 && reverb.freeverb.early.length === 6, 'Freeverb graph: 24 combs, 12 allpass, 6 early taps');
-  assert(ctx.mergers.length === 1, 'Freeverb stereo merger created');
-  assert(reverb.freeverb.combs.every((c) => c.damp.Q.value === -6), 'Freeverb damping Q -6 dB (no resonant >1 gain in feedback loop)');
-  assert(reverb.freeverb.combs.every((c) => c.feedback.gain.value < 1), 'Freeverb comb feedback < 1');
   assert(close(reverb.prefilter.dry.gain.value, 1) && close(reverb.prefilter.wet.gain.value, 0), 'reverb prefilter off bypasses');
-
-  const comb = reverb.freeverb.combs[0];
-  const beforeEvents = comb.feedback.gain.events.length;
-  applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'decay', 2, 5);
+  assert(reverb.core.engine === 'convolution', 'active reverb engine is convolution');
+  const core = reverb.core;
+  if (core.engine !== 'convolution') throw new Error('expected convolution');
+  assert(ctx.convolvers.length === 2 && core.live.slots.length === 2, 'convolution reverb uses two convolver slots');
+  assert(core.live.slots.some((s) => s.convolver.buffer != null), 'active convolver slot has IR buffer');
+  const initialKey = core.live.currentKey;
+  applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'decay', 8, 5);
+  assert(core.live.currentKey !== initialKey, 'decay band change selects new IR');
+  assert(core.live.slots.every((s) => s.convolver.buffer != null), 'after change both convolver slots have IR buffers');
   assert(
-    comb.feedback.gain.events.length > beforeEvents &&
-      comb.feedback.gain.events.some((e) => e.method === 'set' && e.time === 5),
-    'reverb decay updates comb feedback scheduled at at'
+    core.live.slots.some((slot) =>
+      slot.gain.gain.events.some((e) => e.method === 'ramp' && close(e.time, 5 + 0.2))
+    ),
+    'IR change schedules smooth crossfade ramp'
   );
-  const damp = reverb.freeverb.combs[0].damp;
   applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'character', 1, 6);
-  assert(
-    damp.frequency.events.some((e) => e.method === 'set' && e.time === 6),
-    'reverb character updates damping frequency'
-  );
+  assert(core.live.currentKey.startsWith('3:'), 'character change selects cathedral profile IR');
   assert(reverb.prefilter.mode === 'off', 'reverb prefilter retains explicit off mode');
+}
+
+// Freeverb module remains available as an alternate reverb core
+{
+  const fvCtx = new FakeAudioContext();
+  const fv = buildFreeverb(fvCtx as unknown as AudioContext, 8, 0.8);
+  assert(fv.live.combs.length === 24 && fv.live.allpasses.length === 12, 'Freeverb alternative graph exists');
+  assert(fv.live.combs.every((c) => c.damp.Q.value === -6), 'Freeverb damping Q -6 dB');
+  applyFreeverbParam(fvCtx as unknown as AudioContext, fv.live, 'decay', 2, 1);
+  assert(fv.live.output.gain.events.some((e) => e.method === 'set' && e.time === 1), 'Freeverb decay updates output compensation');
 }
 
 // ---- API canonicalization: new schema only, sparse params, empty blocks, key order ----

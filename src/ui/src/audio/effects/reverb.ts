@@ -1,17 +1,38 @@
 // Reverb effect: parallel wet-send with dry unity.
-// out = in + (in * send → prefilter → Freeverb core) * wet.
+// out = in + (in * send → prefilter → reverb core) * wet.
 
 import type { PrefilterParams } from '../../../../shared/effects';
 import { buildFilterModule, applyFilterParam, type FilterLive } from './filter';
 import { buildFreeverb, applyFreeverbParam, type FreeverbLive } from './freeverb';
+import { buildConvolutionReverb, applyConvolutionParam, type ConvolutionLive } from './convolution';
 import { setParamAt } from './params';
+
+export type ReverbEngine = 'convolution' | 'freeverb';
+// Active reverb implementation. Freeverb stays available in ./freeverb.ts.
+export const REVERB_ENGINE: ReverbEngine = 'convolution';
+
+interface ConvolutionCore {
+  engine: 'convolution';
+  input: GainNode;
+  output: GainNode;
+  live: ConvolutionLive;
+}
+
+interface FreeverbCore {
+  engine: 'freeverb';
+  input: GainNode;
+  output: AudioNode;
+  live: FreeverbLive;
+}
+
+export type ReverbCore = ConvolutionCore | FreeverbCore;
 
 export interface ReverbLive {
   kind: 'reverb';
   send: GainNode;
   wet: GainNode;
   prefilter: FilterLive;
-  freeverb: FreeverbLive;
+  core: ReverbCore;
   decay: number;
   character: number;
 }
@@ -36,11 +57,20 @@ export function buildReverb(
   send.gain.value = params.send;
   current.connect(send);
   const pre = buildFilterModule(ctx, send, params.filter);
-  const fv = buildFreeverb(ctx, params.decay, params.character);
-  pre.output.connect(fv.input);
+  const core: ReverbCore =
+    REVERB_ENGINE === 'freeverb'
+      ? (() => {
+          const fv = buildFreeverb(ctx, params.decay, params.character);
+          return { engine: 'freeverb' as const, input: fv.input, output: fv.output, live: fv.live };
+        })()
+      : (() => {
+          const cv = buildConvolutionReverb(ctx, params.decay, params.character);
+          return { engine: 'convolution' as const, input: cv.input, output: cv.output, live: cv.live };
+        })();
+  pre.output.connect(core.input);
   const wet = ctx.createGain();
   wet.gain.value = params.wet;
-  fv.output.connect(wet);
+  core.output.connect(wet);
   wet.connect(sum);
 
   return {
@@ -50,7 +80,7 @@ export function buildReverb(
       send,
       wet,
       prefilter: pre.live,
-      freeverb: fv.live,
+      core,
       decay: params.decay,
       character: params.character,
     },
@@ -75,10 +105,12 @@ export function applyReverbParam(
   else if (param === 'decay') {
     const v = Math.min(20, Math.max(0.1, raw));
     live.decay = v;
-    applyFreeverbParam(ctx, live.freeverb, 'decay', v, at);
+    if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'decay', v, at);
+    else applyConvolutionParam(ctx, live.core.live, 'decay', v, at);
   } else if (param === 'character') {
     const v = Math.min(1, Math.max(0, raw));
     live.character = v;
-    applyFreeverbParam(ctx, live.freeverb, 'character', v, at);
+    if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'character', v, at);
+    else applyConvolutionParam(ctx, live.core.live, 'character', v, at);
   }
 }

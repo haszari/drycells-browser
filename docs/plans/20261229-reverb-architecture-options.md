@@ -75,9 +75,10 @@ Consequences:
 - Watch for DelayNode pitch glide when character changes delay lengths live; smooth/ramp or crossfade, or use worklet fractional delay lines.
 - Stereo: Freeverb doubles delay lines with +23 sample spread; mono categories still need stereo/bus output; check existing bus routing (mono/stereo channels in deck).
 
-## Current implementation gap / TODO
+## Current implementation (2026-12-29)
 
-- Native-node Freeverb (extended 12 damped combs + 6 allpass per channel, biquad damping) is stable but sounds too ringy/coloured, not a lush wash. Needs a nicer algorithm revisit: convolution with generated/dense stereo IR (ConvolverNode), or FDN/Dattorro in an AudioWorklet (see options above). Native-node Freeverb alternative tweaks (more/longer combs, true allpass, modulation, less feedback) are fallbacks, not a full fix.
+- Active reverb engine is convolution (`convolution.ts`): lazy cached stereo IR bank, 4 character profiles (plate/room/hall/cathedral) × 4 decay bands (0.3/1/3/8 s), two ConvolverNodes with 200 ms gain crossfade on band/profile changes. Freeverb module remains available as alternate engine (`REVERB_ENGINE` in `reverb.ts`).
+- Still to revisit after listening: IR bank tuning/density, smoother character/decay morph (more bands or multi-convolver interpolation), max decay cap, or FDN/Dattorro AudioWorklet if better wash/continuous performance needed.
 
 ## References
 

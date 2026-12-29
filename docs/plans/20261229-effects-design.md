@@ -113,8 +113,8 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
 | `wet` | wet level | 0–1; % | 25% | 2 |
 
-- Algorithm: Freeverb-style algorithmic reverb (extended 12 damped combs + 6 allpass per channel). See [reverb architecture options](./20261229-reverb-architecture-options.md).
+- Algorithm: convolution reverb with a lazy cached stereo IR bank (4 character profiles × 4 decay bands up to 8 s) and two ConvolverNodes crossfading on param changes; Freeverb module remains as an alternative engine constant. See [reverb architecture options](./20261229-reverb-architecture-options.md).
 
 ## todo / open
 
-- Reverb sound quality: current native Freeverb implementation is too ringy/coloured for a lush wash; revisit convolution IR or FDN/Dattorro (AudioWorklet) per [reverb architecture options](./20261229-reverb-architecture-options.md).
+- Reverb sound quality: convolution IR bank is now active (was too ringy with native Freeverb); revisit FDN/Dattorro (AudioWorklet) or IR bank tuning after listening tests.

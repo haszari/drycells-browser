@@ -221,7 +221,7 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
     oldBusOutput.events.some((e) => e.method === 'ramp' && e.value === 0),
     'retired bus ramped to silence'
   );
-  assert(ctx10.mergers.length === 1, 'new reverb Freeverb nodes exist on the replacement bus');
+  assert(ctx10.convolvers.length === 2, 'new convolution reverb nodes exist on the replacement bus');
 }
 
 // tempo-dependent delay time scheduled at the boundary time
