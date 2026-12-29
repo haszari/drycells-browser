@@ -1,0 +1,205 @@
+// Headless tests for shared effect definitions, target presets/order, effect
+// chain building/params and API canonicalization (sparse export).
+// Run: npx tsx test/effects.test.ts
+import { FakeAudioContext } from './fakeAudio';
+import { buildUnitChain, applyFxParam } from '../src/audio/effects/chain';
+import {
+  fxTargets,
+  defaultFxTarget,
+  targetParamKey,
+  resolveDelayParams,
+  resolveReverbParams,
+  resolveFilterParams,
+  resolveLevelParams,
+} from '../../shared/effects';
+import { canonicalize } from '../../api/src/lib/drycellStore';
+
+let failures = 0;
+function assert(cond: boolean, msg: string): void {
+  if (!cond) {
+    failures++;
+    console.error('FAIL:', msg);
+  } else {
+    console.log('ok:', msg);
+  }
+}
+function close(a: number, b: number, eps = 1e-6): boolean {
+  return Math.abs(a - b) < eps;
+}
+
+// ---- sparse defaults ----
+{
+  assert(resolveLevelParams({}).fader === 1 && resolveLevelParams({}).gain === 0, 'level defaults');
+  const f = resolveFilterParams({});
+  assert(f.mode === 'lowpass' && f.cutoff === 20000 && f.q === 1 && f.mix === 1, 'filter defaults');
+  const d = resolveDelayParams({});
+  assert(
+    d.send === 1 && d.feedback === 0.5 && d.time === 0.75 && d.mix === 0.25 && d.filter.mode === 'off',
+    'delay defaults'
+  );
+  const r = resolveReverbParams({});
+  assert(
+    r.send === 1 && r.decay === 8 && r.character === 0.8 && r.mix === 0.25 &&
+      r.filter.mode === 'highpass' && r.filter.cutoff === 350 && close(r.filter.q, 0.75) && r.filter.mix === 1,
+    'reverb defaults incl prefilter highpass 350 q0.75'
+  );
+}
+
+// ---- target ordering, presets, prefilter visibility, default target ----
+{
+  const effects = [
+    {
+      category: 'drums',
+      level: {},
+      filter: { mode: 'lowpass' as const },
+      delay: {},
+      reverb: {},
+    },
+  ];
+  const targets = fxTargets(effects);
+  const values = targets.map((t) => t.value);
+  const order = (v: string) => values.indexOf(v);
+  assert(order('category:drums.level.fader') < order('category:drums.filter.cutoff'), 'tweakable 1 sorted before others');
+  assert(order('category:drums.filter.cutoff') < order('category:drums.delay.send'), 'unit order level→filter→delay→reverb');
+  assert(order('category:drums.delay.send') < order('category:drums.reverb.send'), 'delay before reverb in same tweakable');
+  assert(
+    order('category:drums.reverb.mix') < order('category:drums.reverb.filter.cutoff'),
+    'reverb top-level param before nested prefilter'
+  );
+  assert(!values.some((v) => v.includes('delay.filter.')), 'delay prefilter default off hides prefilter targets');
+  assert(values.some((v) => v.includes('reverb.filter.cutoff')), 'reverb prefilter default highpass lists targets');
+  assert(!values.some((v) => v.endsWith('.mode')), 'string enum mode is not macro-targetable');
+
+  const cutoff = targets.find((t) => t.value === 'category:drums.filter.cutoff');
+  assert(cutoff?.range[0] === 200 && cutoff?.range[1] === 12000 && cutoff?.curve === -5, 'cutoff preset');
+  const q = targets.find((t) => t.value === 'category:drums.filter.q');
+  assert(q?.range[0] === 0.7 && q?.range[1] === 8 && q?.curve === 0, 'q preset');
+  const decay = targets.find((t) => t.value === 'category:drums.reverb.decay');
+  assert(decay?.range[0] === 0.1 && decay?.range[1] === 20 && decay?.curve === 0, 'decay preset');
+  const fb = targets.find((t) => t.value === 'category:drums.delay.feedback');
+  assert(fb?.range[0] === 0 && fb?.range[1] === 1 && fb?.curve === 0, 'feedback preset full range linear');
+  const gain = targets.find((t) => t.value === 'category:drums.level.gain');
+  assert(gain?.tweakable === 3 && gain?.range[0] === -24 && gain?.range[1] === 24 && gain?.curve === 0, 'tweakable 3 fallback full range/curve 0');
+
+  const def = defaultFxTarget(effects);
+  assert(def?.value === 'category:drums.level.fader', 'default target = first tweakable-1 target');
+  const defNoLevel = defaultFxTarget([{ category: 'drums', filter: { mode: 'lowpass' } }]);
+  assert(defNoLevel?.value === 'category:drums.filter.cutoff', 'default target skips absent level');
+  assert(targetParamKey('category:drums.delay.filter.cutoff') === 'cutoff', 'targetParamKey uses last segment');
+}
+
+// ---- native effect chain build + live params ----
+{
+  const ctx = new FakeAudioContext();
+  const { live } = buildUnitChain(
+    ctx as unknown as AudioContext,
+    {
+      level: { fader: 0.5, gain: 6 },
+      filter: { mode: 'lowpass', cutoff: 800, q: 4, mix: 0.25 },
+      delay: {
+        send: 0.8,
+        feedback: 0.3,
+        time: 1,
+        mix: 0.4,
+        filter: { mode: 'highpass', cutoff: 500, q: 0.9, mix: 0.5 },
+      },
+      reverb: {
+        send: 0.6,
+        decay: 4,
+        character: 0.2,
+        mix: 0.3,
+        filter: { mode: 'off', cutoff: 1000, q: 1, mix: 1 },
+      },
+    },
+    120
+  );
+  assert(live.level?.kind === 'level' && close(live.level.node.gain.value, 0.5 * Math.pow(10, 6 / 20), 1e-6), 'level gain = fader × dB gain');
+  assert(live.filter?.kind === 'filter' && close(live.filter.dry.gain.value, 0.75) && close(live.filter.wet.gain.value, 0.25), 'filter mix 25% crossfade gains');
+
+  // filter mix/mode live updates (scheduled AudioParam events)
+  const filter = live.filter!;
+  applyFxParam(ctx as unknown as AudioContext, 120, filter, 'mix', 0.5, 1);
+  assert(
+    filter.dry.gain.events.some((e) => e.method === 'set' && e.time === 1 && close(e.value, 0.5)) &&
+      filter.wet.gain.events.some((e) => e.method === 'set' && e.time === 1 && close(e.value, 0.5)),
+    'filter mix update crossfade'
+  );
+  applyFxParam(ctx as unknown as AudioContext, 120, filter, 'mode', 'off', 2);
+  assert(
+    filter.dry.gain.events.some((e) => e.method === 'set' && e.time === 2 && e.value === 1) &&
+      filter.wet.gain.events.some((e) => e.method === 'set' && e.time === 2 && e.value === 0),
+    'filter mode off bypasses'
+  );
+
+  const delay = live.delay!;
+  assert(delay.kind === 'delay' && close(delay.send.gain.value, 0.8) && close(delay.feedback.gain.value, 0.3) && close(delay.mix.gain.value, 0.4), 'delay send/feedback/mix values');
+  assert(close(delay.delay.delayTime.value, 0.5), 'delay time beats→seconds at 120 bpm');
+  assert(close(delay.prefilter.dry.gain.value, 0.5) && close(delay.prefilter.wet.gain.value, 0.5), 'delay prefilter mix crossfade');
+  applyFxParam(ctx as unknown as AudioContext, 120, delay, 'time', 2, 3);
+  assert(
+    delay.delay.delayTime.events.some((e) => e.method === 'set' && e.time === 3 && close(e.value, 1)),
+    'delay time live update converted with bpm'
+  );
+  applyFxParam(ctx as unknown as AudioContext, 120, delay, 'filter.cutoff', 700, 4);
+  assert(
+    delay.prefilter.node.frequency.events.some((e) => e.method === 'set' && e.time === 4 && e.value === 700),
+    'nested prefilter param path updates delay filter'
+  );
+
+  const reverb = live.reverb!;
+  assert(reverb.kind === 'reverb' && close(reverb.send.gain.value, 0.6) && close(reverb.mix.gain.value, 0.3), 'reverb send/mix values');
+  assert(reverb.freeverb.combs.length === 16 && reverb.freeverb.allpasses.length === 8 && reverb.freeverb.early.length === 6, 'Freeverb graph: 16 combs, 8 allpass, 6 early taps');
+  assert(ctx.mergers.length === 1, 'Freeverb stereo merger created');
+  assert(close(reverb.prefilter.dry.gain.value, 1) && close(reverb.prefilter.wet.gain.value, 0), 'reverb prefilter off bypasses');
+
+  const comb = reverb.freeverb.combs[0];
+  const beforeEvents = comb.feedback.gain.events.length;
+  applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'decay', 2, 5);
+  assert(
+    comb.feedback.gain.events.length > beforeEvents &&
+      comb.feedback.gain.events.some((e) => e.method === 'set' && e.time === 5),
+    'reverb decay updates comb feedback scheduled at at'
+  );
+  const damp = reverb.freeverb.combs[0].damp;
+  applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'character', 1, 6);
+  assert(
+    damp.frequency.events.some((e) => e.method === 'set' && e.time === 6),
+    'reverb character updates damping frequency'
+  );
+  assert(reverb.prefilter.mode === 'off', 'reverb prefilter retains explicit off mode');
+}
+
+// ---- API canonicalization: new schema only, sparse params, empty blocks, key order ----
+{
+  const d = canonicalize({
+    version: 3,
+    drycell: { slug: 's', title: 'S' },
+    effects: [
+      {
+        category: 'drums',
+        level: {},
+        delay: { mix: 0.3, time: 1, feedback: 0.2 },
+        reverb: { filter: { q: 0.8, mode: 'lowpass' }, character: 0.4 },
+      },
+    ],
+    regions: [],
+    macros: [],
+  });
+  assert(d.effects[0].level !== undefined && Object.keys(d.effects[0].level).length === 0, 'empty level block preserved');
+  assert(
+    JSON.stringify(Object.keys(d.effects[0].delay ?? {})) === JSON.stringify(['feedback', 'time', 'mix']),
+    'delay params in canonical display order, present keys only'
+  );
+  assert(
+    JSON.stringify(Object.keys((d.effects[0].reverb?.filter ?? {}) as object)) === JSON.stringify(['mode', 'q']),
+    'nested prefilter params canonical order'
+  );
+  assert(d.effects[0].reverb?.character === 0.4 && d.effects[0].reverb?.filter?.mode === 'lowpass', 'reverb values preserved');
+  assert(d.effects[0].delay?.send === undefined, 'omitted delay send not filled with default');
+}
+
+if (failures > 0) {
+  console.error(`${failures} failure(s)`);
+  process.exit(1);
+}
+console.log('effects: all tests passed');

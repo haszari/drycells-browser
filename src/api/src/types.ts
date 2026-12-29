@@ -1,6 +1,17 @@
 // Domain types — the drycell object model.
 // Mirrors docs/schema-example.yaml (v3).
 
+import type { EffectUnit } from '../../shared/effects';
+export type {
+  EffectUnit,
+  DelayParams,
+  FilterMode,
+  FilterParams,
+  LevelParams,
+  PrefilterParams,
+  ReverbParams,
+} from '../../shared/effects';
+
 export type CategoryName =
   | 'drums'
   | 'bass'
@@ -9,23 +20,6 @@ export type CategoryName =
   | 'sfx'
   | 'hit'
   | 'sample';
-
-export type FxKind = 'delay' | 'reverb' | 'filter' | (string & {});
-
-// Effect params are a mix of numbers and strings (e.g. mode: lowpass).
-export type FxEffect = { kind: FxKind } & Record<string, number | string>;
-
-// Per-unit fx chain: map keyed by kind, block order = chain order.
-export type FxChain = Record<string, Omit<FxEffect, 'kind'>>;
-
-// Independent effect unit (multi-effects box), targeted at a category.
-// Effect kinds are direct keys (no id, no fx nesting).
-export interface EffectUnit {
-  category?: CategoryName;
-  filter?: FxEffect;
-  delay?: FxEffect;
-  reverb?: FxEffect;
-}
 
 export type RegionType = 'loop' | 'oneshot';
 

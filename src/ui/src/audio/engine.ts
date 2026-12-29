@@ -1,8 +1,8 @@
-// Web Audio primitives, fx chains and scene-group helpers.
+// Web Audio primitives, scene-group helpers and shared testing seams.
 // The dumb audio engine (audioEngine.ts) and the smart deck controller
 // (deckController.ts) build on these. Framework-agnostic.
 
-import type { Drycell, EffectUnit, FxChain, FxEffect, Region } from '../data/types';
+import type { Drycell, Region } from '../data/types';
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
@@ -54,24 +54,6 @@ export function computePeaks(buffer: AudioBuffer, columns: number): Float32Array
   return peaks;
 }
 
-function makeImpulse(ctx: AudioContext, decay: number, size: number): AudioBuffer {
-  const rate = ctx.sampleRate;
-  const seconds = clamp(decay * size + 0.5, 0.5, 8);
-  const length = Math.floor(rate * seconds);
-  const ir = ctx.createBuffer(2, length, rate);
-  for (let c = 0; c < 2; c++) {
-    const data = ir.getChannelData(c);
-    let last = 0;
-    for (let i = 0; i < length; i++) {
-      const env = Math.pow(1 - i / length, Math.max(decay, 0.3));
-      const noise = Math.random() * 2 - 1;
-      last = last + 0.25 * (noise - last); // one-pole lowpass → darker, smoother tail
-      data[i] = last * env;
-    }
-  }
-  return ir;
-}
-
 // ---- shared AudioContext + decoded-buffer cache ----
 let sharedCtx: AudioContext | null = null;
 export function getCtx(): AudioContext {
@@ -116,120 +98,6 @@ export function tailFadeSec(tailBeats: number, spb: number): number {
   return spb; // one beat
 }
 
-// ---- fx ----
-export interface FxLive {
-  params: Record<string, AudioParam>;
-  filterNode?: BiquadFilterNode;
-  convolver?: ConvolverNode;
-  reverbDecay?: number;
-  reverbSize?: number;
-}
-
-const FX_KINDS = ['filter', 'delay', 'reverb'] as const;
-
-// Canonical defaults per effect kind — the single source for yml values written
-// when enabling a kind in the editor, editor knob fallbacks, and engine node
-// construction when a yml param key is missing (partial block).
-export const FX_DEFAULTS = {
-  filter: { mode: 'lowpass', cutoff: 2000, q: 1 },
-  delay: { mix: 0.15, timeBeats: 0.75, feedback: 0.4 },
-  reverb: { mix: 0.3, decay: 2.5, size: 0.7 },
-} as const;
-
-export type FxKind = (typeof FX_KINDS)[number];
-
-// unit identity = target ("category:<name>")
-export function unitTarget(u: EffectUnit): string {
-  return `category:${u.category}`;
-}
-
-// the unit's effect kinds as a chain map (direct keys, no fx nesting)
-export function unitFx(u: EffectUnit): FxChain {
-  const fx: FxChain = {};
-  for (const k of FX_KINDS) {
-    const v = (u as Record<string, unknown>)[k];
-    if (v && typeof v === 'object') fx[k] = v as FxEffect;
-  }
-  return fx;
-}
-
-// topology signature of the effect config (rebuild chains only on change)
-export function effectsSig(effects: EffectUnit[]): string {
-  return effects.map((e) => `${unitTarget(e)}:${Object.keys(unitFx(e)).sort().join(',')}`).join('|');
-}
-
-// Build one effect unit's linear chain (filter → delay → reverb), dry/wet per unit.
-export function buildUnitChain(
-  ctx: AudioContext,
-  fx: FxChain,
-  bpm: number
-): { input: GainNode; output: AudioNode; live: Record<string, FxLive> } {
-  const input = ctx.createGain();
-  let current: AudioNode = input;
-  const live: Record<string, FxLive> = {};
-
-  for (const [kind, p] of Object.entries(fx)) {
-    if (kind === 'filter') {
-      const d = FX_DEFAULTS.filter;
-      const f = ctx.createBiquadFilter();
-      f.type = (p.mode as BiquadFilterType) ?? d.mode;
-      f.frequency.value = typeof p.cutoff === 'number' ? p.cutoff : d.cutoff;
-      f.Q.value = typeof p.q === 'number' ? p.q : d.q;
-      current.connect(f);
-      current = f;
-      live[kind] = { params: { cutoff: f.frequency, q: f.Q }, filterNode: f };
-    } else if (kind === 'reverb') {
-      const d = FX_DEFAULTS.reverb;
-      const wet = ctx.createGain();
-      wet.gain.value = typeof p.mix === 'number' ? p.mix : d.mix;
-      const convolver = ctx.createConvolver();
-      const decay = typeof p.decay === 'number' ? p.decay : d.decay;
-      const size = typeof p.size === 'number' ? p.size : d.size;
-      convolver.buffer = makeImpulse(ctx, decay, size);
-      current.connect(convolver);
-      convolver.connect(wet);
-      const sum = ctx.createGain();
-      current.connect(sum); // dry
-      wet.connect(sum); // wet
-      current = sum;
-      live[kind] = { params: { mix: wet.gain }, convolver, reverbDecay: decay, reverbSize: size };
-    } else if (kind === 'delay') {
-      const d = FX_DEFAULTS.delay;
-      const delay = ctx.createDelay(20); // covers up to 4 bars (16 beats) at slow tempos
-      delay.delayTime.value = (typeof p.timeBeats === 'number' ? p.timeBeats : d.timeBeats) * (60 / bpm);
-      const fb = ctx.createGain();
-      fb.gain.value = typeof p.feedback === 'number' ? p.feedback : d.feedback;
-      const wet = ctx.createGain();
-      wet.gain.value = typeof p.mix === 'number' ? p.mix : d.mix;
-      current.connect(delay);
-      delay.connect(fb);
-      fb.connect(delay);
-      delay.connect(wet);
-      const sum = ctx.createGain();
-      current.connect(sum); // dry
-      wet.connect(sum); // wet
-      current = sum;
-      live[kind] = { params: { mix: wet.gain, timeBeats: delay.delayTime, feedback: fb.gain } };
-    }
-    // unknown kinds skipped (lenient)
-  }
-
-  return { input, output: current, live };
-}
-
-// Write an AudioParam value through automation, never direct `.value =`: once a
-// param has automation events, direct writes are ignored (MDN). Cancel events
-// at/after `at`, then set the value there. Future tempo-dependent moves add
-// ramp variants alongside this single path (e.g. linearRampToValueAtTime).
-export function setParamAt(param: AudioParam, value: number, at: number): void {
-  try {
-    param.cancelScheduledValues(at);
-    param.setValueAtTime(value, at);
-  } catch {
-    param.value = value;
-  }
-}
-
 // Make-before-break graph swap, retirement half: the replacement branch is
 // already built and connected and sources are rewired to it. Ramp the retired
 // branch's output gain to silence from `at` over `dur`, then disconnect it
@@ -248,36 +116,6 @@ export function retireBranch(ctx: AudioContext, out: GainNode, at: number, dur: 
       // already disconnected
     }
   }, delayMs);
-}
-
-// Apply one param value to a live chain (regenerate reverb IR only on decay/size change).
-export function applyFxParam(
-  ctx: AudioContext,
-  bpm: number,
-  live: FxLive,
-  kind: string,
-  param: string,
-  value: number,
-  at: number
-): void {
-  if (kind === 'filter' && param === 'mode') {
-    if (live.filterNode) live.filterNode.type = (value as unknown as BiquadFilterType) ?? 'lowpass';
-    return;
-  }
-  if (kind === 'reverb' && (param === 'decay' || param === 'size')) {
-    const prev = param === 'decay' ? live.reverbDecay : live.reverbSize;
-    if (prev === value) return; // unchanged — avoid needless IR regen
-    if (param === 'decay') live.reverbDecay = value;
-    else live.reverbSize = value;
-    if (live.convolver) {
-      live.convolver.buffer = makeImpulse(ctx, live.reverbDecay ?? 2.5, live.reverbSize ?? 0.7);
-    }
-    return;
-  }
-  const ap = live.params[param];
-  if (ap) {
-    setParamAt(ap, kind === 'delay' && param === 'timeBeats' ? value * (60 / bpm) : value, at);
-  }
 }
 
 // ---- scene groups ----

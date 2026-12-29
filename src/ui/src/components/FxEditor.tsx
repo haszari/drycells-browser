@@ -1,22 +1,40 @@
-import { ActionIcon, Button, Checkbox, Group } from '@mantine/core';
+import { Fragment } from 'react';
+import { ActionIcon, Button, Group } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
-import type { CategoryConfig, CategoryName, EffectUnit, FxEffect, Region } from '../data/types';
+import type { CategoryConfig, CategoryName, EffectUnit, Region } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
-import { FX_DEFAULTS } from '../audio/engine';
-import { FX_KINDS, FX_PARAM_SPECS, type FxKind } from '../data/fxParams';
+import {
+  EFFECT_ORDER,
+  EFFECT_ROW_KEYS,
+  FILTER_MODE_OPTIONS,
+  PREFILTER_PARAM_SPECS,
+  isPrefilterKey,
+  resolvedEffectParams,
+  resolvedParamDefault,
+  topLevelParamSpec,
+  type FilterMode,
+  type FxKind,
+  type ParamSpec,
+} from '../../../shared/effects';
 import SelectField from './SelectField';
 import Knob, { EnumKnob } from './Knob';
+import PillToggle from './PillToggle';
+import PillRadio, { type PillRadioOption } from './PillRadio';
 
-function defaultParams(kind: FxKind): FxEffect {
-  return { ...FX_DEFAULTS[kind] };
+const KNOB_SIZE = 46;
+const SMALL_KNOB_SIZE = Math.round(KNOB_SIZE * 0.7);
+
+function knobSize(tweakable: ParamSpec['tweakable']): number {
+  return tweakable === 1 ? KNOB_SIZE : SMALL_KNOB_SIZE;
 }
 
-function defaultFor(kind: FxKind, param: string): number | string {
-  return (FX_DEFAULTS[kind] as unknown as Record<string, number | string>)[param];
+function rawBlock(u: EffectUnit, kind: FxKind): Record<string, unknown> | undefined {
+  const block = (u as Record<string, unknown>)[kind];
+  return block && typeof block === 'object' && !Array.isArray(block) ? (block as Record<string, unknown>) : undefined;
 }
 
-function num(v: unknown, fallback: number): number {
-  return typeof v === 'number' ? v : fallback;
+function filterModeOptions(): PillRadioOption<FilterMode>[] {
+  return FILTER_MODE_OPTIONS.map((o) => ({ value: o.value as FilterMode, label: o.label }));
 }
 
 interface ParamKnobProps {
@@ -27,6 +45,7 @@ interface ParamKnobProps {
   min: number;
   max: number;
   step: number;
+  size: number;
   scale?: number;
   log?: boolean;
   decimals?: number;
@@ -41,6 +60,7 @@ function ParamKnob({
   min,
   max,
   step,
+  size,
   scale = 1,
   log = false,
   decimals = 2,
@@ -57,6 +77,7 @@ function ParamKnob({
       defaultValue={defaultValue * scale}
       log={log}
       decimals={decimals}
+      size={size}
       onChange={(v) => onChange(v / scale)}
     />
   );
@@ -90,25 +111,50 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     onChange(effects.filter((_, j) => j !== idx));
   }
 
-  function patchUnit(idx: number, p: Partial<EffectUnit>) {
-    onChange(effects.map((e, j) => (j === idx ? { ...e, ...p } : e)));
-  }
-
-  function toggle(idx: number, kind: FxKind) {
-    const u = effects[idx];
-    if (!u) return;
-    const next = { ...u };
-    if (next[kind]) delete next[kind];
-    else next[kind] = defaultParams(kind);
-    // replace the whole unit — patchUnit's shallow merge can't delete a kind
+  function replaceUnit(idx: number, next: EffectUnit) {
     onChange(effects.map((e, j) => (j === idx ? next : e)));
   }
 
-  function patchFx(idx: number, kind: FxKind, p: FxEffect) {
-    const u = effects[idx];
-    if (!u) return;
-    const merged = { ...(u[kind] ?? defaultParams(kind)), ...p };
-    patchUnit(idx, { [kind]: merged } as Partial<EffectUnit>);
+  function toggleKind(idx: number, kind: FxKind, on: boolean) {
+    const unit = effects[idx];
+    if (!unit) return;
+    if (on) {
+      replaceUnit(idx, { ...unit, [kind]: {} } as EffectUnit);
+    } else {
+      const next = { ...unit };
+      delete next[kind as keyof EffectUnit];
+      replaceUnit(idx, next);
+    }
+  }
+
+  // Sparse writes: only the edited param is persisted; defaults resolve on read.
+  function patchParam(idx: number, kind: FxKind, paramPath: string, value: number | string) {
+    const unit = effects[idx];
+    if (!unit) return;
+    const raw = rawBlock(unit, kind) ?? {};
+
+    if (kind === 'filter' && paramPath === 'mode') {
+      if (value === 'off') {
+        const next = { ...unit };
+        delete next.filter;
+        replaceUnit(idx, next);
+        return;
+      }
+      replaceUnit(idx, { ...unit, filter: { ...raw, mode: value as FilterMode } });
+      return;
+    }
+
+    if ((kind === 'delay' || kind === 'reverb') && paramPath.startsWith('filter.')) {
+      const sub = paramPath.slice('filter.'.length);
+      const rawFilter =
+        raw.filter && typeof raw.filter === 'object' && !Array.isArray(raw.filter)
+          ? { ...(raw.filter as Record<string, unknown>) }
+          : {};
+      replaceUnit(idx, { ...unit, [kind]: { ...raw, filter: { ...rawFilter, [sub]: value } } } as EffectUnit);
+      return;
+    }
+
+    replaceUnit(idx, { ...unit, [kind]: { ...raw, [paramPath]: value } } as EffectUnit);
   }
 
   function colorFor(u: EffectUnit): string {
@@ -130,41 +176,129 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
   function changeTarget(idx: number, v: string | null) {
     if (!v) return;
     const name = v.slice(v.indexOf(':') + 1);
-    patchUnit(idx, { category: name as CategoryName });
+    const unit = effects[idx];
+    if (!unit) return;
+    replaceUnit(idx, { ...unit, category: name as CategoryName });
   }
 
-  function effectFields(idx: number, kind: FxKind, p: FxEffect) {
-    return Object.entries(FX_PARAM_SPECS[kind]).map(([param, spec]) => {
-      const d = defaultFor(kind, param);
-      if (spec.options) {
-        const value = (p[param] as number | string | undefined) ?? d;
-        return (
-          <EnumKnob
-            key={param}
-            value={value}
-            defaultValue={d}
-            options={spec.options}
-            onChange={(v) => patchFx(idx, kind, { [param]: v })}
-          />
-        );
-      }
+  function renderControl(
+    idx: number,
+    kind: FxKind,
+    paramPath: string,
+    spec: ParamSpec,
+    effective: Map<string, number | string>
+  ) {
+    const value = effective.get(paramPath) ?? spec.default;
+    const defaultValue = resolvedParamDefault(kind, paramPath) ?? spec.default;
+    if (spec.control === 'enum-knob') {
+      return (
+        <EnumKnob
+          key={paramPath}
+          size={knobSize(spec.tweakable)}
+          value={value as number}
+          defaultValue={defaultValue as number}
+          options={spec.options ?? []}
+          onChange={(v) => patchParam(idx, kind, paramPath, v)}
+        />
+      );
+    }
+    if (spec.control === 'knob') {
       return (
         <ParamKnob
-          key={param}
+          key={paramPath}
           label={spec.label}
           unit={spec.unit}
-          value={num(p[param], d as number)}
-          defaultValue={d as number}
-          min={spec.min}
-          max={spec.max}
-          step={spec.step}
+          value={value as number}
+          defaultValue={defaultValue as number}
+          min={spec.min ?? 0}
+          max={spec.max ?? 1}
+          step={spec.step ?? 0.01}
+          size={knobSize(spec.tweakable)}
           scale={spec.scale ?? 1}
           log={spec.log ?? false}
           decimals={spec.decimals ?? 2}
-          onChange={(v) => patchFx(idx, kind, { [param]: v })}
+          onChange={(v) => patchParam(idx, kind, paramPath, v)}
         />
       );
-    });
+    }
+    return null;
+  }
+
+  function prefilterMode(kind: FxKind, effective: Map<string, number | string>): FilterMode {
+    return (effective.get('filter.mode') ?? 'off') as FilterMode;
+  }
+
+  function renderEffectRow(idx: number, kind: FxKind) {
+    const unit = effects[idx];
+    if (!unit) return null;
+    const block = rawBlock(unit, kind);
+
+    if (kind === 'filter') {
+      const effective = new Map(resolvedEffectParams('filter', block));
+      const mode = block ? ((effective.get('mode') ?? 'lowpass') as FilterMode) : 'off';
+      return (
+        <div className={`FxEditor-effect${mode !== 'off' ? ' FxEditor-effect--on' : ''}`} key={kind}>
+          <div className="FxEditor-effect-head">
+            <PillRadio
+              options={filterModeOptions()}
+              value={mode}
+              label="filter"
+              onChange={(v) => patchParam(idx, 'filter', 'mode', v)}
+            />
+          </div>
+          {mode !== 'off' && (
+            <div className="FxEditor-knobs">
+              {EFFECT_ROW_KEYS.filter
+                .filter((k) => k !== 'mode')
+                .map((key) => {
+                  const spec = topLevelParamSpec('filter', key);
+                  return spec ? renderControl(idx, 'filter', key, spec, effective) : null;
+                })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const enabled = block !== undefined;
+    const effective = enabled ? new Map(resolvedEffectParams(kind, block)) : new Map<string, number | string>();
+    const hasPrefilter = kind === 'delay' || kind === 'reverb';
+    const pfMode = hasPrefilter ? prefilterMode(kind, effective) : 'off';
+    return (
+      <div className={`FxEditor-effect${enabled ? ' FxEditor-effect--on' : ''}`} key={kind}>
+        <div className="FxEditor-effect-head">
+          <PillToggle label={kind} on={enabled} onChange={(on) => toggleKind(idx, kind, on)} />
+          {enabled && hasPrefilter && (
+            <div className="FxEditor-prefilter-head">
+              <PillRadio
+                options={filterModeOptions()}
+                value={pfMode}
+                label="filter"
+                onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
+              />
+            </div>
+          )}
+        </div>
+        {enabled && (
+          <div className="FxEditor-knobs">
+            {EFFECT_ROW_KEYS[kind].map((key) => {
+              if (isPrefilterKey(kind, key)) {
+                if (pfMode === 'off') return null;
+                return (
+                  <Fragment key="filter">
+                    {PREFILTER_PARAM_SPECS.filter((s) => s.key !== 'mode').map((spec) =>
+                      renderControl(idx, kind, `filter.${spec.key}`, spec, effective)
+                    )}
+                  </Fragment>
+                );
+              }
+              const spec = topLevelParamSpec(kind, key);
+              return spec ? renderControl(idx, kind, key, spec, effective) : null;
+            })}
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -177,23 +311,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
               <Trash2 size={14} />
             </ActionIcon>
           </div>
-          <div className="FxEditor-effects">
-            {FX_KINDS.map((kind) => {
-              const enabled = !!u[kind];
-              return (
-                <div className={`FxEditor-effect${enabled ? ' FxEditor-effect--on' : ''}`} key={kind}>
-                  <div className="FxEditor-effect-head">
-                    <Checkbox size="xs" label={kind} checked={enabled} onChange={() => toggle(i, kind)} />
-                  </div>
-                  <div className="FxEditor-knobs-wrap">
-                    <div className="FxEditor-knobs" inert={!enabled}>
-                      {effectFields(i, kind, u[kind] ?? defaultParams(kind))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <div className="FxEditor-effects">{EFFECT_ORDER.map((kind) => renderEffectRow(i, kind))}</div>
         </div>
       ))}
 

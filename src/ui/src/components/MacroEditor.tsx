@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ActionIcon, Button, Group, Modal, NumberInput, TextInput } from '@mantine/core';
 import { Plus, Settings, Trash2 } from 'lucide-react';
 import type { EffectUnit, Macro, MacroMapping } from '../data/types';
-import { fxTargets, lastFxTarget, type FxTarget } from '../data/fxParams';
+import { fxTargets, defaultFxTarget, targetParamKey, type FxTarget } from '../../../shared/effects';
 import SelectField from './SelectField';
 import Knob from './Knob';
 
@@ -27,7 +27,7 @@ function uniqueSlug(macros: Macro[]): string {
 }
 
 function newMapping(target: FxTarget): MacroMapping {
-  return { target: target.value, segment: [0, 1], range: target.range, curve: 0 };
+  return { target: target.value, segment: [0, 1], range: target.range, curve: target.curve };
 }
 
 interface MacroPanelProps {
@@ -201,7 +201,7 @@ export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: P
   const [confirm, setConfirm] = useState<PendingDelete | null>(null);
 
   const targets = fxTargets(effects);
-  const defaultTarget = lastFxTarget(effects);
+  const defaultTarget = defaultFxTarget(effects);
 
   function addMacro() {
     if (!defaultTarget) return;
@@ -253,8 +253,20 @@ export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: P
 
   function changeTarget(slug: string, index: number, v: string | null) {
     if (!v) return;
+    const macro = macros.find((m) => m.slug === slug);
+    const mapping = macro?.mappings[index];
+    const oldKey = mapping ? targetParamKey(mapping.target) : '';
     const t = targets.find((x) => x.value === v);
-    patchMapping(slug, index, t ? { target: v, range: t.range } : { target: v });
+    if (!t) {
+      patchMapping(slug, index, { target: v });
+      return;
+    }
+    if (t.paramKey === oldKey) {
+      // same param type (e.g. cutoff on another unit): keep range/curve/segment
+      patchMapping(slug, index, { target: v });
+    } else {
+      patchMapping(slug, index, { target: v, range: t.range, curve: t.curve });
+    }
   }
 
   function confirmDelete() {

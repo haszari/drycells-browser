@@ -32,8 +32,8 @@
 - Start: nudge one bar back or forward, or type a beat value.
 - Length: double/half stepper, or type a beat value.
 - Save: top right, writes the sidecar YAML; Cancel left of Save abandons edits (confirms when dirty).
-- Effects: add an effect unit (one per category; the picker offers unused categories), enable filter, delay or reverb (click its name or checkbox), set params with the knobs.
-- Macros: below effects, a row of macro knobs (each shows its slug; the % value flashes while turning) with Add macro on the right. Each macro's gear icon opens its slug field and mapping table (curve, start pos, end pos, target, min, max); Add mapping adds a row. Add macro starts with one mapping targeting the last effect param. Deleting a mapping confirms; deleting the last one deletes the macro.
+- Effects: add an effect unit (one per category; the picker offers unused categories); enable level, delay or reverb with their pill toggle, or choose a filter mode with the filter pill radio (off bypasses); nested delay/reverb prefilters use the same filter pill radio; set params with the knobs (tweakable 1 full size, 2/3 small). Param edits are sparse: only changed values are saved.
+- Macros: below effects, a row of macro knobs (each shows its slug; the % value flashes while turning) with Add macro on the right. Each macro's gear icon opens its slug field and mapping table (curve, start pos, end pos, target, min, max); Add mapping adds a row. Add macro starts with one mapping targeting the first popular effect param; changing target to a different param type applies its preset range/curve, same param type keeps values, segment unchanged; targets are ordered by tweakability then effect order. Deleting a mapping confirms; deleting the last one deletes the macro.
 
 Data format: [docs/data-format.md](./docs/data-format.md)
 

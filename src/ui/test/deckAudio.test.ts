@@ -138,7 +138,7 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   );
 }
 
-// partial yml block defaults come from FX_DEFAULTS in the engine
+// partial yml block defaults come from shared effect definitions
 {
   const clock7 = makeClock(0);
   const ctx7 = new FakeAudioContext();
@@ -146,10 +146,10 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   deck7.buffer = {} as AudioBuffer;
   deck7.setTiming(120, 0);
   deck7.applyFx([{ category: 'drums', filter: {}, delay: {} }]);
-  assert(ctx7.biquads[0].frequency.value === 2000, 'missing filter cutoff uses FX_DEFAULTS (2000)');
+  assert(ctx7.biquads[0].frequency.value === 20000, 'missing filter cutoff uses new default (20000)');
   assert(
     Math.abs(ctx7.delays[0].delayTime.value - 0.75 * 0.5) < 1e-9,
-    'missing delay timeBeats uses FX_DEFAULTS (0.75 beats at 120 bpm)'
+    'missing delay time uses default (0.75 beats at 120 bpm)'
   );
 }
 
@@ -214,14 +214,14 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   const copyGain = ctx10.sources[0].connectedTo as FakeGain;
   const oldBusInput = ctx10.gains[1];
   const oldBusOutput = ctx10.gains[2];
-  deck10.applyFx([{ category: 'drums', filter: { cutoff: 800 }, reverb: { mix: 0.3, decay: 1, size: 0.5 } }]);
+  deck10.applyFx([{ category: 'drums', filter: { cutoff: 800 }, reverb: { mix: 0.3, decay: 1, character: 0.5 } }]);
   assert(ctx10.gains.length > 6, 'replacement bus graph built');
   assert(copyGain.outputs[0] !== oldBusInput, 'playing copy rewired to the replacement bus');
   assert(
     oldBusOutput.events.some((e) => e.method === 'ramp' && e.value === 0),
     'retired bus ramped to silence'
   );
-  assert(ctx10.convolvers.length === 1, 'new unit node exists on the replacement bus');
+  assert(ctx10.mergers.length === 1, 'new reverb Freeverb nodes exist on the replacement bus');
 }
 
 // tempo-dependent delay time scheduled at the boundary time
@@ -231,7 +231,7 @@ assert(ctx2.sources.length === 2 && Math.abs(second - 14.4) < 0.001, 'loop perio
   const deck11 = new DeckAudio({ now: clock11.now, ctx: ctx11 as unknown as AudioContext });
   deck11.buffer = {} as AudioBuffer;
   deck11.setTiming(120, 0);
-  deck11.applyFx([{ category: 'drums', delay: { timeBeats: 1, mix: 0.2, feedback: 0.4 } }]);
+  deck11.applyFx([{ category: 'drums', delay: { time: 1, mix: 0.2, feedback: 0.4 } }]);
   deck11.setTargetTempo(150, 5);
   assert(
     ctx11.delays[0].delayTime.events.some((e) => e.method === 'set' && e.time === 5 && Math.abs(e.value - 0.4) < 1e-9),

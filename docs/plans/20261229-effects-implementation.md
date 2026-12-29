@@ -1,6 +1,6 @@
 # Effects implementation plan (2026-12-29)
 
-Status: implementation plan. Design: [effects design](./20261229-effects-design.md); reverb: [reverb architecture options](./20261229-reverb-architecture-options.md).
+Status: implemented (2026-12-29); post-implementation review done. Design: [effects design](./20261229-effects-design.md); reverb: [reverb architecture options](./20261229-reverb-architecture-options.md).
 
 ## 1. Standards / constants / defaults in code
 

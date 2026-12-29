@@ -4,8 +4,9 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc && cp src/config/drycells.config.yml dist/config/drycells.config.yml",
-    "start": "node dist/server.js"
+    "build": "tsc && mkdir -p dist/api/src/config && cp src/config/drycells.config.yml dist/api/src/config/drycells.config.yml",
+    "start": "node dist/api/src/server.js",
+    "migrate:effects": "tsx scripts/migrate-effects.ts"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -213,14 +213,16 @@ export default function Knob({
     setEditing(false);
   }
 
-  // geometry: one surface circle, ink dot near the rim
-  const bodyR = size / 2 - 5;
+  // geometry: one surface circle, ink dot near the rim; scaled proportionally
+  // for smaller knobs so the circle and dot stay ~70% of the regular size.
+  const scale = size / 46;
+  const bodyR = size / 2 - 5 * scale;
   const cx = size / 2;
   const cy = size / 2;
-  const dotR = 3.4;
-  const dot = polar(cx, cy, bodyR - 3 - dotR, currentAngle);
+  const dotR = 3.4 * scale;
+  const dot = polar(cx, cy, bodyR - 3 * scale - dotR, currentAngle);
   const shown = format ? format(displayed) : displayed.toFixed(decimals);
-  const rootStyle = { '--knob-size': `${size}px` } as CSSProperties;
+  const rootStyle = { '--knob-size': `${size}px`, '--knob-scale': String(scale) } as CSSProperties;
 
   return (
     <div

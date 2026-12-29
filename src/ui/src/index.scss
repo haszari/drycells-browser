@@ -817,7 +817,7 @@ button.Tag:focus-visible {
 .Knob-body {
   fill: var(--surface);
   stroke: var(--muted);
-  stroke-width: 2;
+  stroke-width: calc(2px * var(--knob-scale, 1));
 }
 
 .Knob-dot {
@@ -895,8 +895,7 @@ button.Tag:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .Knob-caption-label,
-  .Knob-caption-value,
-  .FxEditor-knobs-wrap {
+  .Knob-caption-value {
     transition: none;
   }
 }
@@ -1164,6 +1163,96 @@ button.Tag:focus-visible {
   align-self: center;
 }
 
+// ---- shared pills (effect toggles / radio groups) ----
+
+.PillToggle {
+  border: none;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.32em 0.8em;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.PillToggle:hover {
+  background: var(--pale-grey);
+  color: var(--ink);
+}
+
+.PillToggle--on {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.PillToggle--on:hover {
+  background: var(--accent-ink);
+}
+
+.PillToggle:disabled {
+  background: var(--pale-grey);
+  color: var(--ink);
+  cursor: default;
+}
+
+.PillToggle:focus-visible,
+.PillRadio-option:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.PillRadio-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.PillRadio {
+  display: inline-flex;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.PillRadio-option {
+  border: none;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.32em 0.7em;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.PillRadio-option:hover {
+  background: var(--pale-grey);
+  color: var(--ink);
+}
+
+.PillRadio-option--selected,
+.PillRadio-option--selected:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.PillRadio-label {
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .PillToggle,
+  .PillRadio-option {
+    transition: none;
+  }
+}
+
 // ---- fx editor ----
 
 .FxEditor {
@@ -1185,7 +1274,7 @@ button.Tag:focus-visible {
   color: var(--ink);
 }
 
-// filter | delay | reverb boxes side by side; wrap when there is no room
+// effect blocks stack horizontally and wrap when there is no room
 .FxEditor-effects {
   display: flex;
   flex-wrap: wrap;
@@ -1195,47 +1284,44 @@ button.Tag:focus-visible {
 
 .FxEditor-effect {
   flex: 0 1 auto;
-  background: var(--surface);
+  background: var(--bg);
   border-radius: 4px;
   padding: 0.5em;
+  max-width: 100%;
 }
 
 .FxEditor-effect-head {
   display: flex;
-  align-items: center;
-  gap: 0.4em;
+  align-items: flex-end;
+  gap: 0.75em;
 }
 
 .FxEditor-effect--on .FxEditor-effect-head {
   margin-bottom: 0.6em;
 }
 
-.FxEditor-effect-head .mantine-Checkbox-label {
-  font-size: 0.8em;
-}
-
-// collapse/expand the knobs row (fast height transition; width hugs the name when off)
-.FxEditor-knobs-wrap {
-  display: grid;
-  grid-template-rows: 0fr;
-  width: 0;
-  overflow: hidden;
-  transition: grid-template-rows 120ms ease;
-}
-
-.FxEditor-effect--on .FxEditor-knobs-wrap {
-  grid-template-rows: 1fr;
-  width: auto;
-}
-
 .FxEditor-knobs {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.75em;
   flex-wrap: wrap;
-  overflow: hidden;
   min-height: 0;
   min-width: 0;
+}
+
+// prefilter mode pill sits in the top area, bottom-aligned with the effect toggle
+.FxEditor-prefilter-head .PillRadio-group {
+  align-items: flex-end;
+}
+
+.FxEditor-prefilter-head .PillRadio-option {
+  font-size: 0.72em;
+  padding: 0.25em 0.55em;
+}
+
+.FxEditor-prefilter-head .PillRadio-label {
+  font-size: 0.72em;
+  line-height: 1.2;
 }
 
 // ---- macro editor ----

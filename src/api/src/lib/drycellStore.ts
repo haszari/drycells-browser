@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIO_EXT, PLAYABLE_AUDIO_EXT, filenameVariant, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
+import { EFFECT_ORDER, EFFECT_ROW_KEYS, PREFILTER_PARAM_KEYS, isPrefilterKey } from '../../../shared/effects';
 import type { CategoryName, Drycell, DrycellMeta, EffectUnit, Macro, MacroMapping, Region } from '../types';
 
 export const SIDECAR_SUFFIX = '.drycell.yaml';
@@ -227,11 +228,36 @@ export function canonicalize(raw: unknown, source?: string): Drycell {
   const meta = asRecord(r.drycell);
   const metaTitle = typeof meta.title === 'string' ? meta.title : '';
 
-  // independent effect units (flattened: effect kinds are direct keys; target is category)
+  // independent effect units: level/filter/delay/reverb direct keys, target is category
   const effects: EffectUnit[] = [];
   const seenEffectTargets = new Set<string>();
   const rawEffects = Array.isArray(r.effects) ? r.effects : [];
-  const KIND_KEYS = ['filter', 'delay', 'reverb'];
+
+  const normaliseEffectParams = (kind: string, p: Record<string, any>): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    for (const key of EFFECT_ROW_KEYS[kind as keyof typeof EFFECT_ROW_KEYS]) {
+      if (isPrefilterKey(kind as keyof typeof EFFECT_ROW_KEYS, key)) {
+        const rawFilter = p.filter;
+        if (rawFilter && typeof rawFilter === 'object' && !Array.isArray(rawFilter)) {
+          const pf = asRecord(rawFilter);
+          const nested: Record<string, unknown> = {};
+          for (const fk of PREFILTER_PARAM_KEYS) if (pf[fk] !== undefined) nested[fk] = pf[fk];
+          for (const [fk, fv] of Object.entries(pf)) {
+            if (!PREFILTER_PARAM_KEYS.includes(fk as (typeof PREFILTER_PARAM_KEYS)[number])) nested[fk] = fv;
+          }
+          if (Object.keys(nested).length > 0) out.filter = nested;
+        }
+      } else if (p[key] !== undefined) {
+        out[key] = p[key];
+      }
+    }
+    // unknown/custom keys last
+    for (const [k, v] of Object.entries(p)) {
+      if (!EFFECT_ROW_KEYS[kind as keyof typeof EFFECT_ROW_KEYS].includes(k)) out[k] = v;
+    }
+    return out;
+  };
+
   for (const e of rawEffects) {
     const eRec = asRecord(e);
     const unit: EffectUnit = {};
@@ -247,11 +273,13 @@ export function canonicalize(raw: unknown, source?: string): Drycell {
     }
     seenEffectTargets.add(cat);
     unit.category = cat as CategoryName;
-    for (const kind of KIND_KEYS) {
-      const p = asRecord(eRec[kind]);
-      if (Object.keys(p).length > 0) (unit as Record<string, unknown>)[kind] = p;
+    for (const kind of EFFECT_ORDER) {
+      const rawKind = eRec[kind];
+      if (!rawKind || typeof rawKind !== 'object' || Array.isArray(rawKind)) continue;
+      const out = normaliseEffectParams(kind, asRecord(rawKind));
+      (unit as Record<string, unknown>)[kind] = out;
     }
-    if (!unit.filter && !unit.delay && !unit.reverb) continue; // no effects — drop
+    if (!EFFECT_ORDER.some((k) => (unit as Record<string, unknown>)[k] !== undefined)) continue;
     effects.push(unit);
   }
 

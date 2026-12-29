@@ -15,15 +15,22 @@ import {
   STOP_FADE_BEATS,
   beatToSec,
   tailFadeSec,
+  retireBranch,
+} from './engine';
+import {
   buildUnitChain,
   applyFxParam,
   unitTarget,
   unitFx,
   effectsSig,
-  retireBranch,
-  FX_DEFAULTS,
-  type FxLive,
-} from './engine';
+  type FxBlockLive,
+} from './effects/chain';
+import {
+  EFFECT_ORDER,
+  resolveDelayParams,
+  resolvedEffectParams,
+  type FxKind,
+} from '../../../shared/effects';
 import {
   advanceCopies,
   stopLoop as planStop,
@@ -37,10 +44,10 @@ import type { EffectUnit, Region } from '../data/types';
 // One effect unit's live handles on a category bus (one unit per category).
 interface FxUnitLive {
   target: string; // "category:<name>"
-  live: Record<string, FxLive>; // kind → AudioParam handles
+  live: Record<string, FxBlockLive>; // kind → live block handles
 }
 
-// A category's effect bus: its unit chain (filter → delay → reverb),
+// A category's effect bus: its unit chain (level → filter → delay → reverb),
 // instantiated independently of any loop. Sources connect to `input`; `output`
 // is the branch gain ramped and disconnected on a make-before-break swap.
 interface FxBus {
@@ -256,8 +263,8 @@ export class DeckAudio {
     for (const u of this.effects) {
       const delay = unitFx(u).delay;
       if (!delay) continue;
-      const beats = typeof delay.timeBeats === 'number' ? delay.timeBeats : FX_DEFAULTS.delay.timeBeats;
-      this.setFxParamByTarget(unitTarget(u), 'delay', 'timeBeats', beats, at);
+      const beats = resolveDelayParams(delay as Record<string, unknown>).time;
+      this.setFxParamByTarget(unitTarget(u), 'delay', 'time', beats, at);
     }
   }
 
@@ -336,12 +343,12 @@ export class DeckAudio {
     const at = this.now();
     for (const u of this.effects) {
       const target = unitTarget(u);
-      for (const [kind, p] of Object.entries(unitFx(u))) {
-        for (const [param, value] of Object.entries(p)) {
-          if (typeof value === 'number') this.setFxParamByTarget(target, kind, param, value, at);
-          else if (kind === 'filter' && param === 'mode') {
-            this.setFxParamByTarget(target, kind, param, value as unknown as number, at);
-          }
+      const fx = unitFx(u);
+      for (const kind of EFFECT_ORDER) {
+        const raw = fx[kind];
+        if (!raw) continue;
+        for (const [param, value] of resolvedEffectParams(kind as FxKind, raw)) {
+          this.setFxParamByTarget(target, kind, param, value, at);
         }
       }
     }
@@ -350,13 +357,13 @@ export class DeckAudio {
   // Apply a param to the bus unit(s) for `target`; works with no loops playing.
   // `at` schedules on the audio clock (tempo-dependent params at a phrase
   // boundary); default now.
-  setFxParamByTarget(target: string, kind: string, param: string, value: number, at?: number): void {
+  setFxParamByTarget(target: string, kind: string, param: string, value: number | string, at?: number): void {
     const when = at ?? this.now();
     for (const bus of this.buses.values()) {
       for (const unit of bus.units) {
         if (unit.target !== target) continue;
         const live = unit.live[kind];
-        if (live) applyFxParam(this.ctx, this.targetBpm, live, kind, param, value, when);
+        if (live) applyFxParam(this.ctx, this.targetBpm, live, param, value, when);
       }
     }
   }

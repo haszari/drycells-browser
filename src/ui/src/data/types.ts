@@ -1,19 +1,18 @@
 // UI-side domain types — mirror src/api/src/types.ts.
 
+import type { EffectUnit } from '../../../shared/effects';
+export type {
+  EffectUnit,
+  DelayParams,
+  FilterMode,
+  FilterParams,
+  LevelParams,
+  PrefilterParams,
+  ReverbParams,
+} from '../../../shared/effects';
+
 export type CategoryName =
   | 'drums' | 'bass' | 'lead' | 'chords' | 'sfx' | 'hit' | 'sample';
-
-export type FxEffect = Record<string, number | string>;
-export type FxChain = Record<string, FxEffect>;
-
-// Independent effect unit (multi-effects box), targeted at a category.
-// Effect kinds are direct keys (no id, no fx nesting).
-export interface EffectUnit {
-  category?: CategoryName;
-  filter?: FxEffect;
-  delay?: FxEffect;
-  reverb?: FxEffect;
-}
 
 export type RegionType = 'loop' | 'oneshot';
 
