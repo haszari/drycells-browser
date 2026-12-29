@@ -287,16 +287,17 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
                   )}
                 </div>
               ) : pre ? (
-                <div className="FxEditor-prefilter-head">
-                  <PillRadio
-                    options={filterModeOptions()}
-                    value={pfMode}
-                    label="filter"
-                    labelSide="left"
-                    disabled={!enabled || pfMode === 'off'}
-                    onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
-                  />
-                </div>
+                enabled && pfMode !== 'off' ? (
+                  <div className="FxEditor-prefilter-head">
+                    <PillRadio
+                      options={filterModeOptions()}
+                      value={pfMode}
+                      label="filter"
+                      labelSide="left"
+                      onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
+                    />
+                  </div>
+                ) : null
               ) : null;
 
             const bottom = pre ? (
