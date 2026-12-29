@@ -1249,6 +1249,15 @@ button.Tag:focus-visible {
   color: var(--ink);
 }
 
+.PillRadio-group--sm .PillRadio-option {
+  font-size: 0.72em;
+  padding: 0.25em 0.55em;
+}
+
+.PillRadio-group--sm .PillRadio-label {
+  font-size: 0.72em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .PillToggle,
   .PillRadio-option {
@@ -1401,6 +1410,14 @@ button.Tag:focus-visible {
   align-items: flex-end;
   gap: 0.55em;
   white-space: nowrap;
+  width: max-content;
+  flex-shrink: 0;
+}
+
+.FxEditor-prefilter-head {
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
 }
 
 .FxEditor-cell-inner {
@@ -1431,15 +1448,6 @@ button.Tag:focus-visible {
 
 // prefilter mode pill sits in the top row, bottom-aligned with effect toggle;
 // when expanded its column is directly above the prefilter knobs
-.FxEditor-prefilter-head .PillRadio-option {
-  font-size: 0.72em;
-  padding: 0.25em 0.55em;
-}
-
-.FxEditor-prefilter-head .PillRadio-label {
-  font-size: 0.72em;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .FxEditor-effect-grid,
   .FxEditor-cell--bottom,

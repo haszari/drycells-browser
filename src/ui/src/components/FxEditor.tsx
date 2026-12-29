@@ -277,13 +277,16 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
                 <div className="FxEditor-head-inline">
                   <PillToggle label={kind} on={enabled} onChange={(on) => toggleKind(idx, kind, on)} />
                   {hasPrefilter && enabled && pfMode === 'off' && (
-                    <PillRadio
-                      options={filterModeOptions()}
-                      value={pfMode}
-                      label="filter"
-                      labelSide="left"
-                      onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
-                    />
+                    <div className="FxEditor-prefilter-head">
+                      <PillRadio
+                        options={filterModeOptions()}
+                        value={pfMode}
+                        label="filter"
+                        labelSide="left"
+                        size="sm"
+                        onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
+                      />
+                    </div>
                   )}
                 </div>
               ) : pre ? (
@@ -294,6 +297,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
                       value={pfMode}
                       label="filter"
                       labelSide="left"
+                      size="sm"
                       onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
                     />
                   </div>

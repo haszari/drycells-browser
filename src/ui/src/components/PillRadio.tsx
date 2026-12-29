@@ -12,18 +12,21 @@ interface PillRadioProps<T extends string> {
   onChange: (value: T) => void;
   label?: string;
   labelSide?: 'left' | 'right';
+  size?: 'md' | 'sm';
   ariaLabel?: string;
   disabled?: boolean;
 }
 
 // Shared segmented pill radio; label sits beside the group, baseline-aligned
-// with option text.
+// with option text. Size is a component variant (md default, sm for nested/
+// secondary controls such as prefilters).
 export default function PillRadio<T extends string>({
   options,
   value,
   onChange,
   label,
   labelSide = 'right',
+  size = 'md',
   ariaLabel,
   disabled = false,
 }: PillRadioProps<T>) {
@@ -48,7 +51,7 @@ export default function PillRadio<T extends string>({
 
   const labelNode = label ? <span className="PillRadio-label">{label}</span> : null;
   return (
-    <div className="PillRadio-group">
+    <div className={`PillRadio-group PillRadio-group--${size}`}>
       {labelSide === 'left' && labelNode}
       <div className="PillRadio" role="radiogroup" aria-label={ariaLabel ?? label} aria-disabled={disabled} onKeyDown={onKeyDown}>
         {options.map((o, i) => {
