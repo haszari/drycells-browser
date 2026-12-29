@@ -1,15 +1,34 @@
-import { useRef, useState } from 'react';
-import { ActionIcon, Button, Group, Modal, NumberInput, TextInput } from '@mantine/core';
+import { useRef, useState, type CSSProperties } from 'react';
+import { useStore } from 'zustand';
+import { ActionIcon, Button, Checkbox, Group, Modal, NumberInput, TextInput } from '@mantine/core';
 import { Plus, Settings, Trash2 } from 'lucide-react';
-import type { EffectUnit, Macro, MacroMapping } from '../data/types';
-import { fxTargets, defaultFxTarget, targetParamKey, type FxTarget } from '../../../shared/effects';
+import type { CategoryConfig, EffectUnit, Macro, MacroMapping } from '../data/types';
+import { fxTargets, type FxTarget } from '../../../shared/effects';
+import {
+  changeMappingTarget,
+  chooseDefaultTarget,
+  clampToSpec,
+  mappingValue,
+  setEffectParamByTarget,
+  targetCategory,
+  targetSpec,
+} from '../data/macroMappings';
+import { blendCategoryColors } from '../data/categories';
+import { engineStore } from '../audio/deckController';
 import SelectField from './SelectField';
 import Knob from './Knob';
 
+const FULL_KNOB_SIZE = 46;
+const MAPPING_KNOB_SIZE = Math.round(FULL_KNOB_SIZE * 0.7);
+const EMPTY_MACRO_KNOBS: Record<string, number> = {};
+
 interface Props {
+  deckId: string;
   effects: EffectUnit[];
   macros: Macro[];
-  onChange: (macros: Macro[]) => void;
+  categoryConfig: CategoryConfig;
+  lastTouchedTarget?: string | null;
+  onChange: (macros: Macro[], effects?: EffectUnit[]) => void;
   // live audition: drives the deck's knob so the mapping is heard as it is set
   onMoveKnob: (slug: string, value: number) => void;
 }
@@ -32,13 +51,51 @@ function newMapping(target: FxTarget): MacroMapping {
 
 interface MacroPanelProps {
   macro: Macro;
+  effects: EffectUnit[];
   targets: FxTarget[];
+  targetOwners: Map<string, { slug: string; index: number }[]>;
   canAddMapping: boolean;
   onRename: (oldSlug: string, raw: string) => string;
   onAddMapping: () => void;
   onPatchMapping: (index: number, patch: Partial<MacroMapping>) => void;
+  onToggleDisabled: (index: number, disabled: boolean) => void;
   onTargetChange: (index: number, v: string | null) => void;
   onRemoveMapping: (index: number) => void;
+}
+
+function RangeKnob({
+  ariaLabel,
+  value,
+  effects,
+  target,
+  onChange,
+}: {
+  ariaLabel: string;
+  value: number;
+  effects: EffectUnit[];
+  target: string;
+  onChange: (v: number) => void;
+}) {
+  const spec = targetSpec(effects, target);
+  const scale = spec?.scale ?? 1;
+  const min = spec?.min ?? -100;
+  const max = spec?.max ?? 100;
+  return (
+    <Knob
+      label={ariaLabel}
+      mode="value"
+      value={value * scale}
+      min={min * scale}
+      max={max * scale}
+      step={(spec?.step ?? 0.01) * scale}
+      defaultValue={value * scale}
+      log={spec?.log ?? false}
+      decimals={spec?.decimals ?? 2}
+      unit={spec?.unit}
+      size={MAPPING_KNOB_SIZE}
+      onChange={(v) => onChange(v / scale)}
+    />
+  );
 }
 
 // One macro's settings + mapping table. Keyed by the committed slug so
@@ -46,11 +103,14 @@ interface MacroPanelProps {
 // commits on blur/Enter (no key churn while typing).
 function MacroPanel({
   macro,
+  effects,
   targets,
+  targetOwners,
   canAddMapping,
   onRename,
   onAddMapping,
   onPatchMapping,
+  onToggleDisabled,
   onTargetChange,
   onRemoveMapping,
 }: MacroPanelProps) {
@@ -65,6 +125,16 @@ function MacroPanel({
   function cancelSlug() {
     skipCommit.current = true;
     setSlugDraft(macro.slug);
+  }
+
+  function targetDataFor(rowIndex: number): { value: string; label: string; disabled?: boolean }[] {
+    return targets.map((t) => {
+      const owners = targetOwners.get(t.value) ?? [];
+      const takenByOther = owners.some(
+        (o) => !(o.slug === macro.slug && o.index === rowIndex)
+      );
+      return { value: t.value, label: t.label, disabled: takenByOther || undefined };
+    });
   }
 
   return (
@@ -98,6 +168,7 @@ function MacroPanel({
 
       <div className="MacroEditor-table">
         <div className="MacroEditor-head">
+          <span />
           <span className="MacroEditor-th MacroEditor-th--right">curve</span>
           <span className="MacroEditor-th MacroEditor-th--right">start pos</span>
           <span className="MacroEditor-th MacroEditor-th--right">end pos</span>
@@ -110,7 +181,16 @@ function MacroPanel({
         {macro.mappings.map((mm, j) => {
           const seg = mm.segment ?? [0, 1];
           return (
-            <div className="MacroEditor-row-item" key={j}>
+            <div
+              className={`MacroEditor-row-item${mm.disabled ? ' MacroEditor-row-item--disabled' : ''}`}
+              key={j}
+            >
+              <Checkbox
+                size="xs"
+                aria-label="enabled"
+                checked={!mm.disabled}
+                onChange={(e) => onToggleDisabled(j, !e.currentTarget.checked)}
+              />
               <NumberInput
                 size="xs"
                 aria-label="curve"
@@ -146,27 +226,25 @@ function MacroPanel({
               <SelectField
                 size="xs"
                 searchable
-                data={targets}
+                data={targetDataFor(j)}
                 value={mm.target}
                 onChange={(v) => onTargetChange(j, v)}
                 mode="cell"
                 align="left"
               />
-              <NumberInput
-                size="xs"
-                aria-label="value min"
+              <RangeKnob
+                ariaLabel="value min"
                 value={mm.range[0]}
-                hideControls
-                decimalScale={2}
-                onChange={(v) => typeof v === 'number' && onPatchMapping(j, { range: [v, mm.range[1]] })}
+                effects={effects}
+                target={mm.target}
+                onChange={(v) => onPatchMapping(j, { range: [v, mm.range[1]] })}
               />
-              <NumberInput
-                size="xs"
-                aria-label="value max"
+              <RangeKnob
+                ariaLabel="value max"
                 value={mm.range[1]}
-                hideControls
-                decimalScale={2}
-                onChange={(v) => typeof v === 'number' && onPatchMapping(j, { range: [mm.range[0], v] })}
+                effects={effects}
+                target={mm.target}
+                onChange={(v) => onPatchMapping(j, { range: [mm.range[0], v] })}
               />
               <ActionIcon
                 size="sm"
@@ -196,12 +274,30 @@ function MacroPanel({
   );
 }
 
-export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: Props) {
+export default function MacroEditor({
+  deckId,
+  effects,
+  macros,
+  categoryConfig,
+  lastTouchedTarget,
+  onChange,
+  onMoveKnob,
+}: Props) {
+  const macroKnobs = useStore(engineStore, (s) => s.macroKnobs[deckId] ?? EMPTY_MACRO_KNOBS);
   const [open, setOpen] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<PendingDelete | null>(null);
 
   const targets = fxTargets(effects);
-  const defaultTarget = defaultFxTarget(effects);
+  const defaultTarget = chooseDefaultTarget(effects, macros, lastTouchedTarget);
+
+  const targetOwners = new Map<string, { slug: string; index: number }[]>();
+  for (const macro of macros) {
+    macro.mappings.forEach((mapping, index) => {
+      const list = targetOwners.get(mapping.target) ?? [];
+      list.push({ slug: macro.slug, index });
+      targetOwners.set(mapping.target, list);
+    });
+  }
 
   function addMacro() {
     if (!defaultTarget) return;
@@ -251,22 +347,53 @@ export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: P
     });
   }
 
+  function toggleMappingDisabled(slug: string, index: number, disabled: boolean) {
+    const macro = macros.find((m) => m.slug === slug);
+    const mapping = macro?.mappings[index];
+    if (!macro || !mapping) return;
+    let nextEffects: EffectUnit[] | undefined;
+    if (disabled) {
+      // Stamp the currently applied macro value as the static param value so
+      // disabling does not jump the sound; the knob becomes static/editable.
+      const spec = targetSpec(effects, mapping.target);
+      const appliedPosition = macroKnobs[macro.slug] ?? macro.default ?? 0.5;
+      const applied = clampToSpec(
+        spec,
+        mappingValue(appliedPosition, mapping.segment, mapping.range, mapping.curve)
+      );
+      const patched = setEffectParamByTarget(effects, mapping.target, applied);
+      if (patched !== effects) nextEffects = patched;
+    }
+    const nextMacros = macros.map((m) =>
+      m.slug !== slug
+        ? m
+        : {
+            ...m,
+            mappings: m.mappings.map((mm, j) => {
+              if (j !== index) return mm;
+              if (disabled) return { ...mm, disabled: true };
+              const { disabled: _removed, ...rest } = mm;
+              return rest;
+            }),
+          }
+    );
+    onChange(nextMacros, nextEffects);
+  }
+
   function changeTarget(slug: string, index: number, v: string | null) {
     if (!v) return;
     const macro = macros.find((m) => m.slug === slug);
     const mapping = macro?.mappings[index];
-    const oldKey = mapping ? targetParamKey(mapping.target) : '';
+    if (!macro || !mapping) return;
+    // One mapping per target: taken params are not selectable for another row.
+    const taken = (targetOwners.get(v) ?? []).some((o) => !(o.slug === slug && o.index === index));
+    if (taken) return;
     const t = targets.find((x) => x.value === v);
     if (!t) {
       patchMapping(slug, index, { target: v });
       return;
     }
-    if (t.paramKey === oldKey) {
-      // same param type (e.g. cutoff on another unit): keep range/curve/segment
-      patchMapping(slug, index, { target: v });
-    } else {
-      patchMapping(slug, index, { target: v, range: t.range, curve: t.curve });
-    }
+    patchMapping(slug, index, changeMappingTarget(mapping, t));
   }
 
   function confirmDelete() {
@@ -284,18 +411,25 @@ export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: P
   }
 
   const openMacro = macros.find((m) => m.slug === open) ?? null;
+  const openCategories = openMacro
+    ? openMacro.mappings.filter((mm) => !mm.disabled).map((mm) => targetCategory(mm.target))
+    : [];
+  const openColor = blendCategoryColors(categoryConfig, openCategories);
   const confirmingLast = confirm
     ? (macros.find((m) => m.slug === confirm.slug)?.mappings.length ?? 0) === 1
     : false;
 
   return (
-    <div className="MacroEditor">
+    <div className="MacroEditor" style={{ '--macro-color': openColor } as CSSProperties}>
       <div className="MacroEditor-row">
         {macros.map((m) => (
-          <div key={m.slug} className="MacroEditor-knob">
+          <div
+            key={m.slug}
+            className={`MacroEditor-knob${open === m.slug ? ' MacroEditor-knob--open' : ''}`}
+          >
             <Knob
               label={m.slug}
-              value={m.default}
+              value={macroKnobs[m.slug] ?? m.default}
               defaultValue={0.5}
               format={(v) => String(Math.round(v * 100))}
               unit="%"
@@ -329,11 +463,14 @@ export default function MacroEditor({ effects, macros, onChange, onMoveKnob }: P
         <MacroPanel
           key={openMacro.slug}
           macro={openMacro}
+          effects={effects}
           targets={targets}
+          targetOwners={targetOwners}
           canAddMapping={!!defaultTarget}
           onRename={renameMacro}
           onAddMapping={() => addMapping(openMacro.slug)}
           onPatchMapping={(index, patch) => patchMapping(openMacro.slug, index, patch)}
+          onToggleDisabled={(index, disabled) => toggleMappingDisabled(openMacro.slug, index, disabled)}
           onTargetChange={(index, v) => changeTarget(openMacro.slug, index, v)}
           onRemoveMapping={(index) => setConfirm({ slug: openMacro.slug, index })}
         />

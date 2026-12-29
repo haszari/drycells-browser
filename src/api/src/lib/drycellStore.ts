@@ -187,9 +187,12 @@ function canonicalizeMapping(raw: unknown): MacroMapping | null {
   if (typeof rec.target !== 'string' || rec.target.length === 0) return null;
   const range = toPair(rec.range);
   if (!range) return null;
-  const mapping: MacroMapping = { target: rec.target, range, curve: normalizeCurve(rec.curve) };
+  const mapping: MacroMapping = { target: rec.target } as MacroMapping;
   const segment = toPair(rec.segment);
   if (segment) mapping.segment = segment;
+  mapping.range = range;
+  mapping.curve = normalizeCurve(rec.curve);
+  if (rec.disabled === true) mapping.disabled = true;
   return mapping;
 }
 
@@ -200,6 +203,7 @@ function canonicalizeMacros(raw: unknown): Macro[] {
   if (!Array.isArray(raw)) return [];
   const out: Macro[] = [];
   const seen = new Set<string>();
+  const seenTargets = new Set<string>();
   for (const p of raw) {
     const rec = asRecord(p);
     let slug =
@@ -214,7 +218,14 @@ function canonicalizeMacros(raw: unknown): Macro[] {
     seen.add(slug);
     const defaultVal = typeof rec.default === 'number' && Number.isFinite(rec.default) ? rec.default : 0.5;
     const rawMappings = Array.isArray(rec.mappings) ? rec.mappings : Array.isArray(rec.map) ? rec.map : [];
-    const mappings = rawMappings.map(canonicalizeMapping).filter((m): m is MacroMapping => m !== null);
+    const mappings = rawMappings
+      .map(canonicalizeMapping)
+      .filter((m): m is MacroMapping => m !== null)
+      .filter((m) => {
+        if (seenTargets.has(m.target)) return false; // one mapping per target across all macros
+        seenTargets.add(m.target);
+        return true;
+      });
     if (mappings.length === 0) continue; // a macro needs at least one mapping
     out.push({ slug, default: Math.min(1, Math.max(0, defaultVal)), mappings });
   }

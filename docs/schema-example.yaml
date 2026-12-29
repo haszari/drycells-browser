@@ -77,6 +77,7 @@ macros:                  # song-level macro controls (knobs 0–1)
         segment: [0.5, 1.0]
         range: [200, 12000]
         curve: -5
+        disabled: true        # optional; stored but skipped, static param value applies
       - target: category:bass.delay.filter.cutoff   # nested prefilter param
         segment: [0.0, 1.0]
         range: [200, 12000]
@@ -94,5 +95,5 @@ macros:                  # song-level macro controls (knobs 0–1)
 - Un-scened region = always plays.
 - Legacy macro shape (`perform`, `id`/`name`, `map`, `curve: lin|exp|log`) is accepted on import and migrated; export writes `macros` with numeric `curve`.
 - Effects schema migration (`timeBeats → time`, `size → character`, macro target paths) was applied once; old effect keys are unsupported.
-- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last); macro `slug, default, mappings`; mapping `target, segment, range, curve`.
+- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last); macro `slug, default, mappings`; mapping `target, segment, range, curve, disabled`. One mapping per effect param across all macros; duplicate targets are dropped on canonical export.
 - Strings quoted only when required; booleans literal; numbers for time/params.

@@ -70,7 +70,7 @@ phrase:
 - `drycell`: slug, title, bpm, key, rating (0–5), firstBeatSec, tags (style tags).
 - `effects`: independent effect units. Each targets a `category: <name>` and holds any of `level` (`fader`, `gain`), `filter` (`mode`, `cutoff`, `q`, `mix`), `delay` (`send`, `feedback`, `time`, `filter`, `wet`), `reverb` (`send`, `decay`, `character`, `filter`, `wet`). Nested `filter` is the prefilter module (`mode`, `cutoff`, `q`, `mix`). `reverb.decay` is normalized 0–1 (shown as %; maps to IR bank up to 8 s plus echo above 50%). Omitted params resolve from shared defaults; only authored params are written.
 - `regions`: flat list in file order: `id`, `type` (loop or oneshot), `start`, `length` (beats), `tail` (beats past the loop point, optional), `category`, `scene`, `label`, `disabled`.
-- `macros`: song-level macro knobs mapping to effect params. Each macro has `slug`, `default` (0–1), and `mappings`; each mapping has `target` (`<target>.<kind>.<param>`, or `<target>.<kind>.filter.<param>` for prefilter params), optional `segment` `[start, end]` (active part of the knob), `range` `[from, to]` (value min/max; order sets direction), and `curve` `-10..+10` (0 linear, negative slow→fast, positive fast→slow).
+- `macros`: song-level macro knobs mapping to effect params. Each macro has `slug`, `default` (0–1), and `mappings`; each mapping has `target` (`<target>.<kind>.<param>`, or `<target>.<kind>.filter.<param>` for prefilter params), optional `segment` `[start, end]` (active part of the knob), `range` `[from, to]` (value min/max; order sets direction), `curve` `-10..+10` (0 linear, negative slow→fast, positive fast→slow), and optional `disabled: true` (mapping stored but skipped; static param value applies). Each effect param is targeted by at most one mapping across all macros; duplicate targets are dropped on canonical export, and mappings are direct manipulation (not modulation).
 
 ## Rules
 
@@ -94,6 +94,6 @@ phrase:
 - effect unit: `category`, then `level, filter, delay, reverb`
 - level: `fader, gain`; filter/prefilter: `mode, cutoff, q, mix`; delay: `send, feedback, time, filter, wet`; reverb: `send, decay, character, filter, wet`
 - macro: `slug, default, mappings`
-- mapping: `target, segment, range, curve`
+- mapping: `target, segment, range, curve, disabled`
 
 Annotated example: [schema-example.yaml](./schema-example.yaml)

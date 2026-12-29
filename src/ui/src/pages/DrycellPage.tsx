@@ -31,6 +31,7 @@ export default function DrycellPage() {
   const [adding, setAdding] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [soloing, setSoloing] = useState<string | null>(null);
+  const [lastTouchedTarget, setLastTouchedTarget] = useState<string | null>(null);
   const [controller, setController] = useState<DeckController | null>(null);
 
   const { data, isLoading, isError } = useQuery({
@@ -107,6 +108,11 @@ export default function DrycellPage() {
     setSoloing(null);
   }, [editMode, controller]);
 
+  // Last-touched mapping target is an edit-session hint, reset per drycell/mode.
+  useEffect(() => {
+    setLastTouchedTarget(null);
+  }, [id, editMode]);
+
   if (isLoading || configLoading) return <p>Loading…</p>;
   if (isError || configError || !data || !categoryConfig) return <p>Failed to load drycell.</p>;
 
@@ -116,6 +122,20 @@ export default function DrycellPage() {
 
   // The deck reflects the working draft in edit mode; view mode plays the persisted drycell.
   const liveDrycell = draft ?? data;
+
+  function patchDraft(patch: Partial<Pick<Drycell, 'effects' | 'macros'>>) {
+    setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDirty(true);
+  }
+
+  function commitMacroDefault(slug: string, value: number) {
+    setDraft((prev) =>
+      prev
+        ? { ...prev, macros: prev.macros.map((m) => (m.slug === slug ? { ...m, default: value } : m)) }
+        : prev
+    );
+    setDirty(true);
+  }
 
   function playRegion(r: Region) {
     if (!controller) return;
@@ -314,22 +334,29 @@ export default function DrycellPage() {
             onPlayRegion={playRegion}
           />
           <FxEditor
+            deckId={id}
             categoryConfig={categoryConfig}
             regions={draft.regions}
             effects={draft.effects}
             macros={draft.macros}
-            onChange={(es) => {
-              setDraft({ ...draft, effects: es });
-              setDirty(true);
-            }}
+            onChange={(es, ms) =>
+              patchDraft({ effects: es, ...(ms ? { macros: ms } : {}) })
+            }
+            onTouchTarget={setLastTouchedTarget}
+            onMoveMacroKnob={(slug, value) =>
+              controller?.dispatch({ type: 'moveDeckMacroKnob', deckId: id, slug, value })
+            }
+            onCommitMacroKnob={commitMacroDefault}
           />
           <MacroEditor
+            deckId={id}
             effects={draft.effects}
             macros={draft.macros}
-            onChange={(ms) => {
-              setDraft({ ...draft, macros: ms });
-              setDirty(true);
-            }}
+            categoryConfig={categoryConfig}
+            lastTouchedTarget={lastTouchedTarget}
+            onChange={(ms, es) =>
+              patchDraft({ macros: ms, ...(es ? { effects: es } : {}) })
+            }
             onMoveKnob={(slug, value) =>
               controller?.dispatch({ type: 'moveDeckMacroKnob', deckId: id, slug, value })
             }

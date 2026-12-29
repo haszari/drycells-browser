@@ -57,7 +57,15 @@ let deckAudioFactory: () => DeckAudio = () => new DeckAudio(); // test seam
 export const engineStore = createStore<EngineState>()(() => ({
   transport: { beat: 0, phrase: phraseLimits.min, tempo: 120, pendingTempo: null, running: false },
   decks: {},
+  macroKnobs: {},
 }));
+
+// Lightweight observable macro positions: published on knob moves without
+// rebuilding deck snapshots. Subscribers select one deck's map.
+function publishMacroKnobs(deck: DeckRuntime): void {
+  const current = engineStore.getState().macroKnobs;
+  engineStore.setState({ macroKnobs: { ...current, [deck.id]: { ...deck.knob } } });
+}
 
 function globalPhrase(): number {
   const active = [...decks.values()].filter((d) => d.deckTriggered || d.deckPlaying);
@@ -207,6 +215,7 @@ function applyMacros(deck: DeckRuntime, at?: number): void {
   for (const p of deck.macros) {
     const v = deck.knob[p.slug] ?? p.default ?? 0.5;
     for (const m of p.mappings) {
+      if (m.disabled) continue;
       const parts = m.target.split('.');
       const target = parts[0];
       const kind = parts[1];
@@ -333,6 +342,7 @@ function resetDeck(deck: DeckRuntime): void {
   deck.cachedState = null;
   deck.dirtyState = true;
   if (![...decks.values()].some((d) => d.deckPlaying)) transportRunning = false;
+  publishMacroKnobs(deck);
 }
 
 function loadDeck(deck: DeckRuntime, d: Drycell): void {
@@ -384,6 +394,7 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
       .catch((e) => console.error(e));
   }
   deck.dirtyState = true;
+  publishMacroKnobs(deck);
   updateStore();
 }
 
@@ -502,6 +513,7 @@ function togglePart(deck: DeckRuntime, partName: string, on: boolean): void {
 function moveKnob(deck: DeckRuntime, slug: string, value: number): void {
   deck.knob[slug] = value;
   applyMacros(deck);
+  publishMacroKnobs(deck);
 }
 
 // Structure of the macro definitions ignoring `default` (a load-time value).
@@ -509,7 +521,7 @@ function macrosSig(macros: Macro[]): string {
   return macros
     .map((m) => {
       const mappings = m.mappings
-        .map((mm) => `${mm.target}|${mm.segment?.join(',') ?? ''}|${mm.range.join(',')}|${mm.curve}`)
+        .map((mm) => `${mm.target}|${mm.segment?.join(',') ?? ''}|${mm.range.join(',')}|${mm.curve}|${mm.disabled ? 1 : 0}`)
         .join(';');
       return `${m.slug}:${mappings}`;
     })
@@ -528,6 +540,7 @@ function setDeckMacros(deck: DeckRuntime, macros: Macro[]): void {
     nextKnob[m.slug] = deck.knob[m.slug] ?? m.default ?? 0.5;
   }
   deck.knob = nextKnob;
+  publishMacroKnobs(deck);
   if (macrosSig(macros) === prevSig) return;
   if (deck.drycell) deck.audio.applyFx(deck.drycell.effects ?? []);
   applyMacros(deck);

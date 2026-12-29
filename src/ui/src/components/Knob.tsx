@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
+import type { CSSProperties } from 'react';
+import { START_ANGLE, SWEEP, knobGeometry, polar } from './knobMath';
+import { useKnobInteraction } from './knobInteraction';
 
 // Flat rotary knob: one surface (white) circle with a thin mid-grey border; a
 // small ink dot marks the position. No % ring, no needle.
@@ -32,37 +33,6 @@ interface KnobProps {
   mode?: 'label' | 'value';
 }
 
-const START_ANGLE = -135;
-const SWEEP = 270;
-const FULL_RANGE_PX = 200;
-const FLASH_MS = 700;
-
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, v));
-}
-
-function snap(v: number, step?: number): number {
-  if (!step || step <= 0) return Math.round(v * 1000) / 1000;
-  return Math.round(v / step) * step;
-}
-
-function toNorm(v: number, min: number, max: number, log: boolean): number {
-  if (log && min > 0) {
-    return clamp(Math.log(v / min) / Math.log(max / min), 0, 1);
-  }
-  return clamp((v - min) / (max - min), 0, 1);
-}
-
-function fromNorm(n: number, min: number, max: number, log: boolean): number {
-  if (log && min > 0) return min * Math.pow(max / min, n);
-  return min + n * (max - min);
-}
-
-function polar(cx: number, cy: number, r: number, angleDeg: number) {
-  const a = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
-}
-
 export default function Knob({
   value,
   onChange,
@@ -81,152 +51,25 @@ export default function Knob({
   disabled = false,
   mode = 'label',
 }: KnobProps) {
-  const dragRef = useRef<{ id: number; startY: number; startNorm: number; value: number; changed: boolean } | null>(null);
-  const flashTimer = useRef<number | null>(null);
-  const [active, setActive] = useState(false);
-  const [dragValue, setDragValue] = useState<number | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
-
-  const displayed = dragValue ?? value;
-  const ratio = toNorm(displayed, min, max, log);
-  const currentAngle = START_ANGLE + ratio * SWEEP;
-
-  function set(v: number): number {
-    const next = snap(clamp(v, min, max), step);
-    onChange(next);
-    return next;
-  }
-
-  // show the value briefly, then fade back to the label
-  function flash() {
-    setActive(true);
-    if (flashTimer.current != null) window.clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => setActive(false), FLASH_MS);
-  }
-
-  useEffect(
-    () => () => {
-      if (flashTimer.current != null) window.clearTimeout(flashTimer.current);
-    },
-    []
-  );
-
-  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
-    if (disabled || e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.focus();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // pointer capture can fail (e.g. pointer already released); drag still works
-    }
-    dragRef.current = {
-      id: e.pointerId,
-      startY: e.clientY,
-      startNorm: toNorm(displayed, min, max, log),
-      value: displayed,
-      changed: false,
-    };
-    setDragValue(displayed);
-    setActive(true);
-  }
-
-  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.id) return;
-    const dy = d.startY - e.clientY; // up = +
-    const fine = e.shiftKey ? 0.25 : 1;
-    const n = clamp(d.startNorm + (dy / FULL_RANGE_PX) * fine, 0, 1);
-    const next = set(fromNorm(n, min, max, log));
-    d.value = next;
-    d.changed = true;
-    setDragValue(next);
-  }
-
-  function endDrag(e: PointerEvent<HTMLDivElement>) {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.id) return;
-    dragRef.current = null;
-    if (d.changed) onChangeEnd?.(d.value);
-    setDragValue(null);
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // noop
-    }
-    flash(); // fade back to label after release
-  }
-
-  function onWheel(e: WheelEvent<HTMLDivElement>) {
-    if (disabled) return;
-    const dir = e.deltaY < 0 ? 1 : -1;
-    const inc = step ?? (max - min) / 100;
-    const prev = displayed;
-    const next = set(displayed + dir * inc * (e.shiftKey ? 0.25 : 1));
-    if (next !== prev) onChangeEnd?.(next);
-    flash();
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (disabled) return;
-    const inc = step ?? (max - min) / 100;
-    const prev = displayed;
-    let next = prev;
-    let handled = true;
-    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
-      next = set(displayed + inc);
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
-      next = set(displayed - inc);
-    } else if (e.key === 'Home') {
-      next = set(min);
-    } else if (e.key === 'End') {
-      next = set(max);
-    } else {
-      handled = false;
-    }
-    if (handled) {
-      e.preventDefault();
-      if (next !== prev) onChangeEnd?.(next);
-      flash();
-    }
-  }
-
-  function resetDefault() {
-    if (disabled) return;
-    const prev = displayed;
-    const next = set(defaultValue ?? min);
-    if (next !== prev) onChangeEnd?.(next);
-  }
-
-  function startEdit() {
-    if (disabled) return;
-    setDraft(String(displayed));
-    setEditing(true);
-  }
-
-  function commitEdit() {
-    const parsed = Number(draft);
-    if (Number.isFinite(parsed)) {
-      const prev = displayed;
-      const next = set(parsed);
-      if (next !== prev) onChangeEnd?.(next);
-    }
-    setEditing(false);
-  }
-
-  function cancelEdit() {
-    setEditing(false);
-  }
+  const { displayed, ratio, active, editing, draft, setDraft, startEdit, commitEdit, cancelEdit, handlers } =
+    useKnobInteraction({
+      value,
+      min,
+      max,
+      log,
+      step,
+      disabled,
+      editable,
+      defaultValue,
+      onChange,
+      onChangeEnd,
+    });
 
   // geometry: one surface circle, ink dot near the rim; body radius scales
   // with knob size (~80% for small knobs) while border stroke/dot stay standard.
-  const scale = size / 46;
-  const bodyR = size / 2 - 5 * scale;
-  const cx = size / 2;
-  const cy = size / 2;
-  const dotR = 3.4;
-  const dot = polar(cx, cy, bodyR - 3 * scale - dotR, currentAngle);
+  const { scale, bodyR, cx, cy, dotR, dotPathR } = knobGeometry(size);
+  const currentAngle = START_ANGLE + ratio * SWEEP;
+  const dot = polar(cx, cy, dotPathR, currentAngle);
   const shown = format ? format(displayed) : displayed.toFixed(decimals);
   const rootStyle = { '--knob-size': `${size}px`, '--knob-scale': String(scale) } as CSSProperties;
 
@@ -248,14 +91,7 @@ export default function Knob({
         aria-valuetext={format ? format(displayed) : undefined}
         className="Knob-dial"
         style={{ width: size, height: size }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onLostPointerCapture={endDrag}
-        onWheel={onWheel}
-        onKeyDown={onKeyDown}
-        onDoubleClick={resetDefault}
+        {...handlers}
       >
         <svg width={size} height={size}>
           <circle cx={cx} cy={cy} r={bodyR} className="Knob-body" />

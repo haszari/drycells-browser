@@ -371,6 +371,69 @@ function tick(sec: number): void {
   a.dispose();
 }
 
+// test 9: disabled mappings are skipped and re-enable/disable re-applies static
+// fx; live macro positions publish without rebuilding deck snapshots
+{
+  const disabledDrycell: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'disabledsong', title: 'disabledsong' },
+    effects: [{ category: 'drums', filter: { cutoff: 500, q: 1 } }],
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.5,
+        mappings: [
+          { target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0, disabled: true },
+        ],
+      },
+    ],
+  };
+  const a = createDeckController({ deckId: 'deck-disabled' });
+  const before = fakeCtx.biquads.length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-disabled', d: disabledDrycell });
+  const freq = fakeCtx.biquads[before].frequency;
+  const lastSet = () => {
+    const sets = freq.events.filter((e) => e.method === 'set');
+    return sets.length ? sets[sets.length - 1].value : undefined;
+  };
+  assert(lastSet() === 500, 'disabled mapping skips macro and keeps static yml value');
+
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-disabled',
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.5,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
+      },
+    ],
+  });
+  assert(lastSet() === 1100, 'enabling mapping re-applies mapped value');
+
+  a.dispatch({ type: 'moveDeckMacroKnob', deckId: 'deck-disabled', slug: 'tone', value: 1 });
+  assert(lastSet() === 2000, 'live macro knob moves mapped param');
+  assert(engineStore.getState().macroKnobs['deck-disabled']?.tone === 1, 'macro knob position observable');
+  const deckSnapshot = engineStore.getState().decks['deck-disabled'];
+
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-disabled',
+    macros: [
+      {
+        slug: 'tone',
+        default: 1,
+        mappings: [
+          { target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0, disabled: true },
+        ],
+      },
+    ],
+  });
+  assert(lastSet() === 500, 'disabling mapping restores static yml value');
+  assert(engineStore.getState().decks['deck-disabled'] === deckSnapshot, 'macro updates do not rebuild deck snapshots');
+  a.dispose();
+}
+
 if (failures) {
   console.error(`${failures} test(s) failed`);
   process.exit(1);

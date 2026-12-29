@@ -106,6 +106,11 @@ a {
   background: var(--surface);
 }
 
+.mantine-Select-dropdown [data-combobox-disabled] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 .mantine-NumberInput-control {
   border: none;
   background: transparent;
@@ -824,6 +829,24 @@ button.Tag:focus-visible {
   fill: var(--ink);
 }
 
+// mapped effect-param knob: dim mapped-range arc behind the live dot; pale
+// body signals macro ownership while staying interactive; caption shows the
+// effective value permanently.
+.Knob-arc {
+  fill: none;
+  stroke: var(--muted);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.Knob--mapped .Knob-body {
+  fill: var(--pale-grey);
+}
+
+.Knob--mapped .Knob-caption {
+  color: var(--ink);
+}
+
 // label below, snug + centred; value crossfades in while adjusting.
 // Spans the whole knob box so the edit input has the full box width.
 // Caption font scales with knob scale so the whole control (dial + label)
@@ -1488,18 +1511,41 @@ button.Tag:focus-visible {
 
 .MacroEditor-knob {
   position: relative;
+  padding: 0.35em 0.45em 0.25em;
+  border-radius: 4px;
+}
+
+// open macro: its knob + gear sit in a tab coloured with the blended mapping
+// categories, connected down to the matching coloured edit panel.
+.MacroEditor-knob--open {
+  background: var(--macro-color);
+  border-radius: 4px 4px 0 0;
+}
+
+.MacroEditor-knob--open::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.75em;
+  height: 0.75em;
+  background: var(--macro-color);
 }
 
 // gear icon in the knob's top-right corner
 .MacroEditor-gear {
   position: absolute;
-  top: -0.2em;
-  right: -0.6em;
+  top: 0;
+  right: -0.2em;
   color: var(--ink);
 }
 
 .MacroEditor-panel {
   margin-top: 0.75em;
+  padding: 0.5em;
+  border-radius: 0 4px 4px 4px;
+  background: var(--macro-color);
+  color: var(--ink);
 }
 
 .MacroEditor-settings {
@@ -1525,7 +1571,7 @@ button.Tag:focus-visible {
 .MacroEditor-row-item,
 .MacroEditor-head {
   display: grid;
-  grid-template-columns: 56px 64px 64px minmax(140px, 1fr) 72px 72px 28px;
+  grid-template-columns: 24px 52px 60px 60px minmax(140px, 1fr) 82px 82px 28px;
   gap: 0.4em;
   align-items: center;
   padding: 0.2em 0.5em;
@@ -1533,6 +1579,16 @@ button.Tag:focus-visible {
 
   .mantine-ActionIcon-root {
     color: var(--ink);
+  }
+}
+
+.MacroEditor-row-item--disabled {
+  background: var(--pale-grey);
+  color: var(--muted);
+  border-radius: 4px;
+
+  .mantine-ActionIcon-root {
+    color: var(--muted);
   }
 }
 

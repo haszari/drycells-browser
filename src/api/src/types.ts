@@ -44,6 +44,7 @@ export interface MacroMapping {
   segment?: [number, number];
   range: [number, number];
   curve: number;
+  disabled?: boolean;
 }
 
 export interface Macro {

@@ -1,8 +1,18 @@
 import { Fragment } from 'react';
+import { useStore } from 'zustand';
 import { ActionIcon, Button, Group } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CategoryConfig, CategoryName, EffectUnit, Macro, Region } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
+import {
+  effectiveMappedValue,
+  enabledMappingsByTarget,
+  invertMapping,
+  paramNorm,
+  rewriteMacroTargetCategory,
+  targetPathFor,
+} from '../data/macroMappings';
+import { engineStore } from '../audio/deckController';
 import {
   EFFECT_ORDER,
   EFFECT_ROW_KEYS,
@@ -18,11 +28,13 @@ import {
 } from '../../../shared/effects';
 import SelectField from './SelectField';
 import Knob, { EnumKnob } from './Knob';
+import MappedParamKnob from './MappedParamKnob';
 import PillToggle from './PillToggle';
 import PillRadio, { type PillRadioOption } from './PillRadio';
 
 const KNOB_SIZE = 46;
 const SMALL_KNOB_SIZE = Math.round(KNOB_SIZE * 0.9);
+const EMPTY_MACRO_KNOBS: Record<string, number> = {};
 
 function knobSize(tweakable: ParamSpec['tweakable']): number {
   return tweakable === 1 ? KNOB_SIZE : SMALL_KNOB_SIZE;
@@ -87,21 +99,30 @@ function ParamKnob({
 }
 
 interface Props {
+  deckId: string;
   categoryConfig: CategoryConfig;
   regions: Region[];
   effects: EffectUnit[];
   macros: Macro[];
-  onChange: (effects: EffectUnit[]) => void;
+  onChange: (effects: EffectUnit[], macros?: Macro[]) => void;
+  onTouchTarget?: (target: string) => void;
+  onMoveMacroKnob: (slug: string, value: number) => void;
+  onCommitMacroKnob: (slug: string, value: number) => void;
 }
 
-export default function FxEditor({ categoryConfig, regions, effects, macros, onChange }: Props) {
-  const mappedTargets = new Set(macros.flatMap((m) => m.mappings.map((mm) => mm.target)));
-
-  function isMapped(idx: number, kind: FxKind, paramPath: string): boolean {
-    const category = effects[idx]?.category;
-    if (!category) return false;
-    return mappedTargets.has(`category:${category}.${kind}.${paramPath}`);
-  }
+export default function FxEditor({
+  deckId,
+  categoryConfig,
+  regions,
+  effects,
+  macros,
+  onChange,
+  onTouchTarget,
+  onMoveMacroKnob,
+  onCommitMacroKnob,
+}: Props) {
+  const macroKnobs = useStore(engineStore, (s) => s.macroKnobs[deckId] ?? EMPTY_MACRO_KNOBS);
+  const owners = enabledMappingsByTarget(macros);
   // one unit per category: adding picks the next free category a region uses
   // (else any free category)
   const usedCategories = new Set<string>(effects.flatMap((e) => (e.category ? [e.category] : [])));
@@ -189,7 +210,11 @@ export default function FxEditor({ categoryConfig, regions, effects, macros, onC
     const name = v.slice(v.indexOf(':') + 1);
     const unit = effects[idx];
     if (!unit) return;
-    replaceUnit(idx, { ...unit, category: name as CategoryName });
+    const next = effects.map((e, j) => (j === idx ? { ...e, category: name as CategoryName } : e));
+    const oldCategory = unit.category;
+    const nextMacros =
+      oldCategory && oldCategory !== name ? rewriteMacroTargetCategory(macros, oldCategory, name) : undefined;
+    onChange(next, nextMacros);
   }
 
   function renderControl(
@@ -199,9 +224,65 @@ export default function FxEditor({ categoryConfig, regions, effects, macros, onC
     spec: ParamSpec,
     effective: Map<string, number | string>
   ) {
-    const value = effective.get(paramPath) ?? spec.default;
+    const unit = effects[idx];
+    const target = unit ? targetPathFor(unit.category, kind, paramPath) : null;
+    const owner = target ? owners.get(target) : undefined;
     const defaultValue = resolvedParamDefault(kind, paramPath) ?? spec.default;
-    const disabled = isMapped(idx, kind, paramPath);
+
+    if (owner && target) {
+      const { value } = effectiveMappedValue(effects, owner, macroKnobs);
+      const min = spec.min ?? 0;
+      const max = spec.max ?? 1;
+      const range = owner.mapping.range;
+      const arc: [number, number] = [paramNorm(spec, range[0]), paramNorm(spec, range[1])];
+      const enumSpec = spec.control === 'enum-knob';
+      const format =
+        enumSpec && spec.options
+          ? (v: number) => {
+              let best = spec.options![0];
+              let bestDist = Infinity;
+              for (const o of spec.options!) {
+                const d = Math.abs(Number(o.value) - v);
+                if (d < bestDist) {
+                  best = o;
+                  bestDist = d;
+                }
+              }
+              return best?.label ?? '';
+            }
+          : undefined;
+      return (
+        <MappedParamKnob
+          key={paramPath}
+          label={spec.label}
+          unit={spec.unit}
+          value={value}
+          defaultValue={defaultValue as number}
+          min={min}
+          max={max}
+          step={spec.step ?? 0.01}
+          size={knobSize(spec.tweakable)}
+          scale={spec.scale ?? 1}
+          log={spec.log ?? false}
+          decimals={spec.decimals ?? 2}
+          format={format}
+          arc={arc}
+          onChange={(v) => {
+            onTouchTarget?.(target);
+            onMoveMacroKnob(owner.slug, invertMapping(v, owner.mapping.segment, owner.mapping.range, owner.mapping.curve));
+          }}
+          onChangeEnd={(v) => {
+            onTouchTarget?.(target);
+            onCommitMacroKnob(owner.slug, invertMapping(v, owner.mapping.segment, owner.mapping.range, owner.mapping.curve));
+          }}
+        />
+      );
+    }
+
+    const value = effective.get(paramPath) ?? spec.default;
+    const touch = () => {
+      if (target) onTouchTarget?.(target);
+    };
     if (spec.control === 'enum-knob') {
       return (
         <EnumKnob
@@ -210,8 +291,10 @@ export default function FxEditor({ categoryConfig, regions, effects, macros, onC
           value={value as number}
           defaultValue={defaultValue as number}
           options={spec.options ?? []}
-          disabled={disabled}
-          onChange={(v) => patchParam(idx, kind, paramPath, v)}
+          onChange={(v) => {
+            touch();
+            patchParam(idx, kind, paramPath, v);
+          }}
         />
       );
     }
@@ -227,11 +310,13 @@ export default function FxEditor({ categoryConfig, regions, effects, macros, onC
           max={spec.max ?? 1}
           step={spec.step ?? 0.01}
           size={knobSize(spec.tweakable)}
-          disabled={disabled}
           scale={spec.scale ?? 1}
           log={spec.log ?? false}
           decimals={spec.decimals ?? 2}
-          onChange={(v) => patchParam(idx, kind, paramPath, v)}
+          onChange={(v) => {
+            touch();
+            patchParam(idx, kind, paramPath, v);
+          }}
         />
       );
     }
