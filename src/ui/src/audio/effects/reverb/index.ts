@@ -39,7 +39,7 @@ export interface ReverbLive {
 
 export interface ResolvedReverbParams {
   send: number;
-  decay: number;
+  decay: number; // normalized 0–1 (displayed %)
   filter: Required<PrefilterParams>;
   character: number;
   wet: number;
@@ -61,7 +61,7 @@ export function buildReverb(
   const core: ReverbCore =
     REVERB_ENGINE === 'freeverb'
       ? (() => {
-          const fv = buildFreeverb(ctx, params.decay, params.character);
+          const fv = buildFreeverb(ctx, params.decay * 8, params.character);
           return { engine: 'freeverb' as const, input: fv.input, output: fv.output, live: fv.live };
         })()
       : (() => {
@@ -105,9 +105,9 @@ export function applyReverbParam(
   if (param === 'send') setParamAt(live.send.gain, Math.min(1, Math.max(0, raw)), at);
   else if (param === 'wet') setParamAt(live.wet.gain, Math.min(1, Math.max(0, raw)), at);
   else if (param === 'decay') {
-    const v = Math.min(8, Math.max(0.1, raw));
+    const v = Math.min(1, Math.max(0, raw));
     live.decay = v;
-    if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'decay', v, at);
+    if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'decay', v * 8, at);
     else applyConvolutionParam(ctx, live.core.live, 'decay', v, at, bpm);
   } else if (param === 'character') {
     const v = Math.min(1, Math.max(0, raw));

@@ -40,7 +40,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   );
   const r = resolveReverbParams({});
   assert(
-    r.send === 1 && r.decay === 8 && r.character === 0.8 && r.wet === 0.25 &&
+    r.send === 1 && r.decay === 1 && r.character === 0.8 && r.wet === 0.25 &&
       r.filter.mode === 'highpass' && r.filter.cutoff === 350 && close(r.filter.q, 0.75) && r.filter.mix === 1,
     'reverb defaults incl prefilter highpass 350 q0.75'
   );
@@ -76,7 +76,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   const q = targets.find((t) => t.value === 'category:drums.filter.q');
   assert(q?.range[0] === 0.7 && q?.range[1] === 8 && q?.curve === 0, 'q preset');
   const decay = targets.find((t) => t.value === 'category:drums.reverb.decay');
-  assert(decay?.range[0] === 0.1 && decay?.range[1] === 8 && decay?.curve === 0, 'decay preset');
+  assert(decay?.range[0] === 0 && decay?.range[1] === 1 && decay?.curve === 0, 'decay preset');
   const fb = targets.find((t) => t.value === 'category:drums.delay.feedback');
   assert(fb?.range[0] === 0 && fb?.range[1] === 1 && fb?.curve === 0, 'feedback preset full range linear');
   const gain = targets.find((t) => t.value === 'category:drums.level.gain');
@@ -106,7 +106,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
       },
       reverb: {
         send: 0.6,
-        decay: 4,
+        decay: 0.5,
         character: 0.2,
         wet: 0.3,
         filter: { mode: 'off', cutoff: 1000, q: 1, mix: 1 },
@@ -157,7 +157,7 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   assert(core.live.slots.some((s) => s.convolver.buffer != null), 'active convolver slot has IR buffer');
   assert(close(core.live.echoDelay.delayTime.value, (4 * 60) / 120), 'reverb echo delay synced to 4 beats at bpm');
   const initialKey = core.live.currentKey;
-  applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'decay', 8, 5);
+  applyFxParam(ctx as unknown as AudioContext, 120, reverb, 'decay', 1, 5);
   assert(core.live.currentKey !== initialKey, 'decay band change selects new IR');
   assert(core.live.slots.every((s) => s.convolver.buffer != null), 'after change both convolver slots have IR buffers');
   assert(

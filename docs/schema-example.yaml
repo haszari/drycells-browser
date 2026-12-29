@@ -33,7 +33,7 @@ effects:                  # independent multi-effects units, targeted at a categ
       wet: 0.25
     reverb:
       send: 1
-      decay: 2.5
+      decay: 0.3         # 0–1 (shown as %); maps IR length up to 8 s
       character: 0.7      # density/texture morph
       wet: 0.3
   - category: drums       # category-wide unit (all drums regions)
@@ -71,7 +71,7 @@ macros:                  # song-level macro controls (knobs 0–1)
     mappings:
       - target: category:drums.reverb.decay   # <target>.<kind>.<param>
         segment: [0.0, 0.5]   # start pos / end pos (active part of the knob)
-        range: [0.1, 20]      # value min / value max (preset default)
+        range: [0, 1]         # value min / value max (preset default)
         curve: 0              # -10..+10; 0 linear, − slow→fast, + fast→slow
       - target: category:bass.filter.cutoff
         segment: [0.5, 1.0]

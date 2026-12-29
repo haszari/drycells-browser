@@ -23,8 +23,9 @@ import { REVERB_ECHO_TIME_BEATS } from '../../../../../shared/effects';
 import { setParamAt } from '../params';
 
 export const REVERB_IR_FADE_SEC = 0.2;
-const REVERB_DECAY_MIN = 0.1;
-const REVERB_DECAY_MAX = 8;
+const REVERB_DECAY_MIN = 0;
+const REVERB_DECAY_MAX = 1;
+const REVERB_MAX_DECAY_SEC = 8;
 const ECHO_FEEDBACK_MAX = 0.25;
 const ECHO_GAIN_MAX = 0.8;
 
@@ -68,7 +69,7 @@ function profileIndex(character: number): number {
 }
 
 function decayBandIndex(decay: number): number {
-  const d = clamp(decay, 0.1, 20);
+  const d = Math.max(0.01, clamp(decay, 0, 1) * REVERB_MAX_DECAY_SEC);
   let best = 0;
   let bestDist = Infinity;
   REVERB_DECAY_BANDS.forEach((band, i) => {
@@ -219,7 +220,7 @@ export function buildConvolutionReverb(
     echoDelay,
     echoGain,
     echoFeedback,
-    decay: clamp(decay, 0.1, 20),
+    decay: clamp(decay, 0, 1),
     character: clamp01(character),
     currentKey: key,
     gains: [1, 0],
@@ -230,8 +231,7 @@ export function buildConvolutionReverb(
 }
 
 function echoAmount(decay: number): number {
-  const mid = (REVERB_DECAY_MIN + REVERB_DECAY_MAX) / 2;
-  return clamp((decay - mid) / (REVERB_DECAY_MAX - mid), 0, 1);
+  return clamp((decay - 0.5) / 0.5, 0, 1);
 }
 
 function updateEcho(live: ConvolutionLive, decay: number, at: number | undefined): void {

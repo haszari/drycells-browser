@@ -53,6 +53,10 @@ function migrateRaw(raw: Rec): void {
       if (reverb) {
         if (reverb.character === undefined && reverb.size !== undefined) reverb.character = reverb.size;
         delete reverb.size;
+        // Legacy decay was seconds (0.1–20); new normalized decay is 0–1 (%).
+        if (typeof reverb.decay === 'number' && reverb.decay > 1) {
+          reverb.decay = Math.min(1, reverb.decay / 8);
+        }
         if (reverb.wet === undefined && reverb.mix !== undefined) reverb.wet = reverb.mix;
         delete reverb.mix;
       }

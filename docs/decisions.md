@@ -315,5 +315,9 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - IR bank limits: decay bands quantized, max 8 s; revisit after listening (more bands/FDN/Dattorro if needed).
 
 ## D51: Reverb decay range 8 s + internal echo delay above 50%
-- Decay param range is 0.1–8 s (default 8 s) matching the convolution IR cap; knob display no longer claims 20 s.
+- Decay param range was 0.1–8 s (default 8 s); superseded by D52 (normalized 0–1).
 - Convolution reverb adds an internal 4-beat tempo-synced feedback delay on the wet path: above 50% decay (≈4.05 s), echo gain ramps to 0.8 and feedback to 0.25, extending long-decay tails into a large echoey hall/snare wash; short decays unchanged.
+
+## D52: Reverb decay normalized 0–1 (shown as %)
+- `reverb.decay` param is now 0–1 (UI shows 0–100%, default 1/100%) instead of seconds; maps to convolution IR bank (max 8 s) and echo amount above 50%. `decay` preset range `[0,1]`, curve 0.
+- Legacy yml decay seconds >1 migrated once to normalized `/8` clamp (`migrate-effects.ts`); Wet Paint 0.1 preserved as 0.1 (~10%). Freeverb alternate engine converts normalized decay ×8 to seconds internally.

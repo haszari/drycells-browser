@@ -1,6 +1,6 @@
 # Effects design (2026-12-29)
 
-Status: intended-state draft. Order: level → filter → delay → reverb.
+Status: current intended state (implemented decisions). Order: level → filter → delay → reverb.
 
 ## Effects principles
 
@@ -12,10 +12,10 @@ Status: intended-state draft. Order: level → filter → delay → reverb.
 - Param order:
   - Common tweakable/mappable params prioritised left/first.
   - Config and less common or less tweakable params in middle.
-  - Mix last.
+  - Wet/mix last (delay/reverb wet, filter mix).
 - Two knob sizes based on tweakability:
   - 1 = current knob size
-  - 2/3 = 70% of current knob size, value field aligned, bottom of knob aligned with full size knobs
+  - 2/3 = 90% of current knob size, caption scaled, bottom of knob aligned with full size knobs
 
 Table schema:
 
@@ -47,7 +47,7 @@ Table row order is param display order in UI.
 | filter `cutoff`, prefilter `cutoff` | 200–12000 Hz | -5 |
 | filter `q`, prefilter `q` | 0.7–8 | 0 |
 | delay `feedback` | 0–1; % | 0 |
-| reverb `decay` | 0.1–8 s | 0 |
+| reverb `decay` | 0–1; % | 0 |
 
 ## Effect UI controls (shared component library)
 
@@ -108,13 +108,13 @@ Same params, wet/dry `mix` law and `off` mode as filter above. Defaults live in 
 | Param | Role | Range; display | Default | Tweakable |
 |---|---|---|---|---|
 | `send` | adjust input signal to reverb unit | 0–1; % | 1 | 1 |
-| `decay` | tail length | 0.1–8 s, linear; s | 8s | 1 |
-| `character` | density/texture morph: 0 dense/smooth/plate-like → 1 sparse/diffuse/roomy (allpass diffusion, damping, early-reflection density) | 0–1; % | 80% | 2 |
+| `decay` | reverb size/length: 0–100% maps convolution IR length up to 8 s; above 50% adds internal echo | 0–1; % | 100% | 1 |
+| `character` | space/character: 0 dense/smooth/plate → 1 sparse/diffuse/cathedral; 4 IR profiles (plate, room, hall, cathedral) with pre-delay, damping and attack | 0–1; % | 80% (hall) | 2 |
 | `filter.*` | filter input signal to reverb unit |  | mode=highpass, 350Hz, q=0.75, mix=100% | 2 |
 | `wet` | wet level | 0–1; % | 25% | 2 |
 
-- Algorithm: convolution reverb with a lazy cached stereo IR bank (4 character profiles × 4 decay bands up to 8 s), two ConvolverNodes crossfading on param changes, and an internal 4-beat tempo-synced feedback-delay echo above 50% decay (up to 25% feedback) for large hall/huge snare tails; Freeverb module remains as an alternative engine constant. See [reverb architecture options](./20261229-reverb-architecture-options.md).
+- Algorithm: convolution reverb with a lazy cached stereo IR bank (4 character profiles × 4 decay bands 0.3/1/3/8 s), two ConvolverNodes crossfading 200 ms on band/profile changes, and an internal 4-beat tempo-synced feedback-delay echo above 50% decay (echo gain up to 0.8, feedback up to 0.25) for large hall/huge snare tails. Decay is normalized 0–1 (shown %) and maps to the IR bank + echo amount; old seconds values migrated once (values >1 mapped /8 clamp). Freeverb module remains as an alternate engine constant. See [reverb architecture options](./20261229-reverb-architecture-options.md).
 
 ## todo / open
 
-- Reverb sound quality: convolution IR bank is now active (was too ringy with native Freeverb); revisit FDN/Dattorro (AudioWorklet) or IR bank tuning after listening tests.
+- Reverb sound quality: convolution IR bank is active (native Freeverb was too ringy); revisit FDN/Dattorro (AudioWorklet) or IR bank tuning after listening tests.
