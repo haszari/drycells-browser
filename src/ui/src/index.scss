@@ -895,6 +895,23 @@ button.Tag:focus-visible {
   cursor: default;
 }
 
+.Knob--disabled .Knob-dial {
+  cursor: default;
+}
+
+.Knob--disabled .Knob-body {
+  fill: var(--pale-grey);
+}
+
+.Knob--disabled .Knob-dot {
+  fill: var(--muted);
+}
+
+.Knob--disabled .Knob-caption {
+  color: var(--muted);
+  cursor: default;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .Knob-caption-label,
   .Knob-caption-value {

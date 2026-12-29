@@ -26,9 +26,9 @@ export function buildLevel(
 }
 
 export function applyLevelParam(live: LevelLive, param: string, value: number | string, at: number): void {
-  const v = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(v)) return;
-  if (param === 'fader') live.fader = v;
-  else if (param === 'gain') live.gainDb = v;
+  const raw = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(raw)) return;
+  if (param === 'fader') live.fader = Math.min(1, Math.max(0, raw));
+  else if (param === 'gain') live.gainDb = Math.min(24, Math.max(-24, raw));
   setParamAt(live.node.gain, levelGain(live.fader, live.gainDb), at);
 }

@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { ActionIcon, Button, Group } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
-import type { CategoryConfig, CategoryName, EffectUnit, Region } from '../data/types';
+import type { CategoryConfig, CategoryName, EffectUnit, Macro, Region } from '../data/types';
 import { categoryColor, categoryOptions } from '../data/categories';
 import {
   EFFECT_ORDER,
@@ -39,6 +39,7 @@ function filterModeOptions(): PillRadioOption<FilterMode>[] {
 
 interface ParamKnobProps {
   label: string;
+  disabled?: boolean;
   unit?: string;
   value: number;
   defaultValue: number;
@@ -54,6 +55,7 @@ interface ParamKnobProps {
 
 function ParamKnob({
   label,
+  disabled = false,
   unit,
   value,
   defaultValue,
@@ -78,6 +80,7 @@ function ParamKnob({
       log={log}
       decimals={decimals}
       size={size}
+      disabled={disabled}
       onChange={(v) => onChange(v / scale)}
     />
   );
@@ -87,10 +90,18 @@ interface Props {
   categoryConfig: CategoryConfig;
   regions: Region[];
   effects: EffectUnit[];
+  macros: Macro[];
   onChange: (effects: EffectUnit[]) => void;
 }
 
-export default function FxEditor({ categoryConfig, regions, effects, onChange }: Props) {
+export default function FxEditor({ categoryConfig, regions, effects, macros, onChange }: Props) {
+  const mappedTargets = new Set(macros.flatMap((m) => m.mappings.map((mm) => mm.target)));
+
+  function isMapped(idx: number, kind: FxKind, paramPath: string): boolean {
+    const category = effects[idx]?.category;
+    if (!category) return false;
+    return mappedTargets.has(`category:${category}.${kind}.${paramPath}`);
+  }
   // one unit per category: adding picks the next free category a region uses
   // (else any free category)
   const usedCategories = new Set<string>(effects.flatMap((e) => (e.category ? [e.category] : [])));
@@ -190,6 +201,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
   ) {
     const value = effective.get(paramPath) ?? spec.default;
     const defaultValue = resolvedParamDefault(kind, paramPath) ?? spec.default;
+    const disabled = isMapped(idx, kind, paramPath);
     if (spec.control === 'enum-knob') {
       return (
         <EnumKnob
@@ -198,6 +210,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
           value={value as number}
           defaultValue={defaultValue as number}
           options={spec.options ?? []}
+          disabled={disabled}
           onChange={(v) => patchParam(idx, kind, paramPath, v)}
         />
       );
@@ -214,6 +227,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
           max={spec.max ?? 1}
           step={spec.step ?? 0.01}
           size={knobSize(spec.tweakable)}
+          disabled={disabled}
           scale={spec.scale ?? 1}
           log={spec.log ?? false}
           decimals={spec.decimals ?? 2}

@@ -26,6 +26,7 @@ interface KnobProps {
   decimals?: number;
   format?: (v: number) => string;
   editable?: boolean;
+  disabled?: boolean;
   // caption mode: 'label' shows the name and flashes the value while
   // adjusting (default); 'value' shows the formatted value permanently
   mode?: 'label' | 'value';
@@ -77,6 +78,7 @@ export default function Knob({
   decimals = 2,
   format,
   editable = true,
+  disabled = false,
   mode = 'label',
 }: KnobProps) {
   const dragRef = useRef<{ id: number; startY: number; startNorm: number; value: number; changed: boolean } | null>(null);
@@ -111,7 +113,7 @@ export default function Knob({
   );
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0) return;
+    if (disabled || e.button !== 0) return;
     e.preventDefault();
     e.currentTarget.focus();
     try {
@@ -157,6 +159,7 @@ export default function Knob({
   }
 
   function onWheel(e: WheelEvent<HTMLDivElement>) {
+    if (disabled) return;
     const dir = e.deltaY < 0 ? 1 : -1;
     const inc = step ?? (max - min) / 100;
     const prev = displayed;
@@ -166,6 +169,7 @@ export default function Knob({
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (disabled) return;
     const inc = step ?? (max - min) / 100;
     const prev = displayed;
     let next = prev;
@@ -189,12 +193,14 @@ export default function Knob({
   }
 
   function resetDefault() {
+    if (disabled) return;
     const prev = displayed;
     const next = set(defaultValue ?? min);
     if (next !== prev) onChangeEnd?.(next);
   }
 
   function startEdit() {
+    if (disabled) return;
     setDraft(String(displayed));
     setEditing(true);
   }
@@ -226,13 +232,16 @@ export default function Knob({
 
   return (
     <div
-      className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'} Knob--${mode}`}
+      className={`Knob${active ? ' Knob--active' : ''}${editable && !disabled ? '' : ' Knob--readonly'}${
+        disabled ? ' Knob--disabled' : ''
+      } Knob--${mode}`}
       style={rootStyle}
     >
       <div
         role="slider"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
         aria-label={label}
+        aria-disabled={disabled || undefined}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={displayed}
@@ -256,7 +265,7 @@ export default function Knob({
       {(label || mode === 'value') && (
         <div
           className={`Knob-caption${editing ? ' Knob-caption--editing' : ''}`}
-          onDoubleClick={editable && !editing ? startEdit : undefined}
+          onDoubleClick={editable && !disabled && !editing ? startEdit : undefined}
         >
           <span className="Knob-caption-label">
             {mode === 'value' ? `${shown}${unit ? ` ${unit}` : ''}` : label}
@@ -308,6 +317,7 @@ interface EnumKnobProps<T extends number | string> {
   options: KnobOption<T>[];
   size?: number;
   defaultValue?: T;
+  disabled?: boolean;
 }
 
 export function EnumKnob<T extends number | string>({
@@ -316,6 +326,7 @@ export function EnumKnob<T extends number | string>({
   options,
   size,
   defaultValue,
+  disabled = false,
 }: EnumKnobProps<T>) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const optionLabel = options[index]?.label ?? '';
@@ -333,6 +344,7 @@ export function EnumKnob<T extends number | string>({
       size={size}
       decimals={0}
       editable={false}
+      disabled={disabled}
       format={(i) => options[Math.round(i)]?.label ?? ''}
       onChange={(i) => {
         const o = options[Math.round(i)];

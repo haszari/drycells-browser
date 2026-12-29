@@ -317,6 +317,7 @@ export default function DrycellPage() {
             categoryConfig={categoryConfig}
             regions={draft.regions}
             effects={draft.effects}
+            macros={draft.macros}
             onChange={(es) => {
               setDraft({ ...draft, effects: es });
               setDirty(true);

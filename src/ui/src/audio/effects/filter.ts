@@ -61,11 +61,12 @@ export function applyFilterParam(live: FilterLive, param: string, value: number 
     applyFilterGains(live, at);
     return;
   }
-  const v = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(v)) return;
-  if (param === 'cutoff') setParamAt(live.node.frequency, v, at);
-  else if (param === 'q') setParamAt(live.node.Q, v, at);
+  const raw = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(raw)) return;
+  if (param === 'cutoff') setParamAt(live.node.frequency, Math.min(20000, Math.max(20, raw)), at);
+  else if (param === 'q') setParamAt(live.node.Q, Math.min(20, Math.max(0.1, raw)), at);
   else if (param === 'mix') {
+    const v = Math.min(1, Math.max(0, raw));
     live.mix = v;
     applyFilterGains(live, at);
   }

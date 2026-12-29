@@ -8,6 +8,7 @@ import path from 'node:path';
 import { config } from '../src/config/env';
 import { canonicalize, SIDECAR_SUFFIX } from '../src/lib/drycellStore';
 import { parseSidecar, stringifySidecar } from '../src/lib/yamlSidecar';
+import { prefilterParamSpec, topLevelParamSpec, type FxKind } from '../../shared/effects';
 
 type Rec = Record<string, any>;
 
@@ -21,6 +22,19 @@ function migrateTarget(target: string): string {
     .replace(/\.reverb\.size$/, '.reverb.character')
     .replace(/\.delay\.mix$/, '.delay.wet')
     .replace(/\.reverb\.mix$/, '.reverb.wet');
+}
+
+function clampMappingRange(target: string, range: unknown): void {
+  if (!Array.isArray(range) || range.length < 2) return;
+  if (typeof range[0] !== 'number' || typeof range[1] !== 'number') return;
+  const parts = target.split('.');
+  if (parts.length < 3) return;
+  const kind = parts[1] as FxKind;
+  const rest = parts.slice(2);
+  const spec = rest.length === 2 && rest[0] === 'filter' ? prefilterParamSpec(rest[1]) : topLevelParamSpec(kind, rest.join('.'));
+  if (!spec || typeof spec.min !== 'number' || typeof spec.max !== 'number') return;
+  range[0] = Math.min(spec.max, Math.max(spec.min, range[0]));
+  range[1] = Math.min(spec.max, Math.max(spec.min, range[1]));
 }
 
 function migrateRaw(raw: Rec): void {
@@ -51,7 +65,10 @@ function migrateRaw(raw: Rec): void {
     const mappings = Array.isArray(m.mappings) ? m.mappings : Array.isArray(m.map) ? m.map : [];
     for (const mapping of mappings) {
       const mm = asRecord(mapping);
-      if (mm && typeof mm.target === 'string') mm.target = migrateTarget(mm.target);
+      if (mm && typeof mm.target === 'string') {
+        mm.target = migrateTarget(mm.target);
+        clampMappingRange(mm.target, mm.range);
+      }
     }
   }
 }

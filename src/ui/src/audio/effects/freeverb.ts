@@ -21,6 +21,8 @@ const ALLPASS_GAIN_SPARSE = 0.4;
 const EARLY_DELAYS_SEC = [0.007, 0.011, 0.017];
 const EARLY_GAIN_DENSE = [0.3, 0.2, 0.12];
 const EARLY_GAIN_SPARSE = [0.12, 0.04, 0];
+// Reference comb feedback (Freeverb default room size ~0.84) for output level normalization.
+const REFERENCE_FEEDBACK = 0.84;
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -48,6 +50,19 @@ function combFeedback(delaySec: number, decay: number): number {
   return Math.min(0.999, Math.max(0, g));
 }
 
+function averageDelaySec(combs: FreeverbCombLive[]): number {
+  if (combs.length === 0) return 0.03;
+  return combs.reduce((sum, c) => sum + c.delaySec, 0) / combs.length;
+}
+
+// Compensate for longer decay's higher steady-state comb resonance so long tails
+// do not build up into runaway feedback/loudness. Short decays stay at unity.
+function outputGainFor(combs: FreeverbCombLive[], decay: number): number {
+  const g = combFeedback(averageDelaySec(combs), decay);
+  const gain = Math.sqrt(Math.max(0, 1 - g * g)) / Math.sqrt(1 - REFERENCE_FEEDBACK * REFERENCE_FEEDBACK);
+  return Math.min(1, Math.max(0.05, gain));
+}
+
 export interface FreeverbCombLive {
   delay: DelayNode;
   delaySec: number;
@@ -67,7 +82,7 @@ export interface FreeverbEarlyLive {
 
 export interface FreeverbLive {
   input: GainNode;
-  output: AudioNode;
+  output: GainNode;
   combs: FreeverbCombLive[];
   allpasses: FreeverbAllpassLive[];
   early: FreeverbEarlyLive[];
@@ -95,6 +110,7 @@ export function buildFreeverb(
 
   const merger = ctx.createChannelMerger(2);
   const output = ctx.createGain();
+  output.gain.value = 1;
   merger.connect(output);
 
   const combs: FreeverbCombLive[] = [];
@@ -169,6 +185,7 @@ export function buildFreeverb(
     channelSum.connect(merger, 0, ch);
   }
 
+  output.gain.value = outputGainFor(combs, decay);
   const live: FreeverbLive = {
     input,
     output,
@@ -194,6 +211,7 @@ export function applyFreeverbParam(
     for (const comb of live.combs) {
       setParamAt(comb.feedback.gain, combFeedback(comb.delaySec, value), at);
     }
+    setParamAt(live.output.gain, outputGainFor(live.combs, value), at);
     return;
   }
   if (param === 'character') {

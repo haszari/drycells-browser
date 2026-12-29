@@ -301,3 +301,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D47: Delay/reverb output param renamed mix → wet
 - Delay/reverb top-level output amount is `wet` (prefilter/filter module keeps its wet/dry `mix`); canonical yml keys/order, engine, UI labels, macro target presets and tests updated. One-time migration script renames existing sidecars and macro targets (`delay.mix → delay.wet`, `reverb.mix → reverb.wet`); sidecars migrated.
+
+## D48: Macro-owned effect knobs disabled; reverb level protection
+- Effect params targeted by a macro mapping render disabled (no drag/wheel/key/edit) in FxEditor; macro ownership stays per D39/D45 until a fuller mapped-param UX lands.
+- Reverb Freeverb output gain is compensated against comb feedback (sqrt(1-g²) relative to reference 0.84) so long decay values do not build up into runaway level; numeric params are clamped to their defined ranges at application time; migration clamps out-of-range macro mapping ranges. `wet` max 1 prevents out-of-spec macro mappings from exploding gain.
