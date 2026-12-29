@@ -16,13 +16,15 @@ const MAX_DELAY_SEC = 1;
 // character 0 = dense/smooth/plate-like; 1 = sparse/diffuse/roomy
 const DAMPING_HZ_DENSE = 9000;
 const DAMPING_HZ_SPARSE = 2500;
-const ALLPASS_GAIN_DENSE = 0.6;
-const ALLPASS_GAIN_SPARSE = 0.4;
+const ALLPASS_GAIN_DENSE = 0.52;
+const ALLPASS_GAIN_SPARSE = 0.5;
 const EARLY_DELAYS_SEC = [0.007, 0.011, 0.017];
 const EARLY_GAIN_DENSE = [0.3, 0.2, 0.12];
 const EARLY_GAIN_SPARSE = [0.12, 0.04, 0];
-// Reference comb feedback (Freeverb default room size ~0.84) for output level normalization.
-const REFERENCE_FEEDBACK = 0.84;
+// Reference comb feedback for gentle long-decay level compensation.
+const REFERENCE_FEEDBACK = 0.95;
+// Compensate Freeverb's low input fixedgain so wet is audible at normal mix levels.
+const OUTPUT_GAIN = 4;
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -60,7 +62,7 @@ function averageDelaySec(combs: FreeverbCombLive[]): number {
 function outputGainFor(combs: FreeverbCombLive[], decay: number): number {
   const g = combFeedback(averageDelaySec(combs), decay);
   const gain = Math.sqrt(Math.max(0, 1 - g * g)) / Math.sqrt(1 - REFERENCE_FEEDBACK * REFERENCE_FEEDBACK);
-  return Math.min(1, Math.max(0.05, gain));
+  return OUTPUT_GAIN * Math.min(1, Math.max(0.05, gain));
 }
 
 export interface FreeverbCombLive {
