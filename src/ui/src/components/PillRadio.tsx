@@ -11,20 +11,26 @@ interface PillRadioProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   label?: string;
+  labelSide?: 'left' | 'right';
   ariaLabel?: string;
+  disabled?: boolean;
 }
 
-// Shared segmented pill radio; label sits beside the group.
+// Shared segmented pill radio; label sits beside the group, baseline-aligned
+// with option text.
 export default function PillRadio<T extends string>({
   options,
   value,
   onChange,
   label,
+  labelSide = 'right',
   ariaLabel,
+  disabled = false,
 }: PillRadioProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (disabled) return;
     const current = Math.max(0, options.findIndex((o) => o.value === value));
     let next = current;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (current + 1) % options.length;
@@ -40,9 +46,11 @@ export default function PillRadio<T extends string>({
     }
   }
 
+  const labelNode = label ? <span className="PillRadio-label">{label}</span> : null;
   return (
     <div className="PillRadio-group">
-      <div className="PillRadio" role="radiogroup" aria-label={ariaLabel ?? label} onKeyDown={onKeyDown}>
+      {labelSide === 'left' && labelNode}
+      <div className="PillRadio" role="radiogroup" aria-label={ariaLabel ?? label} aria-disabled={disabled} onKeyDown={onKeyDown}>
         {options.map((o, i) => {
           const selected = o.value === value;
           return (
@@ -54,7 +62,8 @@ export default function PillRadio<T extends string>({
               type="button"
               role="radio"
               aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
+              disabled={disabled}
+              tabIndex={selected && !disabled ? 0 : -1}
               className={`PillRadio-option${selected ? ' PillRadio-option--selected' : ''}`}
               onClick={() => onChange(o.value)}
             >
@@ -63,7 +72,7 @@ export default function PillRadio<T extends string>({
           );
         })}
       </div>
-      {label && <span className="PillRadio-label">{label}</span>}
+      {labelSide === 'right' && labelNode}
     </div>
   );
 }

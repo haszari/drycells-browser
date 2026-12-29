@@ -22,7 +22,7 @@ import PillToggle from './PillToggle';
 import PillRadio, { type PillRadioOption } from './PillRadio';
 
 const KNOB_SIZE = 46;
-const SMALL_KNOB_SIZE = Math.round(KNOB_SIZE * 0.7);
+const SMALL_KNOB_SIZE = Math.round(KNOB_SIZE * 0.8);
 
 function knobSize(tweakable: ParamSpec['tweakable']): number {
   return tweakable === 1 ? KNOB_SIZE : SMALL_KNOB_SIZE;
@@ -236,67 +236,100 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
     if (kind === 'filter') {
       const effective = new Map(resolvedEffectParams('filter', block));
       const mode = block ? ((effective.get('mode') ?? 'lowpass') as FilterMode) : 'off';
+      const paramKeys = EFFECT_ROW_KEYS.filter.filter((k) => k !== 'mode');
       return (
         <div className={`FxEditor-effect${mode !== 'off' ? ' FxEditor-effect--on' : ''}`} key={kind}>
-          <div className="FxEditor-effect-head">
-            <PillRadio
-              options={filterModeOptions()}
-              value={mode}
-              label="filter"
-              onChange={(v) => patchParam(idx, 'filter', 'mode', v)}
-            />
-          </div>
-          {mode !== 'off' && (
-            <div className="FxEditor-knobs">
-              {EFFECT_ROW_KEYS.filter
-                .filter((k) => k !== 'mode')
-                .map((key) => {
-                  const spec = topLevelParamSpec('filter', key);
-                  return spec ? renderControl(idx, 'filter', key, spec, effective) : null;
-                })}
+          <div className="FxEditor-effect-grid">
+            <div className="FxEditor-cell FxEditor-cell--top">
+              <PillRadio
+                options={filterModeOptions()}
+                value={mode}
+                label="filter"
+                labelSide="left"
+                onChange={(v) => patchParam(idx, 'filter', 'mode', v)}
+              />
             </div>
-          )}
+            {paramKeys.map((key, col) => {
+              const spec = topLevelParamSpec('filter', key);
+              return (
+                <Fragment key={key}>
+                  {col > 0 && <div className="FxEditor-cell FxEditor-cell--top FxEditor-cell--empty" />}
+                  <div className="FxEditor-cell FxEditor-cell--bottom">
+                    <div className="FxEditor-cell-inner">
+                      {spec ? renderControl(idx, 'filter', key, spec, effective) : null}
+                    </div>
+                  </div>
+                </Fragment>
+              );
+            })}
+          </div>
         </div>
       );
     }
 
     const enabled = block !== undefined;
-    const effective = enabled ? new Map(resolvedEffectParams(kind, block)) : new Map<string, number | string>();
+    const effective = new Map(resolvedEffectParams(kind, block ?? {}));
     const hasPrefilter = kind === 'delay' || kind === 'reverb';
     const pfMode = hasPrefilter ? prefilterMode(kind, effective) : 'off';
+
     return (
       <div className={`FxEditor-effect${enabled ? ' FxEditor-effect--on' : ''}`} key={kind}>
-        <div className="FxEditor-effect-head">
-          <PillToggle label={kind} on={enabled} onChange={(on) => toggleKind(idx, kind, on)} />
-          {enabled && hasPrefilter && (
-            <div className="FxEditor-prefilter-head">
-              <PillRadio
-                options={filterModeOptions()}
-                value={pfMode}
-                label="filter"
-                onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
-              />
-            </div>
-          )}
-        </div>
-        {enabled && (
-          <div className="FxEditor-knobs">
-            {EFFECT_ROW_KEYS[kind].map((key) => {
-              if (isPrefilterKey(kind, key)) {
-                if (pfMode === 'off') return null;
+        <div className="FxEditor-effect-grid">
+          {EFFECT_ROW_KEYS[kind].map((key, col) => {
+            const pre = isPrefilterKey(kind, key);
+            const top =
+              col === 0 ? (
+                <PillToggle label={kind} on={enabled} onChange={(on) => toggleKind(idx, kind, on)} />
+              ) : pre ? (
+                <div className="FxEditor-prefilter-head">
+                  <PillRadio
+                    options={filterModeOptions()}
+                    value={pfMode}
+                    label="filter"
+                    labelSide="left"
+                    disabled={!enabled}
+                    onChange={(v) => patchParam(idx, kind, 'filter.mode', v)}
+                  />
+                </div>
+              ) : null;
+
+            const bottom = pre ? (
+              <div
+                className={`FxEditor-cell FxEditor-cell--bottom${pfMode === 'off' ? ' FxEditor-cell--hidden' : ''}`}
+              >
+                <div className="FxEditor-cell-inner FxEditor-knobs">
+                  {PREFILTER_PARAM_SPECS.filter((s) => s.key !== 'mode').map((spec) =>
+                    renderControl(idx, kind, `filter.${spec.key}`, spec, effective)
+                  )}
+                </div>
+              </div>
+            ) : (
+              (() => {
+                const spec = topLevelParamSpec(kind, key);
                 return (
-                  <Fragment key="filter">
-                    {PREFILTER_PARAM_SPECS.filter((s) => s.key !== 'mode').map((spec) =>
-                      renderControl(idx, kind, `filter.${spec.key}`, spec, effective)
-                    )}
-                  </Fragment>
+                  <div className="FxEditor-cell FxEditor-cell--bottom">
+                    <div className="FxEditor-cell-inner">
+                      {spec ? renderControl(idx, kind, key, spec, effective) : null}
+                    </div>
+                  </div>
                 );
-              }
-              const spec = topLevelParamSpec(kind, key);
-              return spec ? renderControl(idx, kind, key, spec, effective) : null;
-            })}
-          </div>
-        )}
+              })()
+            );
+
+            return (
+              <Fragment key={key}>
+                <div
+                  className={`FxEditor-cell FxEditor-cell--top${top ? '' : ' FxEditor-cell--empty'}${
+                    pre ? ' FxEditor-cell--prefilter' : ''
+                  }`}
+                >
+                  {top}
+                </div>
+                {bottom}
+              </Fragment>
+            );
+          })}
+        </div>
       </div>
     );
   }

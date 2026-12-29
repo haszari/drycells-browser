@@ -817,7 +817,7 @@ button.Tag:focus-visible {
 .Knob-body {
   fill: var(--surface);
   stroke: var(--muted);
-  stroke-width: calc(2px * var(--knob-scale, 1));
+  stroke-width: 2;
 }
 
 .Knob-dot {
@@ -1206,7 +1206,7 @@ button.Tag:focus-visible {
 
 .PillRadio-group {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.45em;
 }
 
@@ -1243,6 +1243,7 @@ button.Tag:focus-visible {
 .PillRadio-label {
   font-size: 0.8em;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--ink);
 }
 
@@ -1290,14 +1291,81 @@ button.Tag:focus-visible {
   max-width: 100%;
 }
 
-.FxEditor-effect-head {
+// effect blocks stack horizontally and wrap when there is no room
+.FxEditor-effects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6em;
+}
+
+.FxEditor-effect {
+  flex: 0 1 auto;
+  background: var(--bg);
+  border-radius: 4px;
+  padding: 0.5em;
+  max-width: 100%;
+}
+
+// two-row grid, column-major: header cell (effect toggle / prefilter mode)
+// above its knob cell. Collapsing knob cells shrinks columns so the prefilter
+// mode pill shifts from next to the toggle into place above its knobs.
+.FxEditor-effect-grid {
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  align-items: end;
+  column-gap: 0.75em;
+  row-gap: 0.6em;
+  transition: column-gap 180ms ease, row-gap 180ms ease;
+}
+
+.FxEditor-cell {
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.FxEditor-cell--bottom {
+  max-width: 30em;
+  max-height: 12em;
+  opacity: 1;
+  overflow: hidden;
+  transition: max-width 180ms ease, max-height 180ms ease, opacity 160ms ease;
+}
+
+.FxEditor-cell--hidden {
+  max-width: 0;
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-effect-grid {
+  column-gap: 0;
+  row-gap: 0;
+}
+
+.FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-cell--bottom {
+  max-width: 0;
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.FxEditor-cell--prefilter {
+  transition: margin-left 180ms ease;
+}
+
+.FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-cell--prefilter {
+  margin-left: 0.75em;
+}
+
+.FxEditor-cell-inner {
+  width: max-content;
   display: flex;
   align-items: flex-end;
   gap: 0.75em;
-}
-
-.FxEditor-effect--on .FxEditor-effect-head {
-  margin-bottom: 0.6em;
 }
 
 .FxEditor-knobs {
@@ -1309,11 +1377,8 @@ button.Tag:focus-visible {
   min-width: 0;
 }
 
-// prefilter mode pill sits in the top area, bottom-aligned with the effect toggle
-.FxEditor-prefilter-head .PillRadio-group {
-  align-items: flex-end;
-}
-
+// prefilter mode pill sits in the top row, bottom-aligned with effect toggle;
+// when expanded its column is directly above the prefilter knobs
 .FxEditor-prefilter-head .PillRadio-option {
   font-size: 0.72em;
   padding: 0.25em 0.55em;
@@ -1321,7 +1386,14 @@ button.Tag:focus-visible {
 
 .FxEditor-prefilter-head .PillRadio-label {
   font-size: 0.72em;
-  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .FxEditor-effect-grid,
+  .FxEditor-cell--bottom,
+  .FxEditor-cell--prefilter {
+    transition: none;
+  }
 }
 
 // ---- macro editor ----
