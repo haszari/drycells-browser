@@ -18,6 +18,7 @@ import {
   EFFECT_ROW_KEYS,
   FILTER_MODE_OPTIONS,
   PREFILTER_PARAM_SPECS,
+  formatCutoff,
   isPrefilterKey,
   resolvedEffectParams,
   resolvedParamDefault,
@@ -53,6 +54,7 @@ interface ParamKnobProps {
   label: string;
   disabled?: boolean;
   unit?: string;
+  format?: (v: number) => string;
   value: number;
   defaultValue: number;
   min: number;
@@ -69,6 +71,7 @@ function ParamKnob({
   label,
   disabled = false,
   unit,
+  format,
   value,
   defaultValue,
   min,
@@ -84,6 +87,7 @@ function ParamKnob({
     <Knob
       label={label}
       unit={unit}
+      format={format}
       value={value * scale}
       min={min * scale}
       max={max * scale}
@@ -236,6 +240,7 @@ export default function FxEditor({
       const range = owner.mapping.range;
       const arc: [number, number] = [paramNorm(spec, range[0]), paramNorm(spec, range[1])];
       const enumSpec = spec.control === 'enum-knob';
+      const isCutoff = spec.key === 'cutoff';
       const format =
         enumSpec && spec.options
           ? (v: number) => {
@@ -250,12 +255,14 @@ export default function FxEditor({
               }
               return best?.label ?? '';
             }
-          : undefined;
+          : isCutoff
+            ? formatCutoff
+            : undefined;
       return (
         <MappedParamKnob
           key={paramPath}
           label={spec.label}
-          unit={spec.unit}
+          unit={isCutoff ? undefined : spec.unit}
           value={value}
           defaultValue={defaultValue as number}
           min={min}
@@ -303,7 +310,8 @@ export default function FxEditor({
         <ParamKnob
           key={paramPath}
           label={spec.label}
-          unit={spec.unit}
+          unit={spec.key === 'cutoff' ? undefined : spec.unit}
+          format={spec.key === 'cutoff' ? formatCutoff : undefined}
           value={value as number}
           defaultValue={defaultValue as number}
           min={spec.min ?? 0}

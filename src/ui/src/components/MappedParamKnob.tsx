@@ -97,7 +97,7 @@ export default function MappedParamKnob({
       >
         <svg width={size} height={size}>
           <circle cx={cx} cy={cy} r={bodyR} className="Knob-body" />
-          {arcPath && <path d={arcPath} className="Knob-arc" strokeWidth={dotR * 2} />}
+          {arcPath && <path d={arcPath} className="Knob-arc" strokeWidth={dotR * 2 - 2} />}
           <circle cx={dot.x} cy={dot.y} r={dotR} className="Knob-dot" />
         </svg>
       </div>
