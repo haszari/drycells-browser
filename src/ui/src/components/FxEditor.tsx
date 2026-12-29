@@ -239,7 +239,7 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
       const paramKeys = EFFECT_ROW_KEYS.filter.filter((k) => k !== 'mode');
       return (
         <div className={`FxEditor-effect${mode !== 'off' ? ' FxEditor-effect--on' : ''}`} key={kind}>
-          <div className="FxEditor-effect-grid">
+          <div className="FxEditor-effect-grid FxEditor-effect-grid--single">
             <div className="FxEditor-cell FxEditor-cell--top">
               <PillRadio
                 options={filterModeOptions()}
@@ -249,19 +249,14 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
                 onChange={(v) => patchParam(idx, 'filter', 'mode', v)}
               />
             </div>
-            {paramKeys.map((key, col) => {
-              const spec = topLevelParamSpec('filter', key);
-              return (
-                <Fragment key={key}>
-                  {col > 0 && <div className="FxEditor-cell FxEditor-cell--top FxEditor-cell--empty" />}
-                  <div className="FxEditor-cell FxEditor-cell--bottom">
-                    <div className="FxEditor-cell-inner">
-                      {spec ? renderControl(idx, 'filter', key, spec, effective) : null}
-                    </div>
-                  </div>
-                </Fragment>
-              );
-            })}
+            <div className="FxEditor-cell FxEditor-cell--bottom">
+              <div className="FxEditor-cell-inner FxEditor-filter-knobs">
+                {paramKeys.map((key) => {
+                  const spec = topLevelParamSpec('filter', key);
+                  return spec ? renderControl(idx, 'filter', key, spec, effective) : null;
+                })}
+              </div>
+            </div>
           </div>
         </div>
       );
@@ -295,7 +290,9 @@ export default function FxEditor({ categoryConfig, regions, effects, onChange }:
 
             const bottom = pre ? (
               <div
-                className={`FxEditor-cell FxEditor-cell--bottom${pfMode === 'off' ? ' FxEditor-cell--hidden' : ''}`}
+                className={`FxEditor-cell FxEditor-cell--bottom FxEditor-cell--prefilter-params${
+                  pfMode === 'off' ? ' FxEditor-cell--hidden' : ''
+                }`}
               >
                 <div className="FxEditor-cell-inner FxEditor-knobs">
                   {PREFILTER_PARAM_SPECS.filter((s) => s.key !== 'mode').map((spec) =>

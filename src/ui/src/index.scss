@@ -1260,6 +1260,7 @@ button.Tag:focus-visible {
 
 .FxEditor {
   margin-top: 2.5em;
+  --fx-gap: 0.675em;
 }
 
 .FxEditor-unit {
@@ -1317,9 +1318,13 @@ button.Tag:focus-visible {
   grid-template-rows: auto auto;
   grid-auto-flow: column;
   align-items: end;
-  column-gap: 0.75em;
+  column-gap: var(--fx-gap);
   row-gap: 0.6em;
   transition: column-gap 180ms ease, row-gap 180ms ease;
+}
+
+.FxEditor-effect-grid--single {
+  grid-template-columns: max-content;
 }
 
 .FxEditor-cell {
@@ -1356,11 +1361,16 @@ button.Tag:focus-visible {
 }
 
 .FxEditor-cell--prefilter {
+  justify-content: center;
   max-width: 20em;
   max-height: 4em;
   opacity: 1;
   overflow: hidden;
   transition: max-width 180ms ease, max-height 180ms ease, opacity 160ms ease;
+}
+
+.FxEditor-cell--prefilter-params {
+  justify-content: center;
 }
 
 .FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-cell--prefilter {
@@ -1374,16 +1384,26 @@ button.Tag:focus-visible {
   width: max-content;
   display: flex;
   align-items: flex-end;
-  gap: 0.75em;
+  gap: var(--fx-gap);
 }
 
 .FxEditor-knobs {
   display: flex;
   align-items: flex-end;
-  gap: 0.75em;
+  gap: var(--fx-gap);
   flex-wrap: wrap;
   min-height: 0;
   min-width: 0;
+}
+
+// regular filter: cutoff/q/mix snug; spare width from the wider mode selector
+// expands between q and mix
+.FxEditor-filter-knobs {
+  width: 100%;
+}
+
+.FxEditor-filter-knobs > *:last-child {
+  margin-left: auto;
 }
 
 // prefilter mode pill sits in the top row, bottom-aligned with effect toggle;
