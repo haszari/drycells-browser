@@ -11,6 +11,9 @@ export interface KnobInteractionOptions {
   disabled: boolean;
   editable: boolean;
   defaultValue?: number;
+  // keep a transient local drag value for immediate visual feedback; mapped
+  // knobs disable this so the dot reflects the redirected macro value.
+  localDrag?: boolean;
   onChange: (v: number) => void;
   onChangeEnd?: (v: number) => void;
 }
@@ -25,6 +28,7 @@ export function useKnobInteraction({
   disabled,
   editable,
   defaultValue,
+  localDrag = true,
   onChange,
   onChangeEnd,
 }: KnobInteractionOptions) {
@@ -35,7 +39,7 @@ export function useKnobInteraction({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
 
-  const displayed = dragValue ?? value;
+  const displayed = localDrag ? (dragValue ?? value) : value;
   const ratio = toNorm(displayed, min, max, log);
 
   function set(v: number): number {
@@ -73,7 +77,7 @@ export function useKnobInteraction({
       value: displayed,
       changed: false,
     };
-    setDragValue(displayed);
+    if (localDrag) setDragValue(displayed);
     setActive(true);
   }
 
@@ -86,7 +90,7 @@ export function useKnobInteraction({
     const next = set(fromNorm(n, min, max, log));
     d.value = next;
     d.changed = true;
-    setDragValue(next);
+    if (localDrag) setDragValue(next);
   }
 
   function endDrag(e: PointerEvent<HTMLDivElement>) {

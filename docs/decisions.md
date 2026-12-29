@@ -337,3 +337,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Knob box width is fixed to dial `size` (48px regular): captions never widen it. Overlong labels clip inside the caption; the space + unit in value readouts render at 60% font so wide values (`20.00 kHz`) fit. Applies to `Knob`, `MappedParamKnob` and mapping row range knobs.
 - `MappedParamKnob` caption matches regular Knob: param label at rest, effective value flashes while adjusting (label retained in aria/title). The earlier permanently-shown effective value is superseded.
 - Cutoff formatting supplies number + dynamic unit separately (`formatCutoff` + `cutoffUnit`) so the kHz/Hz switch uses the compact unit styling.
+
+
+## D55: Mapped knob dot reflects macro effective value during drag
+- `MappedParamKnob` has no local drag value override (`useKnobInteraction` `localDrag: false`): pointer movement sends desired param value through inverse mapping to the macro position, and the dot/readout are always the reflected effective macro value (clamped to the mapped arc/spec). Previously the transient local drag value let the dot follow pointer units outside the mapped range arc until release.

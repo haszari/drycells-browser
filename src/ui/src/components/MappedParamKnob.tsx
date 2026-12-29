@@ -53,6 +53,7 @@ export default function MappedParamKnob({
       log,
       disabled: false,
       editable: true,
+      localDrag: false,
       defaultValue: defaultValue * scale,
       onChange: (v) => onChange(v / scale),
       onChangeEnd: onChangeEnd ? (v) => onChangeEnd(v / scale) : undefined,
