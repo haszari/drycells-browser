@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { useStore } from 'zustand';
 import { ActionIcon, Button, Checkbox, Group, Modal, NumberInput, TextInput } from '@mantine/core';
-import { ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { Play, Plus, Trash2 } from 'lucide-react';
 import type { CategoryConfig, EffectUnit, Macro, MacroMapping } from '../data/types';
 import { cutoffUnit, formatCutoff, fxTargets, type FxTarget } from '../../../shared/effects';
 import {
@@ -451,7 +451,7 @@ export default function MacroEditor({
               aria-expanded={open === m.slug}
               onClick={() => setOpen(open === m.slug ? null : m.slug)}
             >
-              <ChevronRight size={12} />
+              <Play size={12} fill="currentColor" strokeWidth={0} />
             </button>
           </div>
         ))}

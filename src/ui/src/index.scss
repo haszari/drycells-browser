@@ -1650,16 +1650,19 @@ button.Tag:focus-visible {
   color: var(--macro-contrast);
 }
 
-// disclosure triangle at the top-left of the tab; plain icon, no box/border
+// disclosure triangle at the top-left of the tab; plain filled icon, no
+// box/border. Same top/left offset keeps padding from the tab colour edge equal;
+// 24px square gives a reasonable click target without adding visual chrome.
 .MacroEditor-disclosure {
+  --disclosure-offset: 0.2em;
   position: absolute;
-  top: 0.2em;
-  left: 0.2em;
+  top: var(--disclosure-offset);
+  left: var(--disclosure-offset);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   border: none;
   background: transparent;
@@ -1668,6 +1671,7 @@ button.Tag:focus-visible {
 }
 
 .MacroEditor-disclosure svg {
+  display: block;
   transition: transform 120ms ease;
 }
 
