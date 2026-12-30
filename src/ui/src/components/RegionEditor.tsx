@@ -52,7 +52,9 @@ export default function RegionEditor({
         </div>
       )}
 
-      {regions.map((r, i) => (
+      {regions.length > 0 && (
+        <div className="RegionEditor-rows">
+          {regions.map((r, i) => (
         <div
           className="RegionEditor-row"
           key={i}
@@ -138,7 +140,9 @@ export default function RegionEditor({
             <Trash2 size={14} />
           </ActionIcon>
         </div>
-      ))}
+          ))}
+        </div>
+      )}
 
       <Group gap="xs" mt="sm">
         <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>

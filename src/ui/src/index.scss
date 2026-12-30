@@ -1040,14 +1040,14 @@ button.Tag:focus-visible {
   }
 }
 
+.RegionEditor-rows {
+  border-radius: 4px;
+  overflow: hidden;
+}
+
 .RegionEditor-row {
   padding-top: 0.4em;
   padding-bottom: 0.4em;
-  border-radius: 4px;
-}
-
-.RegionEditor-row + .RegionEditor-row {
-  margin-top: 0.25em;
 }
 
 .RegionEditor-head {
