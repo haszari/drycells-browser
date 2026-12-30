@@ -10,6 +10,7 @@
   --success: #55a049; // C64 green
   --pale-grey: #e7e6e2; // disabled regions
   --control-bg: color-mix(in srgb, var(--bg) 70%, transparent); // standard control beige, lets box colour through
+  --knob-gap: 0.675em; // standard gap between large knobs (effects editor)
 
   // shared table standards
   --table-inset: 0.375rem;
@@ -852,7 +853,7 @@ button.Tag:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1.25em;
+  gap: var(--knob-gap);
 }
 
 // ---- knob ----
@@ -1428,7 +1429,7 @@ button.Tag:focus-visible {
 
 .FxEditor {
   margin-top: 2.5em;
-  --fx-gap: 0.675em;
+  --fx-gap: var(--knob-gap);
 }
 
 .FxEditor-unit {
@@ -1625,12 +1626,18 @@ button.Tag:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1.25em;
+  gap: 0;
+}
+
+.MacroEditor-row > .mantine-Button-root {
+  margin-left: calc(var(--knob-gap) / 2);
 }
 
 .MacroEditor-knob {
   position: relative;
-  padding: 0.45em;
+  // tab boxes sit flush; half the standard knob gap on each side keeps dial
+  // spacing equal to effects editor large knobs
+  padding: 0.45em calc(var(--knob-gap) / 2);
   border-radius: 4px;
 }
 

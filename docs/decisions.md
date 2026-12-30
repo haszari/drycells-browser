@@ -392,3 +392,8 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D66: Flush table-head variation for same-background tables
 - `.DataTable-head--flush` sets `margin-bottom: 0` and `padding-bottom: 0` for tables whose header and rows share one background box (macro editor inside the coloured panel). Region editor keeps the default `.DataTable-head` bottom gap because its header sits outside the coloured row box.
+
+
+## D67: Standard knob gap + flush macro tabs
+- Global `--knob-gap: 0.675em` matches the large-knob gap in the effects editor; FxEditor `--fx-gap`, `Deck-macros` gaps and macro editor knob rows use it.
+- Macro editor tab wrappers sit flush (`gap: 0`) with horizontal padding `calc(var(--knob-gap) / 2)`, so tab boxes touch but knob-dial spacing equals the standard large-knob gap. Add macro button gets half a gap left margin to preserve standard spacing after the last tab.
