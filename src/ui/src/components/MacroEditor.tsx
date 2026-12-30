@@ -17,9 +17,8 @@ import { blendCategoryColors, contrastColor } from '../data/categories';
 import { engineStore } from '../audio/deckController';
 import SelectField from './SelectField';
 import Knob from './Knob';
+import CompactKnob from './CompactKnob';
 
-const FULL_KNOB_SIZE = 48;
-const MAPPING_KNOB_SIZE = Math.round(FULL_KNOB_SIZE * 0.7);
 const EMPTY_MACRO_KNOBS: Record<string, number> = {};
 
 interface Props {
@@ -83,9 +82,8 @@ function RangeKnob({
   const max = spec?.max ?? 100;
   const isCutoff = spec?.key === 'cutoff';
   return (
-    <Knob
+    <CompactKnob
       label={ariaLabel}
-      mode="value"
       format={isCutoff ? formatCutoff : undefined}
       value={value * scale}
       min={min * scale}
@@ -95,7 +93,6 @@ function RangeKnob({
       log={spec?.log ?? false}
       decimals={spec?.decimals ?? 2}
       unit={isCutoff ? cutoffUnit(value) : spec?.unit}
-      size={MAPPING_KNOB_SIZE}
       onChange={(v) => onChange(v / scale)}
     />
   );

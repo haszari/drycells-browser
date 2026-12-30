@@ -171,6 +171,7 @@ export function useKnobInteraction({
   return {
     displayed,
     ratio,
+    dragging: dragValue !== null,
     active,
     editing,
     draft,

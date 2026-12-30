@@ -384,3 +384,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D64: Macro panel sits flush under the tab row
 - `.MacroEditor-panel` has `margin-top: 0` so the open tab/knob and editor panel are snug; the old vertical connector strip is removed (tab and panel share the fill directly). Tab corner rounding still follows the open position.
+
+
+## D65: CompactKnob for mapping min/max table cells
+- New `CompactKnob`: renders as a beige value field matching table inputs (formatted value/unit, right aligned). Click-drag uses the shared knob interaction hook to adjust the value and overlays a normal-size 48px `Knob` centred on the field (absolute, no layout space, pointer-events none, value caption); double-click enters inline numeric editing (Enter commits, Escape/blur cancels). Used for macro mapping min/max cells instead of inline 70% knobs.
