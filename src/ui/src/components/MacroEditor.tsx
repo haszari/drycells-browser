@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { useStore } from 'zustand';
 import { ActionIcon, Button, Checkbox, Group, Modal, NumberInput, TextInput } from '@mantine/core';
-import { Plus, Settings, Trash2 } from 'lucide-react';
+import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import type { CategoryConfig, EffectUnit, Macro, MacroMapping } from '../data/types';
 import { cutoffUnit, formatCutoff, fxTargets, type FxTarget } from '../../../shared/effects';
 import {
@@ -51,6 +51,7 @@ function newMapping(target: FxTarget): MacroMapping {
 
 interface MacroPanelProps {
   macro: Macro;
+  isFirst: boolean;
   effects: EffectUnit[];
   targets: FxTarget[];
   targetOwners: Map<string, { slug: string; index: number }[]>;
@@ -105,6 +106,7 @@ function RangeKnob({
 // commits on blur/Enter (no key churn while typing).
 function MacroPanel({
   macro,
+  isFirst,
   effects,
   targets,
   targetOwners,
@@ -140,7 +142,7 @@ function MacroPanel({
   }
 
   return (
-    <div className="MacroEditor-panel">
+    <div className={`MacroEditor-panel${isFirst ? ' MacroEditor-panel--first' : ''}`}>
       <div className="MacroEditor-settings">
         <TextInput
           size="xs"
@@ -169,14 +171,14 @@ function MacroPanel({
       </div>
 
       <div className="MacroEditor-table">
-        <div className="MacroEditor-head">
+        <div className="DataTable-head MacroEditor-head">
           <span />
-          <span className="MacroEditor-th MacroEditor-th--right">curve</span>
-          <span className="MacroEditor-th MacroEditor-th--right">start pos</span>
-          <span className="MacroEditor-th MacroEditor-th--right">end pos</span>
-          <span className="MacroEditor-th">target</span>
-          <span className="MacroEditor-th MacroEditor-th--right">min</span>
-          <span className="MacroEditor-th MacroEditor-th--right">max</span>
+          <span className="DataTable-th DataTable-th--right">curve</span>
+          <span className="DataTable-th DataTable-th--right">start pos</span>
+          <span className="DataTable-th DataTable-th--right">end pos</span>
+          <span className="DataTable-th">target</span>
+          <span className="DataTable-th DataTable-th--right">min</span>
+          <span className="DataTable-th DataTable-th--right">max</span>
           <span />
         </div>
 
@@ -184,7 +186,7 @@ function MacroPanel({
           const seg = mm.segment ?? [0, 1];
           return (
             <div
-              className={`MacroEditor-row-item${mm.disabled ? ' MacroEditor-row-item--disabled' : ''}`}
+              className={`DataTable-row MacroEditor-row-item${mm.disabled ? ' MacroEditor-row-item--disabled' : ''}`}
               key={j}
             >
               <Checkbox
@@ -442,16 +444,15 @@ export default function MacroEditor({
               onChange={(v) => knobChange(m, v)}
               onChangeEnd={(v) => knobCommit(m, v)}
             />
-            <ActionIcon
-              size="xs"
-              variant="transparent"
-              className="MacroEditor-gear"
+            <button
+              type="button"
+              className={`MacroEditor-disclosure${open === m.slug ? ' MacroEditor-disclosure--open' : ''}`}
               aria-label={`${m.slug} settings`}
-              aria-pressed={open === m.slug}
+              aria-expanded={open === m.slug}
               onClick={() => setOpen(open === m.slug ? null : m.slug)}
             >
-              <Settings size={12} />
-            </ActionIcon>
+              <ChevronRight size={12} />
+            </button>
           </div>
         ))}
         <Button
@@ -469,6 +470,7 @@ export default function MacroEditor({
         <MacroPanel
           key={openMacro.slug}
           macro={openMacro}
+          isFirst={openMacro === macros[0]}
           effects={effects}
           targets={targets}
           targetOwners={targetOwners}

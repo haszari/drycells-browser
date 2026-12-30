@@ -37,17 +37,17 @@ export default function RegionEditor({
   return (
     <div className="RegionEditor">
       {regions.length > 0 && (
-        <div className="RegionEditor-head">
+        <div className="DataTable-head RegionEditor-head">
           <span />
           <span />
-          <span className="RegionEditor-th">id</span>
-          <span className="RegionEditor-th RegionEditor-th--right">type</span>
-          <span className="RegionEditor-th RegionEditor-th--right">category</span>
-          <span className="RegionEditor-th RegionEditor-th--center">start</span>
-          <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
-          <span className="RegionEditor-th RegionEditor-th--right">tail</span>
-          <span className="RegionEditor-th">scene</span>
-          <span className="RegionEditor-th">label</span>
+          <span className="DataTable-th">id</span>
+          <span className="DataTable-th DataTable-th--right">type</span>
+          <span className="DataTable-th DataTable-th--right">category</span>
+          <span className="DataTable-th DataTable-th--center">start</span>
+          <span className="DataTable-th DataTable-th--right RegionEditor-th--length">length</span>
+          <span className="DataTable-th DataTable-th--right">tail</span>
+          <span className="DataTable-th">scene</span>
+          <span className="DataTable-th">label</span>
           <span />
         </div>
       )}
@@ -56,7 +56,7 @@ export default function RegionEditor({
         <div className="RegionEditor-rows">
           {regions.map((r, i) => (
         <div
-          className="RegionEditor-row"
+          className="DataTable-row RegionEditor-row"
           key={i}
           style={{
             background: r.disabled

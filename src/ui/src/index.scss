@@ -11,6 +11,14 @@
   --pale-grey: #e7e6e2; // disabled regions
   --control-bg: color-mix(in srgb, var(--bg) 70%, transparent); // standard control beige, lets box colour through
 
+  // shared table standards
+  --table-inset: 0.375rem;
+  --table-gap: 0.4em;
+  --table-cell-x: 0.55em;
+  --table-head-y: 0.2em;
+  --table-head-gap: 0.35em;
+  --table-row-y: 0.4em;
+
   // category colours come from drycells.config.yml via /api/config at runtime
 }
 
@@ -1007,30 +1015,64 @@ button.Tag:focus-visible {
   }
 }
 
+// ---- shared grid tables ----
+
+.DataTable-head,
+.DataTable-row {
+  display: grid;
+  gap: var(--table-gap);
+  align-items: center;
+  padding-left: var(--table-cell-x);
+  padding-right: var(--table-cell-x);
+  color: var(--ink);
+}
+
+.DataTable-row {
+  padding-top: var(--table-row-y);
+  padding-bottom: var(--table-row-y);
+}
+
+.DataTable-head {
+  padding-top: var(--table-head-y);
+  padding-bottom: var(--table-head-y);
+  margin-bottom: var(--table-head-gap);
+  color: var(--table-head-color, var(--muted));
+}
+
+.DataTable-th {
+  font-size: 0.7em;
+  white-space: nowrap;
+  text-transform: lowercase;
+  letter-spacing: 0;
+  padding-left: var(--table-inset);
+}
+
+.DataTable-th--right {
+  text-align: right;
+  padding-left: 0;
+  padding-right: var(--table-inset);
+}
+
+.DataTable-th--center {
+  text-align: center;
+  padding: 0;
+}
+
 // ---- region editor ----
 
 .RegionEditor {
   margin-top: 2.5em;
-  // shared tokens (root-relative: heading text is 0.7em, input text is xs — em would resolve differently for each)
-  --re-inset: 0.375rem;
   --re-stepper: 1.125rem; // ActionIcon xs
-  --re-gap: 0;
 }
 
 .RegionEditor .mantine-Input-input {
-  padding-left: var(--re-inset);
-  padding-right: var(--re-inset);
+  padding-left: var(--table-inset);
+  padding-right: var(--table-inset);
 }
 
 .RegionEditor-row,
 .RegionEditor-head {
-  display: grid;
   grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 56px 70px minmax(80px, 1fr) 28px;
-  gap: 0.4em;
-  align-items: center;
-  padding-left: 0.55em;
-  padding-right: 0.55em;
-  color: var(--ink);
 
   .mantine-ActionIcon-root {
     color: var(--ink);
@@ -1046,46 +1088,15 @@ button.Tag:focus-visible {
   overflow: hidden;
 }
 
-.RegionEditor-row {
-  padding-top: 0.4em;
-  padding-bottom: 0.4em;
-}
-
-.RegionEditor-head {
-  color: var(--muted);
-  padding-top: 0.2em;
-  padding-bottom: 0.2em;
-  margin-bottom: 0.35em;
-}
-
-.RegionEditor-th {
-  font-size: 0.7em;
-  white-space: nowrap;
-  text-transform: lowercase;
-  letter-spacing: 0;
-  padding-left: var(--re-inset);
-}
-
-.RegionEditor-th--right {
-  text-align: right;
-  padding-left: 0;
-  padding-right: var(--re-inset);
-}
-
-.RegionEditor-th--center {
-  text-align: center;
-  padding: 0;
-}
-
-// length heading sits over the number: skip the stepper chrome + gap + input inset
+// length heading sits over the number: skip the stepper chrome + input inset
 .RegionEditor-th--length {
-  padding-right: calc(var(--re-stepper) + var(--re-gap) + var(--re-inset));
+  padding-right: calc(var(--re-stepper) + var(--table-inset));
 }
 
 .RegionEditor-group {
   display: flex;
   align-items: stretch;
-  gap: var(--re-gap);
+  gap: 0;
   background: var(--control-bg);
   border-radius: 4px;
   overflow: hidden;
@@ -1639,12 +1650,38 @@ button.Tag:focus-visible {
   color: var(--macro-contrast);
 }
 
-// gear icon inside the tab, with a consistent margin from the tab edge
-.MacroEditor-gear {
+// disclosure triangle at the top-left of the tab; plain icon, no box/border
+.MacroEditor-disclosure {
   position: absolute;
   top: 0.2em;
-  right: 0.2em;
+  left: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--ink);
+  cursor: pointer;
+}
+
+.MacroEditor-disclosure svg {
+  transition: transform 120ms ease;
+}
+
+.MacroEditor-disclosure--open svg {
+  transform: rotate(90deg);
+}
+
+.MacroEditor-knob--open .MacroEditor-disclosure {
+  color: var(--macro-contrast);
+}
+
+.MacroEditor-disclosure:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .MacroEditor-panel {
@@ -1655,19 +1692,22 @@ button.Tag:focus-visible {
   color: var(--ink);
 }
 
+.MacroEditor-panel--first {
+  border-top-right-radius: 0;
+}
+
 .MacroEditor-settings {
   margin-bottom: 0.6em;
   max-width: 16em;
 }
 
 .MacroEditor-table {
-  // shared grid tokens (like RegionEditor: heading 0.7em, input xs)
-  --me-inset: 0.375rem;
+  --table-head-color: var(--macro-contrast);
 }
 
 .MacroEditor-table .mantine-Input-input {
-  padding-left: var(--me-inset);
-  padding-right: var(--me-inset);
+  padding-left: var(--table-inset);
+  padding-right: var(--table-inset);
 }
 
 // numeric cells are right-aligned
@@ -1677,12 +1717,7 @@ button.Tag:focus-visible {
 
 .MacroEditor-row-item,
 .MacroEditor-head {
-  display: grid;
   grid-template-columns: 24px 52px 60px 60px minmax(140px, 1fr) 82px 82px 28px;
-  gap: 0.4em;
-  align-items: center;
-  padding: 0.2em 0.5em;
-  color: var(--ink);
 
   .mantine-ActionIcon-root {
     color: var(--ink);
@@ -1699,24 +1734,7 @@ button.Tag:focus-visible {
   }
 }
 
-.MacroEditor-head {
-  color: var(--macro-contrast);
-  margin-bottom: 0.3em;
-}
 
-.MacroEditor-th {
-  font-size: 0.7em;
-  white-space: nowrap;
-  text-transform: lowercase;
-  letter-spacing: 0;
-  padding-left: var(--me-inset);
-}
-
-.MacroEditor-th--right {
-  text-align: right;
-  padding-left: 0;
-  padding-right: var(--me-inset);
-}
 
 // ---- modal (flat) ----
 
