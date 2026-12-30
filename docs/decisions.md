@@ -413,7 +413,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 
 ## D71: Popup menus use solid beige background
-- Select/Popover/Combobox/Autocomplete dropdowns and TagField suggestions use solid `--bg` + ink instead of the 70% `--control-bg`, keeping open menus opaque and legible over coloured/content backgrounds.
+- Select/Popover/Combobox/Autocomplete dropdowns and TagField suggestions use solid paler beige `--surface` (same as Play button) + ink so open menus are opaque, legible and visibly distinct from the default `--bg` page.
 
 
 ## D72: New regions leave label and scene blank
