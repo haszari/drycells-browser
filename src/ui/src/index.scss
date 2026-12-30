@@ -1070,6 +1070,8 @@ button.Tag:focus-visible {
 .RegionEditor {
   margin-top: 2.5em;
   --re-stepper: 1.125rem; // ActionIcon xs
+  width: fit-content;
+  max-width: 100%;
 }
 
 .RegionEditor .mantine-Input-input {
@@ -1079,7 +1081,7 @@ button.Tag:focus-visible {
 
 .RegionEditor-row,
 .RegionEditor-head {
-  grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 56px 70px minmax(80px, 1fr) 28px;
+  grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 56px 70px 140px 28px;
 
   .mantine-ActionIcon-root {
     color: var(--ink);
@@ -1433,6 +1435,8 @@ button.Tag:focus-visible {
 }
 
 .FxEditor-unit {
+  width: fit-content;
+  max-width: 100%;
   border-radius: 4px;
   padding: 0.5em 0.6em 0.6em;
   margin-bottom: 1em;
@@ -1620,6 +1624,8 @@ button.Tag:focus-visible {
 
 .MacroEditor {
   margin-top: 2.5em;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .MacroEditor-row {
@@ -1695,6 +1701,8 @@ button.Tag:focus-visible {
 }
 
 .MacroEditor-panel {
+  width: fit-content;
+  max-width: 100%;
   margin-top: 0;
   padding: 0.5em 0.55em 0.55em;
   border-radius: 4px;
@@ -1707,11 +1715,14 @@ button.Tag:focus-visible {
 }
 
 .MacroEditor-settings {
+  width: 11.25rem; // ~180px
+  max-width: 100%;
   margin-bottom: 0.6em;
-  max-width: 16em;
 }
 
 .MacroEditor-table {
+  width: max-content;
+  max-width: 100%;
   --table-head-color: var(--macro-contrast);
 }
 
@@ -1727,11 +1738,20 @@ button.Tag:focus-visible {
 
 .MacroEditor-row-item,
 .MacroEditor-head {
-  grid-template-columns: 24px 52px 60px 60px minmax(140px, 1fr) 82px 82px 28px;
+  grid-template-columns: 24px 180px 96px 96px 56px 64px 64px 28px;
 
   .mantine-ActionIcon-root {
     color: var(--ink);
   }
+}
+
+.MacroEditor-table .CompactKnob-field {
+  justify-content: center;
+  text-align: center;
+}
+
+.MacroEditor-table .CompactKnob-input {
+  text-align: center;
 }
 
 .MacroEditor-row-item--disabled {

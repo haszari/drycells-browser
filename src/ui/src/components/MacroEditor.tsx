@@ -170,12 +170,12 @@ function MacroPanel({
       <div className="MacroEditor-table">
         <div className="DataTable-head DataTable-head--flush MacroEditor-head">
           <span />
+          <span className="DataTable-th">target</span>
+          <span className="DataTable-th DataTable-th--center">min</span>
+          <span className="DataTable-th DataTable-th--center">max</span>
           <span className="DataTable-th DataTable-th--right">curve</span>
           <span className="DataTable-th DataTable-th--right">start pos</span>
           <span className="DataTable-th DataTable-th--right">end pos</span>
-          <span className="DataTable-th">target</span>
-          <span className="DataTable-th DataTable-th--right">min</span>
-          <span className="DataTable-th DataTable-th--right">max</span>
           <span />
         </div>
 
@@ -191,6 +191,29 @@ function MacroPanel({
                 aria-label="enabled"
                 checked={!mm.disabled}
                 onChange={(e) => onToggleDisabled(j, !e.currentTarget.checked)}
+              />
+              <SelectField
+                size="xs"
+                searchable
+                data={targetDataFor(j)}
+                value={mm.target}
+                onChange={(v) => onTargetChange(j, v)}
+                mode="cell"
+                align="left"
+              />
+              <RangeKnob
+                ariaLabel="value min"
+                value={mm.range[0]}
+                effects={effects}
+                target={mm.target}
+                onChange={(v) => onPatchMapping(j, { range: [v, mm.range[1]] })}
+              />
+              <RangeKnob
+                ariaLabel="value max"
+                value={mm.range[1]}
+                effects={effects}
+                target={mm.target}
+                onChange={(v) => onPatchMapping(j, { range: [mm.range[0], v] })}
               />
               <NumberInput
                 size="xs"
@@ -223,29 +246,6 @@ function MacroPanel({
                 decimalScale={2}
                 hideControls
                 onChange={(v) => typeof v === 'number' && onPatchMapping(j, { segment: [seg[0], v] })}
-              />
-              <SelectField
-                size="xs"
-                searchable
-                data={targetDataFor(j)}
-                value={mm.target}
-                onChange={(v) => onTargetChange(j, v)}
-                mode="cell"
-                align="left"
-              />
-              <RangeKnob
-                ariaLabel="value min"
-                value={mm.range[0]}
-                effects={effects}
-                target={mm.target}
-                onChange={(v) => onPatchMapping(j, { range: [v, mm.range[1]] })}
-              />
-              <RangeKnob
-                ariaLabel="value max"
-                value={mm.range[1]}
-                effects={effects}
-                target={mm.target}
-                onChange={(v) => onPatchMapping(j, { range: [mm.range[0], v] })}
               />
               <ActionIcon
                 size="sm"
