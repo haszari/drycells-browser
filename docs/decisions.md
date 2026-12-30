@@ -387,4 +387,4 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 
 ## D65: CompactKnob for mapping min/max table cells
-- New `CompactKnob`: renders as a beige value field matching table inputs (formatted value/unit, right aligned). Click-drag uses the shared knob interaction hook to adjust the value and overlays a normal-size 48px `Knob` centred on the field (absolute, no layout space, pointer-events none, value caption); double-click enters inline numeric editing (Enter commits, Escape/blur cancels). Used for macro mapping min/max cells instead of inline 70% knobs.
+- New `CompactKnob`: renders as a beige value field matching table inputs (formatted value/unit, right aligned). Click-drag uses the shared knob interaction hook to adjust the value and overlays a normal-size 48px `Knob` centred on the field (absolute, no layout space, pointer-events none, value caption); double-click enters inline numeric editing (detected on second pointerdown because the shared knob hook preventDefaults pointerdown; Enter commits, Escape/blur cancels). Used for macro mapping min/max cells instead of inline 70% knobs.

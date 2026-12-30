@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useRef, type PointerEvent } from 'react';
 import { useKnobInteraction } from './knobInteraction';
 import { KnobValue } from './Knob';
 import Knob from './Knob';
@@ -61,6 +61,23 @@ export default function CompactKnob({
   });
 
   const shown = format ? format(displayed) : displayed.toFixed(decimals);
+  const lastDownRef = useRef<number | null>(null);
+  const { onPointerDown: knobPointerDown, ...fieldHandlers } = handlers;
+
+  // The knob hook prevents default on pointerdown (for drag/selection), which
+  // suppresses the native dblclick event; detect the second press directly.
+  function onFieldPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (disabled || e.button !== 0) return;
+    const now = performance.now();
+    if (lastDownRef.current !== null && now - lastDownRef.current < 400) {
+      lastDownRef.current = null;
+      e.preventDefault();
+      startEdit();
+      return;
+    }
+    lastDownRef.current = now;
+    knobPointerDown(e);
+  }
 
   return (
     <div className="CompactKnob">
@@ -97,7 +114,8 @@ export default function CompactKnob({
           aria-valuenow={displayed}
           aria-valuetext={`${shown}${unit ? ` ${unit}` : ''}`}
           className="CompactKnob-field"
-          {...handlers}
+          {...fieldHandlers}
+          onPointerDown={onFieldPointerDown}
           onDoubleClick={(e) => {
             e.preventDefault();
             startEdit();
