@@ -71,8 +71,8 @@ Visual design (separate `MappedParamKnob` component):
 - UI concept: when a macro's gear panel is open, visually connect its macro knob (and gear) to the mapping table with a flat colored box/container using a blend of the mapped target categories' colours:
   - single mapped category → exact `categoryColor` (same fill as effect unit/region rows), ink text;
   - multiple categories → interpolate in hue space (hex→HSL/OKLab; circular hue mean via sin/cos so red/purple wrap works; average saturation/lightness; return hex). New helper `blendCategoryColors` in `src/ui/src/data/categories.ts`.
-  - no mapped categories (empty/all disabled) → surface/default.
-- Open macro's knob + gear sit in a tab filled with the blended colour; a matching coloured connector strip reaches the `MacroPanel` with the same fill (flat, no borders/shadows); disabled mappings excluded from the colour set. One category uses its exact configured colour.
+  - no mapped categories (empty) → surface/default.
+- Open macro's knob + gear sit in a tab filled with the blended colour; a matching coloured connector strip reaches the `MacroPanel` with the same fill (flat, no borders/shadows); all mappings included in the colour set whether enabled or disabled. One category uses its exact configured colour.
 - Ink text on category fill; mapping controls sit on the coloured panel; disabled rows pale grey.
 
 ## Data/docs/tests to update
@@ -89,7 +89,7 @@ Visual design (separate `MappedParamKnob` component):
 
 1. Single mapping per param (direct manipulation, not modulation). One dim arc; arc stroke dot diameter minus ~2px (4.8px), softened grey; effective value shown permanently while mapped, label retained in aria/title. Curve is shown as dim range arc, not a plot.
 2. Category rewrite applies when the effect unit category picker changes; region categories/config renames do not migrate macros.
-3. Macro knob and edit box share one flat blended category color; blend unique categories equally, exclude disabled mappings, exact category color when one category, surface when none; ink text on fill.
+3. Macro knob and edit box share one flat blended category color; blend unique categories equally including disabled mappings, exact category color when one category, surface when none; ink text on fill.
 4. A param cannot be targeted by more than one mapping. Taken params stay in target dropdown order but are greyed/disabled; no take-over/reassignment. Disabled mappings still reserve their target until deleted.
 5. Last-touched target = any macro-targetable effect param adjustment; fallback chain: last touched if free, else top param in last enabled unit, else filter cutoff, else first free target; Add macro and Add mapping both use it.
 6. Disabling a mapping stamps the current applied macro-effective value into the static param before disabling, so there is no jump; the param becomes editable from that stored value. Re-enabling overrides it again with the macro value.

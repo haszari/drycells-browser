@@ -413,7 +413,7 @@ export default function MacroEditor({
 
   const openMacro = macros.find((m) => m.slug === open) ?? null;
   const openCategories = openMacro
-    ? openMacro.mappings.filter((mm) => !mm.disabled).map((mm) => targetCategory(mm.target))
+    ? openMacro.mappings.map((mm) => targetCategory(mm.target))
     : [];
   const openColor = blendCategoryColors(categoryConfig, openCategories);
   const openContrast = contrastColor(openColor);
