@@ -1,10 +1,6 @@
 # Todos
 
 ### Current priorities
-- Test & polish macro knobs.
-
-#### macros / perform params polish/test
-
 
 
 #### Bugs to triage / prioritise if quick wins
