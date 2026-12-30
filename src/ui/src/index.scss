@@ -1635,16 +1635,6 @@ button.Tag:focus-visible {
   border-radius: 4px 4px 0 0;
 }
 
-.MacroEditor-knob--open::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -0.75em;
-  height: 0.75em;
-  background: var(--macro-color);
-}
-
 // caption text sits directly on the coloured tab: use the contrast-safe theme ink
 .MacroEditor-knob--open .Knob-caption {
   color: var(--macro-contrast);
@@ -1689,7 +1679,7 @@ button.Tag:focus-visible {
 }
 
 .MacroEditor-panel {
-  margin-top: 0.75em;
+  margin-top: 0;
   padding: 0.5em 0.55em 0.55em;
   border-radius: 4px;
   background: var(--macro-color);

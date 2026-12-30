@@ -380,3 +380,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Macro editor replaces the gear with a plain filled disclosure triangle (`Play` filled) at the top-left of each macro knob/tab, rotating 90° when open; transparent icon button, no box/border, equal top/left offset from the colour edge, 24px square hit target, ink on closed tabs and contrast-safe ink on open coloured tabs.
 - Open macro panel removes its top-left radius while the first macro is open (tab-following corner rounding).
 - Region and macro editor tables share global `.DataTable-head`/`.DataTable-row`/`.DataTable-th` defaults and `--table-*` tokens derived from the region table: inset 0.375rem, gap 0.4em, cell-x 0.55em, head-y 0.2em, head-gap 0.35em, row-y 0.4em. Component classes only set grid columns and special cells; macro headings use `--table-head-color: var(--macro-contrast)`.
+
+
+## D64: Macro panel sits flush under the tab row
+- `.MacroEditor-panel` has `margin-top: 0` so the open tab/knob and editor panel are snug; the old vertical connector strip is removed (tab and panel share the fill directly). Tab corner rounding still follows the open position.
