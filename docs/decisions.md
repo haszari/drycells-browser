@@ -406,3 +406,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 ## D69: Compact left-aligned editor boxes + reorganized macro columns
 - Macro mapping table columns: enable, target (~180px), min, max (larger 96px columns, centred CompactKnob fields), curve, start pos, end pos, trash. Slug field width ~180px (11.25rem).
 - Region, effect and macro coloured boxes hug content width and align left: `.RegionEditor`/`.FxEditor-unit`/`.MacroEditor`/`.MacroEditor-panel` use `width: fit-content; max-width: 100%`; region label column fixed 140px so rows remain aligned; macro table width max-content.
+
+
+## D70: Edit-mode deck Play stops row solos
+- `DrycellPage.togglePlay` calls `controller.soloStop()` and clears `soloing` before dispatching deck trigger/untrigger, so pressing the deck Play button in edit stops any soloed region-row player first; deck and row playback never overlap.

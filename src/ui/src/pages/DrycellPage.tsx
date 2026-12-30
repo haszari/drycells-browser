@@ -149,9 +149,16 @@ export default function DrycellPage() {
   }
 
   function togglePlay() {
+    if (!controller) return;
     const visual = engineStore.getState().decks[id]?.visual ?? 'idle';
     const stop = visual === 'playing' || visual === 'willPlay';
-    controller?.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId: id });
+    // Deck Play owns the transport: stop any edit-mode row solo first so the
+    // deck and a soloed row can never sound together.
+    if (soloing) {
+      controller.soloStop();
+      setSoloing(null);
+    }
+    controller.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId: id });
   }
 
   function onSceneChange(sceneGroupId: string, scene: string) {
