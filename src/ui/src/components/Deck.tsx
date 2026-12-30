@@ -233,7 +233,6 @@ function DeckMacros({ id, controller, macros, mapped }: DeckMacrosProps) {
           defaultValue: m.default ?? 0.5,
           format: (v: number) => String(Math.round(v * 100)),
           unit: '%',
-          mode: 'value' as const,
           onChange: (v: number) => onKnob(m.slug, v),
         };
         return mapped ? (

@@ -347,3 +347,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Deck macro row is visible in edit mode too: `DrycellPage` passes `macrosMapped={editMode}`; `DeckMacros` renders `MappedParamKnob` in edit (pale body, full 0–100% mapped arc, interactive, still dispatches `moveDeckMacroKnob`) and regular `Knob` in play/deck mode.
 - Both deck macro knob variants use persistent `%` captions (`mode="value"`); `MappedParamKnob` now supports `mode: 'label' | 'value'` matching `Knob`.
 - `DeckMacros` reads observable `macroKnobs[deckId]` instead of local state, so deck knobs, MacroEditor knobs and mapped effect knobs stay in sync live.
+
+
+## D57: Deck macro caption stays label-first
+- Deck macro knobs keep normal label-at-rest / value-while-adjusting captions (slug label; value formatted as % when shown). D56's permanent-value caption is superseded; `MappedParamKnob` retains the `mode` option but deck knobs use default label mode.
