@@ -410,3 +410,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D70: Edit-mode deck Play stops row solos
 - `DrycellPage.togglePlay` calls `controller.soloStop()` and clears `soloing` before dispatching deck trigger/untrigger, so pressing the deck Play button in edit stops any soloed region-row player first; deck and row playback never overlap.
+
+
+## D71: Popup menus use solid beige background
+- Select/Popover/Combobox/Autocomplete dropdowns and TagField suggestions use solid `--bg` + ink instead of the 70% `--control-bg`, keeping open menus opaque and legible over coloured/content backgrounds.

@@ -118,7 +118,7 @@ a {
 .mantine-Autocomplete-dropdown {
   border: none;
   box-shadow: none;
-  background: var(--control-bg);
+  background: var(--bg);
   color: var(--ink);
 }
 
@@ -827,7 +827,7 @@ button.Tag:focus-visible {
   left: 0;
   right: 0;
   z-index: 10;
-  background: var(--control-bg);
+  background: var(--bg);
   max-height: 12em;
   overflow-y: auto;
 }
