@@ -23,6 +23,9 @@ interface MappedParamKnobProps {
   format?: (v: number) => string;
   // normalized 0–1 interval of the mapped value range on the dial
   arc: [number, number];
+  // 'label' shows the name and flashes the value while adjusting (default);
+  // 'value' shows the formatted value permanently
+  mode?: 'label' | 'value';
   onChange: (v: number) => void;
   onChangeEnd?: (v: number) => void;
 }
@@ -41,6 +44,7 @@ export default function MappedParamKnob({
   decimals = 2,
   format,
   arc,
+  mode = 'label',
   onChange,
   onChangeEnd,
 }: MappedParamKnobProps) {
@@ -78,7 +82,7 @@ export default function MappedParamKnob({
 
   return (
     <div
-      className={`Knob Knob--mapped Knob--label${active ? ' Knob--active' : ''}${editing ? ' Knob--editing' : ''}`}
+      className={`Knob Knob--mapped Knob--${mode}${active ? ' Knob--active' : ''}${editing ? ' Knob--editing' : ''}`}
       style={rootStyle}
       title={label}
     >
@@ -104,10 +108,14 @@ export default function MappedParamKnob({
         className={`Knob-caption${editing ? ' Knob-caption--editing' : ''}`}
         onDoubleClick={!editing ? startEdit : undefined}
       >
-        <span className="Knob-caption-label">{label}</span>
-        <span className="Knob-caption-value">
-          <KnobValue shown={shown} unit={unit} />
+        <span className="Knob-caption-label">
+          {mode === 'value' ? <KnobValue shown={shown} unit={unit} /> : label}
         </span>
+        {mode === 'label' && (
+          <span className="Knob-caption-value">
+            <KnobValue shown={shown} unit={unit} />
+          </span>
+        )}
         {editing && (
           <input
             className="Knob-input"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, Fragment } from 'react';
+import { useEffect, useRef, Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { Play, Volume2 } from 'lucide-react';
 import { useStore } from 'zustand';
@@ -7,6 +7,7 @@ import type { CategoryConfig, Macro, Region } from '../data/types';
 import type { SceneVisual, PartState } from '../audio/deckState';
 import { categoryColor } from '../data/categories';
 import Knob from './Knob';
+import MappedParamKnob from './MappedParamKnob';
 
 // Mix two #rrggbb colours; t=0 → a, t=1 → b.
 function mixHex(a: string, b: string, t: number): string {
@@ -26,6 +27,7 @@ interface DeckProps {
   firstBeatSec: number;
   macros: Macro[];
   showMacros?: boolean;
+  macrosMapped?: boolean;
   categoryConfig: CategoryConfig;
   controller: DeckController;
   soloEnabled: boolean;
@@ -206,49 +208,40 @@ interface DeckMacrosProps {
   id: string;
   controller: DeckController;
   macros: Macro[];
+  mapped: boolean;
 }
 
-// Macro knobs for the deck. Owns the local knob positions so a drag rerenders
-// only this row, not the rest of the deck.
-function DeckMacros({ id, controller, macros }: DeckMacrosProps) {
-  const knobRef = useRef<Record<string, number>>({});
-  const [knob, setKnob] = useState<Record<string, number>>({});
+const EMPTY_MACRO_KNOBS: Record<string, number> = {};
 
-  // Keep local knob state in step with the macro list: new macros join at their
-  // default, removed ones drop, and the performer's live positions are preserved
-  // across metadata re-applies.
-  useEffect(() => {
-    const defaults = Object.fromEntries(macros.map((m) => [m.slug, m.default ?? 0.5]));
-    setKnob((prev) => {
-      const next: Record<string, number> = {};
-      for (const slug of Object.keys(defaults)) {
-        next[slug] = prev[slug] !== undefined ? prev[slug] : defaults[slug];
-      }
-      knobRef.current = next;
-      return next;
-    });
-  }, [macros]);
+// Macro knobs for the deck. Live positions come from the observable engine
+// store so deck knobs, edit-mode mapped knobs and FxEditor mapped params stay
+// in sync; a drag rerenders only this row.
+function DeckMacros({ id, controller, macros, mapped }: DeckMacrosProps) {
+  const macroKnobs = useStore(engineStore, (s) => s.macroKnobs[id] ?? EMPTY_MACRO_KNOBS);
 
   function onKnob(slug: string, v: number) {
-    const next = { ...knobRef.current, [slug]: v };
-    knobRef.current = next;
-    setKnob(next);
     controller.dispatch({ type: 'moveDeckMacroKnob', deckId: id, slug, value: v });
   }
 
   return (
     <div className="Deck-macros">
-      {macros.map((m) => (
-        <Knob
-          key={m.slug}
-          label={m.slug}
-          value={knob[m.slug] ?? m.default ?? 0.5}
-          defaultValue={m.default ?? 0.5}
-          format={(v) => String(Math.round(v * 100))}
-          unit="%"
-          onChange={(v) => onKnob(m.slug, v)}
-        />
-      ))}
+      {macros.map((m) => {
+        const value = macroKnobs[m.slug] ?? m.default ?? 0.5;
+        const common = {
+          label: m.slug,
+          value,
+          defaultValue: m.default ?? 0.5,
+          format: (v: number) => String(Math.round(v * 100)),
+          unit: '%',
+          mode: 'value' as const,
+          onChange: (v: number) => onKnob(m.slug, v),
+        };
+        return mapped ? (
+          <MappedParamKnob key={m.slug} {...common} min={0} max={1} step={0.01} size={48} arc={[0, 1]} />
+        ) : (
+          <Knob key={m.slug} {...common} />
+        );
+      })}
     </div>
   );
 }
@@ -290,6 +283,7 @@ export default function Deck({
   firstBeatSec,
   macros,
   showMacros = true,
+  macrosMapped = false,
   categoryConfig,
   controller,
   soloEnabled,
@@ -397,7 +391,7 @@ export default function Deck({
         {(transportEnd || (showMacros && macros.length > 0)) && (
           <div className="Deck-transport-end">
             {showMacros && macros.length > 0 && (
-              <DeckMacros id={id} controller={controller} macros={macros} />
+              <DeckMacros id={id} controller={controller} macros={macros} mapped={macrosMapped} />
             )}
             {transportEnd}
           </div>

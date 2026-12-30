@@ -302,7 +302,7 @@ export default function DrycellPage() {
           bpm={liveDrycell.drycell.bpm ?? 120}
           firstBeatSec={liveDrycell.drycell.firstBeatSec ?? 0}
           macros={liveDrycell.macros}
-          showMacros={!editMode}
+          macrosMapped={editMode}
           categoryConfig={categoryConfig}
           controller={controller}
           soloEnabled={editMode}

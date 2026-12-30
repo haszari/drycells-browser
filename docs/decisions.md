@@ -341,3 +341,9 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D55: Mapped knob dot reflects macro effective value during drag
 - `MappedParamKnob` has no local drag value override (`useKnobInteraction` `localDrag: false`): pointer movement sends desired param value through inverse mapping to the macro position, and the dot/readout are always the reflected effective macro value (clamped to the mapped arc/spec). Previously the transient local drag value let the dot follow pointer units outside the mapped range arc until release.
+
+
+## D56: Deck macro knobs shown in edit as MappedParamKnob; always show %
+- Deck macro row is visible in edit mode too: `DrycellPage` passes `macrosMapped={editMode}`; `DeckMacros` renders `MappedParamKnob` in edit (pale body, full 0–100% mapped arc, interactive, still dispatches `moveDeckMacroKnob`) and regular `Knob` in play/deck mode.
+- Both deck macro knob variants use persistent `%` captions (`mode="value"`); `MappedParamKnob` now supports `mode: 'label' | 'value'` matching `Knob`.
+- `DeckMacros` reads observable `macroKnobs[deckId]` instead of local state, so deck knobs, MacroEditor knobs and mapped effect knobs stay in sync live.
