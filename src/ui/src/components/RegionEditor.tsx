@@ -134,7 +134,7 @@ export default function RegionEditor({
             decimalScale={2}
           />
 
-          <Autocomplete size="xs" aria-label="scene" data={sceneSuggestions} value={r.scene ?? ''} onChange={(v) => patch(i, { scene: v || undefined })} />
+          <Autocomplete size="xs" aria-label="scene" data={sceneSuggestions} value={r.scene ?? ''} onChange={(v) => patch(i, { scene: v || undefined })} comboboxProps={{ position: 'bottom-start', offset: 0 }} />
           <TextInput size="xs" aria-label="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} />
           <ActionIcon size="sm" variant="transparent" onClick={() => removeRegion(i)}>
             <Trash2 size={14} />

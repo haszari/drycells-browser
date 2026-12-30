@@ -418,3 +418,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D72: New regions leave label and scene blank
 - Add region still copies type, category, length and tail from the last row, but label and scene are not copied and default to blank; first region keeps loop defaults. Supersedes D39's copy-all-except-id/start rule for those two fields.
+
+
+## D73: Popups align flush to the control edge
+- SelectField passes `comboboxProps` with `position: bottom-start` (left-aligned fields) or `bottom-end` (right-aligned fields) and `offset: 0`; the scene Autocomplete uses `bottom-start` + `offset: 0`; TagField suggestions sit at `top: 100%` with matching left/right edges. All popups open flush against the control edge rather than centred with a gap.
