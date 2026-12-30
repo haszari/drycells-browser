@@ -3,8 +3,9 @@
 ### Current priorities
 - Test & polish macro knobs.
 
-#### macros / perform params polish
-- Default new mapping target to last touched/adjusted effect param (instead of list position / first tweakable-1).
+#### macros / perform params polish/test
+
+
 
 #### Bugs to triage / prioritise if quick wins
 
