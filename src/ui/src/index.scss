@@ -9,6 +9,7 @@
   --error: #883932; // C64 red
   --success: #55a049; // C64 green
   --pale-grey: #e7e6e2; // disabled regions
+  --control-bg: color-mix(in srgb, var(--bg) 70%, transparent); // standard control beige, lets box colour through
 
   // category colours come from drycells.config.yml via /api/config at runtime
 }
@@ -45,7 +46,7 @@ a {
 // fill + ink text so boxes only supply the coloured surround.
 .mantine-Input-input {
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
   padding-left: 0.5em;
   padding-right: 0.5em;
@@ -65,7 +66,7 @@ a {
 .mantine-Input-section {
   // sections are controlled semantically per component: SelectField passes its
   // chevron section (see `.SelectField--*`); NumberInputs pass hideControls
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
 }
 
@@ -108,7 +109,7 @@ a {
 .mantine-Autocomplete-dropdown {
   border: none;
   box-shadow: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
 }
 
@@ -119,7 +120,7 @@ a {
 
 .mantine-NumberInput-control {
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
 }
 
@@ -127,7 +128,7 @@ a {
 .mantine-Button-root[data-variant='subtle'],
 .mantine-Button-root[data-variant='transparent'],
 .mantine-Button-root[data-variant='default'] {
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
 }
 
@@ -148,7 +149,7 @@ a {
 .mantine-ActionIcon-root[data-variant='transparent'],
 .mantine-ActionIcon-root[data-variant='subtle'],
 .mantine-ActionIcon-root[data-variant='default'] {
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ai-color, var(--ink));
 }
 
@@ -172,7 +173,7 @@ a {
 }
 
 .mantine-Checkbox-input:not(:checked) {
-  background: var(--bg);
+  background: var(--control-bg);
 }
 
 // ---- app shell (flat: whitespace hierarchy, no boxes/lines) ----
@@ -267,7 +268,7 @@ th.IndexCol--center {
 
 .IndexSort {
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--muted);
   font: inherit;
   padding: 0;
@@ -317,7 +318,7 @@ th.IndexCol--center {
   display: inline-flex;
   align-items: baseline;
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
   padding: 0 0.1em;
   line-height: 1;
@@ -725,7 +726,7 @@ audio {
   flex: 1 1 4em;
   min-width: 3em;
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
   font: inherit;
   font-size: 0.8em;
@@ -817,7 +818,7 @@ button.Tag:focus-visible {
   left: 0;
   right: 0;
   z-index: 10;
-  background: var(--bg);
+  background: var(--control-bg);
   max-height: 12em;
   overflow-y: auto;
 }
@@ -826,7 +827,7 @@ button.Tag:focus-visible {
   display: block;
   width: 100%;
   border: none;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: 0.8em;
@@ -954,7 +955,7 @@ button.Tag:focus-visible {
   margin: 0;
   padding: 0;
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
   outline: none;
   font: inherit;
@@ -1085,7 +1086,7 @@ button.Tag:focus-visible {
   display: flex;
   align-items: stretch;
   gap: var(--re-gap);
-  background: var(--bg);
+  background: var(--control-bg);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -1096,7 +1097,7 @@ button.Tag:focus-visible {
 }
 
 .RegionEditor-group .mantine-Input-input {
-  background: var(--bg);
+  background: transparent;
   border-radius: 0;
 }
 
@@ -1106,7 +1107,7 @@ button.Tag:focus-visible {
   align-self: stretch;
   height: auto;
   min-height: 0;
-  background: var(--bg);
+  background: transparent;
   border-radius: 0;
 }
 
@@ -1191,7 +1192,7 @@ button.Tag:focus-visible {
   width: 1.125rem;
   height: 1.125rem;
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
   padding: 0;
   border-radius: 3px;
@@ -1282,7 +1283,7 @@ button.Tag:focus-visible {
 
 .VocabPill-input {
   border: none;
-  background: var(--bg);
+  background: var(--control-bg);
   color: var(--ink);
   font: inherit;
   font-size: 0.8em;

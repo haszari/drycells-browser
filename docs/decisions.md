@@ -366,3 +366,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D60: Region start/length steppers are single beige roundrects
 - Start and length custom stepper groups render one shared beige `--bg` roundrect (4px radius, overflow hidden) with the number input and arrow ActionIcons flush inside; arrow buttons stretch to the field height (length's two arrows split it vertically), no gaps or separate button boxes.
+
+
+## D61: Standard control fill 70% beige
+- Standard component fill is `--control-bg: color-mix(in srgb, var(--bg) 70%, transparent)`. Inputs, selects, dropdowns, checkboxes, subtle/transparent buttons, ActionIcons, raw controls and the region stepper roundrect use it, so coloured boxes (region rows, macro panel/tab, effect unit headers, config colour boxes) show through slightly. Input sections are transparent overlays on the input fill; the combined region stepper wrapper carries the 70% fill with children transparent to avoid double blending. Hover states remain `--surface`.
