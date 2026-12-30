@@ -370,3 +370,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D61: Standard control fill 70% beige
 - Standard component fill is `--control-bg: color-mix(in srgb, var(--bg) 70%, transparent)`. Inputs, selects, dropdowns, checkboxes, subtle/transparent buttons, ActionIcons, raw controls and the region stepper roundrect use it, so coloured boxes (region rows, macro panel/tab, effect unit headers, config colour boxes) show through slightly. Input sections are transparent overlays on the input fill; the combined region stepper wrapper carries the 70% fill with children transparent to avoid double blending. Hover states remain `--surface`.
+
+
+## D62: All standard controls use ink fg on control fill
+- ActionIcons (including the effects unit trashcan) use the same ink `--ink` foreground and `--control-bg` fill as all other controls; the effects delete icon's inherited error colour was removed. Standard/delete icons are no longer coloured by semantic error unless part of a filled confirm action.

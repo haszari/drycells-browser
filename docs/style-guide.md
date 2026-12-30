@@ -77,7 +77,7 @@ Shared shape: small, flat, solid. Radius 4px (Mantine `defaultRadius`), no borde
 - Shared effect controls: `PillToggle` (label inside pill; effect enable for level/delay/reverb; `aria-pressed`, on = accent fill, off = surface) and `PillRadio` (segmented radio options + label beside; `role=radiogroup`/radio, arrow-key navigation; filter/prefilter modes `lo | band | hi | off`). Both use flat 4px pills, focus outline, no borders/shadows.
 - Secondary / idle button: beige component fill (`--control-bg`, 70% beige over colour boxes), ink text and icon; hover fills `--surface`. This covers Add region, Add effect, Delete, Cancel.
 - Primary / active button: solid `--accent` background, `--surface` text and icon. This is also the lit state: Play while playing, Edit while editing, Save.
-- Destructive button: ink at rest, hover text/icon `--error`; a confirm action may use solid `--error` with `--surface` text.
+- Destructive confirm actions may use solid `--error` with `--surface` text; standard row/control icons (including delete) use the same ink fg and control fill as every other control.
 - Disabled button: `--pale-grey` fill with ink text; never dimmed with opacity.
 - Icon-only button: `IconButton` (raw button) or ActionIcon — beige component fill (`--control-bg`, 70% beige over colour boxes), ink icon, **pointer cursor**, hover `--surface` fill, focus ring; active/lit solid `--accent` with `--surface` icon.
 - A pill may use a category colour only when it literally labels that category (same fill rule as region rows, ink text). Otherwise category colours stay out of buttons.

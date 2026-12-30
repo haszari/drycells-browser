@@ -150,7 +150,7 @@ a {
 .mantine-ActionIcon-root[data-variant='subtle'],
 .mantine-ActionIcon-root[data-variant='default'] {
   background: var(--control-bg);
-  color: var(--ai-color, var(--ink));
+  color: var(--ink);
 }
 
 .mantine-ActionIcon-root[data-variant='transparent']:hover:not(:disabled),
