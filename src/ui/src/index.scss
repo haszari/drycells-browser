@@ -1654,7 +1654,7 @@ button.Tag:focus-visible {
 // box/border. Same top/left offset keeps padding from the tab colour edge equal;
 // 24px square gives a reasonable click target without adding visual chrome.
 .MacroEditor-disclosure {
-  --disclosure-offset: 0.2em;
+  --disclosure-offset: 0.1em;
   position: absolute;
   top: var(--disclosure-offset);
   left: var(--disclosure-offset);
