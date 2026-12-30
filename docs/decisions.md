@@ -362,3 +362,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Regions: category-coloured rows are flush-stacked (no gaps or per-row radii) with vertical padding so the fill neatly surrounds the beige controls; a single wrapper rounds the whole table's outer corners (top/bottom rows) via 4px radius + overflow hidden; disabled rows remain pale grey.
 - Macro editor: panel and tab share 4px-rounded outer corners, uniform tab padding with the gear contained inside, beige controls throughout (slug input, mapping rows, Add mapping), and contrast-safe text on colour: `contrastColor()` (WCAG luminance against theme `--surface` vs `--ink`) drives column headings, open-knob caption, and config colour-box names via `--macro-contrast`.
 - Effects unchanged structurally; their beige blocks already match the default component fill.
+
+
+## D60: Region start/length steppers are single beige roundrects
+- Start and length custom stepper groups render one shared beige `--bg` roundrect (4px radius, overflow hidden) with the number input and arrow ActionIcons flush inside; arrow buttons stretch to the field height (length's two arrows split it vertically), no gaps or separate button boxes.

@@ -1013,7 +1013,7 @@ button.Tag:focus-visible {
   // shared tokens (root-relative: heading text is 0.7em, input text is xs — em would resolve differently for each)
   --re-inset: 0.375rem;
   --re-stepper: 1.125rem; // ActionIcon xs
-  --re-gap: 0.15rem;
+  --re-gap: 0;
 }
 
 .RegionEditor .mantine-Input-input {
@@ -1083,12 +1083,31 @@ button.Tag:focus-visible {
 
 .RegionEditor-group {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: var(--re-gap);
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .RegionEditor-group .mantine-NumberInput-root {
   flex: 1;
+  min-width: 0;
+}
+
+.RegionEditor-group .mantine-Input-input {
+  background: var(--bg);
+  border-radius: 0;
+}
+
+// stepper arrows sit inside the same beige roundrect as the number field
+.RegionEditor-group .mantine-ActionIcon-root {
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  background: var(--bg);
+  border-radius: 0;
 }
 
 .RegionEditor-group--start input {
@@ -1106,7 +1125,12 @@ button.Tag:focus-visible {
 .RegionEditor-stepper-btns {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
   line-height: 0;
+}
+
+.RegionEditor-stepper-btns .mantine-ActionIcon-root {
+  flex: 1 1 0;
 }
 
 
