@@ -70,15 +70,15 @@ export default function MappedParamKnob({
   const ariaShown = format ? format(value * scale) : (value * scale).toFixed(decimals);
   const rootStyle = { '--knob-size': `${size}px`, '--knob-scale': String(knobScale) } as CSSProperties;
 
+  // Draw the range arc as a centered circle dash on the dot path: radius comes
+  // straight from the known knob size, so it is always concentric with the body
+  // and never depends on SVG arc-path endpoint rounding or mount timing.
   const a0 = Math.max(0, Math.min(1, Math.min(arc[0], arc[1])));
   const a1 = Math.max(0, Math.min(1, Math.max(arc[0], arc[1])));
-  let arcPath: string | null = null;
-  if (a1 - a0 > 0.002) {
-    const p0 = polar(cx, cy, dotPathR, START_ANGLE + a0 * SWEEP);
-    const p1 = polar(cx, cy, dotPathR, START_ANGLE + a1 * SWEEP);
-    const large = a1 - a0 > 0.5 ? 1 : 0;
-    arcPath = `M ${p0.x} ${p0.y} A ${dotPathR} ${dotPathR} 0 ${large} 1 ${p1.x} ${p1.y}`;
-  }
+  const arcSpan = a1 - a0;
+  const circumference = 2 * Math.PI * dotPathR;
+  const arcDash = arcSpan * (SWEEP / 360) * circumference;
+  const arcRotation = START_ANGLE - 90 + a0 * SWEEP;
 
   return (
     <div
@@ -98,9 +98,19 @@ export default function MappedParamKnob({
         style={{ width: size, height: size }}
         {...handlers}
       >
-        <svg width={size} height={size}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <circle cx={cx} cy={cy} r={bodyR} className="Knob-body" />
-          {arcPath && <path d={arcPath} className="Knob-arc" strokeWidth={dotR * 2 - 2} />}
+          {arcSpan > 0.002 && (
+            <circle
+              cx={cx}
+              cy={cy}
+              r={dotPathR}
+              className="Knob-arc"
+              strokeWidth={dotR * 2 - 2}
+              strokeDasharray={`${arcDash} ${circumference}`}
+              transform={`rotate(${arcRotation} ${cx} ${cy})`}
+            />
+          )}
           <circle cx={dot.x} cy={dot.y} r={dotR} className="Knob-dot" />
         </svg>
       </div>

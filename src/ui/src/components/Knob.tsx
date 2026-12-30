@@ -104,7 +104,7 @@ export default function Knob({
         style={{ width: size, height: size }}
         {...handlers}
       >
-        <svg width={size} height={size}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <circle cx={cx} cy={cy} r={bodyR} className="Knob-body" />
           <circle cx={dot.x} cy={dot.y} r={dotR} className="Knob-dot" />
         </svg>

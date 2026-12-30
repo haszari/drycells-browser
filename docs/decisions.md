@@ -351,3 +351,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D57: Deck macro caption stays label-first
 - Deck macro knobs keep normal label-at-rest / value-while-adjusting captions (slug label; value formatted as % when shown). D56's permanent-value caption is superseded; `MappedParamKnob` retains the `mode` option but deck knobs use default label mode.
+
+
+## D58: Mapped range arc drawn as centered circle dash
+- The mapped range arc is no longer an SVG arc `path` computed from endpoints/flags; it is a `<circle>` centered on the knob with `r = dotPathR` (derived directly from knob size via `knobGeometry`), drawn with `strokeDasharray` over the 270° sweep and rotated to `START_ANGLE`. This keeps the arc concentric and exact from first mount; the old SVG arc `path` used a large-arc threshold of `span > 0.5` rather than `> 2/3` (180° of the 270° sweep), so spans like the default cutoff preset selected the wrong arc center and looked misaligned until changed. SVGs include explicit `viewBox` sizing for reliable scaling.
