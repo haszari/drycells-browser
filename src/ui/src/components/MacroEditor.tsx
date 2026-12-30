@@ -168,7 +168,7 @@ function MacroPanel({
       </div>
 
       <div className="MacroEditor-table">
-        <div className="DataTable-head MacroEditor-head">
+        <div className="DataTable-head DataTable-head--flush MacroEditor-head">
           <span />
           <span className="DataTable-th DataTable-th--right">curve</span>
           <span className="DataTable-th DataTable-th--right">start pos</span>

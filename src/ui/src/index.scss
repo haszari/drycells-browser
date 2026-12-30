@@ -1039,6 +1039,11 @@ button.Tag:focus-visible {
   color: var(--table-head-color, var(--muted));
 }
 
+// variation for a head sharing the same background box as its rows (macro panel)
+.DataTable-head--flush {
+  margin-bottom: 0;
+}
+
 .DataTable-th {
   font-size: 0.7em;
   white-space: nowrap;

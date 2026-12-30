@@ -388,3 +388,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D65: CompactKnob for mapping min/max table cells
 - New `CompactKnob`: renders as a beige value field matching table inputs (formatted value/unit, right aligned). Click-drag uses the shared knob interaction hook to adjust the value and overlays a normal-size 48px `Knob` centred on the field (absolute, no layout space, pointer-events none, value caption); double-click enters inline numeric editing (detected on second pointerdown because the shared knob hook preventDefaults pointerdown; Enter commits, Escape/blur cancels). Used for macro mapping min/max cells instead of inline 70% knobs.
+
+
+## D66: Flush table-head variation for same-background tables
+- `.DataTable-head--flush` sets `margin-bottom: 0` for tables whose header and rows share one background box (macro editor inside the coloured panel). Region editor keeps the default `.DataTable-head` bottom gap because its header sits outside the coloured row box.
