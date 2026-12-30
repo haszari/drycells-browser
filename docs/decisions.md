@@ -391,4 +391,4 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 
 ## D66: Flush table-head variation for same-background tables
-- `.DataTable-head--flush` sets `margin-bottom: 0` for tables whose header and rows share one background box (macro editor inside the coloured panel). Region editor keeps the default `.DataTable-head` bottom gap because its header sits outside the coloured row box.
+- `.DataTable-head--flush` sets `margin-bottom: 0` and `padding-bottom: 0` for tables whose header and rows share one background box (macro editor inside the coloured panel). Region editor keeps the default `.DataTable-head` bottom gap because its header sits outside the coloured row box.
