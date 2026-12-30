@@ -194,16 +194,14 @@ export default function DrycellPage() {
       const fromSec = firstBeatSec + lastEnd * (60 / bpm);
       const onset = await nextOnsetBeat(audioUrl(id), bpm, firstBeatSec, fromSec);
       const start = snapToBar(onset ?? lastEnd);
-      // new region copies everything from the last row except identity and start
-      // (type, category, length, tail, scene, label); first region uses defaults
+      // new region copies type/category/length/tail from the last row; label
+      // and scene stay blank; first region uses defaults
       const base: Omit<Region, 'id' | 'start'> = last
         ? {
             type: last.type,
             category: last.category,
             length: last.length,
             tail: last.tail,
-            scene: last.scene,
-            label: last.label,
           }
         : {
             type: 'loop',

@@ -414,3 +414,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D71: Popup menus use solid beige background
 - Select/Popover/Combobox/Autocomplete dropdowns and TagField suggestions use solid `--bg` + ink instead of the 70% `--control-bg`, keeping open menus opaque and legible over coloured/content backgrounds.
+
+
+## D72: New regions leave label and scene blank
+- Add region still copies type, category, length and tail from the last row, but label and scene are not copied and default to blank; first region keeps loop defaults. Supersedes D39's copy-all-except-id/start rule for those two fields.
