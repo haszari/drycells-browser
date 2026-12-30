@@ -16,7 +16,7 @@ import {
   takenTargets,
   targetSpec,
 } from '../src/data/macroMappings';
-import { blendCategoryColors } from '../src/data/categories';
+import { blendCategoryColors, contrastColor } from '../src/data/categories';
 import { canonicalize } from '../../api/src/lib/drycellStore';
 import { cutoffUnit, formatCutoff } from '../../shared/effects';
 import type { CategoryConfig, EffectUnit, Macro } from '../src/data/types';
@@ -305,6 +305,9 @@ const effects: EffectUnit[] = [
   assert(/^#[0-9a-f]{6}$/.test(mix) && mix !== '#ff0000' && mix !== '#0000ff', 'two categories blend to hex in hue space');
   const wrap = blendCategoryColors(config, ['red', 'blue', 'mid']);
   assert(/^#[0-9a-f]{6}$/.test(wrap), 'multi-category blend returns hex');
+  assert(contrastColor('#0000b0') === 'var(--surface)', 'dark colour box gets theme light text');
+  assert(contrastColor('#ffe000') === 'var(--ink)', 'light colour box gets theme dark text');
+  assert(contrastColor('#f3edde') === 'var(--ink)', 'beige surface gets theme dark text');
 }
 
 // ---- canonicalization: disabled sparse key order, duplicate target dropped ----

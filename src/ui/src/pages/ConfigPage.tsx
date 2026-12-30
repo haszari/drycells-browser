@@ -4,6 +4,7 @@ import { Button, Modal } from '@mantine/core';
 import { Plus, Save } from 'lucide-react';
 import { fetchConfig, fetchIndex, saveConfig } from '../data/client';
 import { usePageTitle } from '../data/usePageTitle';
+import { contrastColor } from '../data/categories';
 import VocabPill from '../components/VocabPill';
 
 interface CategoryRow {
@@ -161,7 +162,7 @@ export default function ConfigPage() {
         <div
           key={colour}
           className={`ColourBox${over === colour ? ' ColourBox--over' : ''}`}
-          style={{ background: colours[colour] }}
+          style={{ background: colours[colour], color: contrastColor(colours[colour]) }}
           onDragOver={(e) => {
             e.preventDefault();
             setOver(colour);

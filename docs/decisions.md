@@ -355,3 +355,10 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D58: Mapped range arc drawn as centered circle dash
 - The mapped range arc is no longer an SVG arc `path` computed from endpoints/flags; it is a `<circle>` centered on the knob with `r = dotPathR` (derived directly from knob size via `knobGeometry`), drawn with `strokeDasharray` over the 270° sweep and rotated to `START_ANGLE`. This keeps the arc concentric and exact from first mount; the old SVG arc `path` used a large-arc threshold of `span > 0.5` rather than `> 2/3` (180° of the 270° sweep), so spans like the default cutoff preset selected the wrong arc center and looked misaligned until changed. SVGs include explicit `viewBox` sizing for reliable scaling.
+
+
+## D59: Global beige component fill + coloured box surrounds
+- Every UI component defaults to page beige (`--bg`) background and dark ink (`--ink`) text, globally in `index.scss`: Mantine inputs/selects/checkboxes/sections/dropdowns, subtle/transparent Mantine buttons, ActionIcons, plus raw controls (IndexSort, RatingStar, TagField input/options, Knob edit input, IconButton, VocabPill input). Controls are no longer transparent. Filled accent buttons/selected states keep their accent fills.
+- Regions: category-coloured rows get 4px rounded corners, vertical padding and spacing so the fill neatly surrounds the beige controls; disabled rows remain pale grey.
+- Macro editor: panel and tab share 4px-rounded outer corners, uniform tab padding with the gear contained inside, beige controls throughout (slug input, mapping rows, Add mapping), and contrast-safe text on colour: `contrastColor()` (WCAG luminance against theme `--surface` vs `--ink`) drives column headings, open-knob caption, and config colour-box names via `--macro-contrast`.
+- Effects unchanged structurally; their beige blocks already match the default component fill.

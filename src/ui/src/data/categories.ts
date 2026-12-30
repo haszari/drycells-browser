@@ -59,6 +59,27 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
+function relativeLuminance(hex: string): number | null {
+  const rgb = parseHex(hex);
+  if (!rgb) return null;
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+}
+
+// Theme contrast choice for text directly on a colour box: theme light
+// (--surface) or dark (--ink), whichever has the higher WCAG contrast ratio.
+export function contrastColor(background: string): 'var(--surface)' | 'var(--ink)' {
+  const bg = relativeLuminance(background);
+  const light = relativeLuminance('#f3edde');
+  const dark = relativeLuminance('#3b3628');
+  if (bg === null || light === null || dark === null) return 'var(--ink)';
+  const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return ratio(bg, light) >= ratio(bg, dark) ? 'var(--surface)' : 'var(--ink)';
+}
+
 // Blend unique categories equally in HSL hue space. One category returns its
 // exact configured colour; none returns the neutral surface token.
 export function blendCategoryColors(config: CategoryConfig, categories: (string | null | undefined)[]): string {

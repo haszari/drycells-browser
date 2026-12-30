@@ -105,7 +105,8 @@ Algorithm detail: see docs/architecture.md. How to run it: see USAGE.md.
 
 - Beige paper base, dark warm ink; UI accent is a very dark warm brown, separate from category colours. Error is C64 red, success C64 green.
 - Category scene colours are saturated C64 primaries, hue-distributed; defaults live in `src/api/src/config/drycells.config.yml`. Unknown categories use a UI fallback magenta.
-- Very flat: whitespace hierarchy; no boxes, borders, dividers or shadows; no opacity or translucency; no pastel tints; no grey text. Ink everywhere, muted only for table headings (which are lowercase).
+- Very flat: whitespace hierarchy; no borders, dividers or shadows; no opacity or translucency; no pastel tints; no grey text. Ink everywhere, muted only for table headings (which are lowercase).
+- Controls/components default to beige paper fill + ink text everywhere. Related groups may sit in theme-colour boxes with 4px rounded outer corners (region rows, effect units, macro tab/panel); controls inside stay beige. Direct text on a colour box chooses theme white/black for contrast.
 - Fonts: `system-ui, Avenir, Helvetica, Arial, sans-serif` (Mantine 9).
 - Token values, typography, layout and component specifics: docs/style-guide.md.
 - Filled icons preferred over outline (parked in TODO).

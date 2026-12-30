@@ -13,7 +13,7 @@ import {
   targetCategory,
   targetSpec,
 } from '../data/macroMappings';
-import { blendCategoryColors } from '../data/categories';
+import { blendCategoryColors, contrastColor } from '../data/categories';
 import { engineStore } from '../audio/deckController';
 import SelectField from './SelectField';
 import Knob from './Knob';
@@ -417,12 +417,16 @@ export default function MacroEditor({
     ? openMacro.mappings.filter((mm) => !mm.disabled).map((mm) => targetCategory(mm.target))
     : [];
   const openColor = blendCategoryColors(categoryConfig, openCategories);
+  const openContrast = contrastColor(openColor);
   const confirmingLast = confirm
     ? (macros.find((m) => m.slug === confirm.slug)?.mappings.length ?? 0) === 1
     : false;
 
   return (
-    <div className="MacroEditor" style={{ '--macro-color': openColor } as CSSProperties}>
+    <div
+      className="MacroEditor"
+      style={{ '--macro-color': openColor, '--macro-contrast': openContrast } as CSSProperties}
+    >
       <div className="MacroEditor-row">
         {macros.map((m) => (
           <div
