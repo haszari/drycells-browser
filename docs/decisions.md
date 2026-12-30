@@ -396,4 +396,4 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D67: Standard knob gap + flush macro tabs
 - Global `--knob-gap: 0.675em` matches the large-knob gap in the effects editor; FxEditor `--fx-gap`, `Deck-macros` gaps and macro editor knob rows use it.
-- Macro editor tab wrappers sit flush (`gap: 0`) with horizontal padding `calc(var(--knob-gap) / 2)`, so tab boxes touch but knob-dial spacing equals the standard large-knob gap. Add macro button gets half a gap left margin to preserve standard spacing after the last tab.
+- Macro editor tab wrappers sit flush (`gap: 0`) with horizontal padding `calc(var(--knob-gap) / 2)`, so tab boxes touch but knob-dial spacing equals the standard large-knob gap. Add macro button gets half a gap left margin and is bottom-aligned to the knob content (flex-end with the tab vertical padding as bottom margin).

@@ -1623,6 +1623,7 @@ button.Tag:focus-visible {
 }
 
 .MacroEditor-row {
+  --macro-tab-pad-y: 0.45em;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -1630,14 +1631,16 @@ button.Tag:focus-visible {
 }
 
 .MacroEditor-row > .mantine-Button-root {
+  align-self: flex-end;
   margin-left: calc(var(--knob-gap) / 2);
+  margin-bottom: var(--macro-tab-pad-y);
 }
 
 .MacroEditor-knob {
   position: relative;
   // tab boxes sit flush; half the standard knob gap on each side keeps dial
   // spacing equal to effects editor large knobs
-  padding: 0.45em calc(var(--knob-gap) / 2);
+  padding: var(--macro-tab-pad-y) calc(var(--knob-gap) / 2);
   border-radius: 4px;
 }
 
