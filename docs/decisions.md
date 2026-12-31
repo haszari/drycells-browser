@@ -310,8 +310,8 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Freeverb core extended to 12 damped combs + 6 allpass diffusers per channel (from 8+4), brighter damping (12 kHz dense → 6 kHz sparse) for a more white-noise tail; decay compensation reference raised to 0.98 so 50%+ decay values build into large hall tails instead of being attenuated. Allpass DC gain ~1 kept; damping Q remains -6 dB (stable, no positive feedback).
 
 ## D50: Active reverb switched to convolution IR bank
-- `src/ui/src/audio/effects/reverb/convolution.ts`: lazy cached stereo IRs (4 character profiles plate/room/hall/cathedral × decay bands 0.3/1/3/8 s, 8 s cap), normalized dense noise wash with profile pre-delay/damping/attack; two ConvolverNodes with linear 200 ms gain crossfade on band/profile change; ConvolverNode normalize false (manual IR energy normalization).
-- `reverb.ts` selects `REVERB_ENGINE = 'convolution'`; native Freeverb module retained as alternate option.
+- `src/ui/src/audio/effects/reverb/irBankConvolution.ts`: lazy cached stereo IRs (4 character profiles plate/room/hall/cathedral × decay bands 0.3/1/3/8 s, 8 s cap), normalized dense noise wash with profile pre-delay/damping/attack; two ConvolverNodes with linear 200 ms gain crossfade on band/profile change; ConvolverNode normalize false (manual IR energy normalization).
+- `reverb/index.ts` selects `REVERB_ENGINE = 'ir-bank-convolution'`; Freeverb remains an alternate core.
 - IR bank limits: decay bands quantized, max 8 s; revisit after listening (more bands/FDN/Dattorro if needed).
 
 ## D51: Reverb decay range 8 s + internal echo delay above 50%
@@ -424,6 +424,10 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - SelectField passes `comboboxProps` with `position: bottom-start` (left-aligned fields) or `bottom-end` (right-aligned fields) and `offset: 0`; the scene Autocomplete uses `bottom-start` + `offset: 0`; TagField suggestions sit at `top: 100%` with matching left/right edges. All popups open flush against the control edge rather than centred with a gap.
 
 
-## D74: Legacy single-convolver reverb core parked as third option
-- Added `reverb/legacyConvolution.ts`, recreating the pre-Freeverb implementation: one `ConvolverNode` with a procedurally generated stereo noise IR (exponential envelope `(1-i/n)^max(decaySeconds,0.3)` over white noise smoothed by a one-pole lowpass `last += 0.25*(noise-last)`), length `clamp(decaySeconds*size+0.5, 0.5, 8)` seconds, regenerated on decay/character changes. Normalized current params map decay 0–1 → 0–8 s and character → old `size`.
-- Wired as a third selectable `ReverbEngine` value (`'legacy-convolution'`) behind `REVERB_ENGINE`; active remains `'convolution'`. Direct module tests verify graph, length formula and IR regeneration.
+## D74: Noise-impulse convolution core parked as third option
+- Added `reverb/noiseImpulseConvolution.ts`: one `ConvolverNode` with a procedurally generated stereo noise IR (exponential envelope `(1-i/n)^max(decaySeconds,0.3)` over white noise smoothed by a one-pole lowpass `last += 0.25*(noise-last)`), length `clamp(decaySeconds*size+0.5, 0.5, 8)` seconds, regenerated on decay/character changes. Normalized current params map decay 0–1 → 0–8 s and character → `size`.
+- Selectable as `ReverbEngine` value `'noise-impulse-convolution'` behind `REVERB_ENGINE`; active remains `'ir-bank-convolution'`. Direct module tests verify graph, length formula and IR regeneration.
+
+
+## D75: Technique-based reverb core names
+- The three reverb cores are named by technique, not chronology: `ir-bank-convolution` (`reverb/irBankConvolution.ts`), `freeverb` (`reverb/freeverb.ts`), and `noise-impulse-convolution` (`reverb/noiseImpulseConvolution.ts`). `REVERB_ENGINE` remains `'ir-bank-convolution'`.

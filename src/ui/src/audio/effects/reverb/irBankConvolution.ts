@@ -1,6 +1,7 @@
-// Convolution reverb: a small cached bank of stereo IRs (character profiles ×
-// decay bands) with two ConvolverNodes crossfading on parameter changes.
-// Character and decay are smoothed by discrete IR grid + equal-time gain fade.
+// IR-bank convolution reverb: a small cached bank of stereo IRs (character
+// profiles × decay bands) with two ConvolverNodes crossfading on parameter
+// changes. Character and decay are smoothed by the discrete IR grid plus an
+// equal-time gain fade.
 
 export const REVERB_DECAY_BANDS = [0.3, 1, 3, 8] as const;
 
@@ -35,8 +36,8 @@ interface ConvolutionSlot {
   key: string | null;
 }
 
-export interface ConvolutionLive {
-  kind: 'convolution';
+export interface IrBankConvolutionLive {
+  kind: 'ir-bank-convolution';
   input: GainNode;
   output: GainNode;
   slots: [ConvolutionSlot, ConvolutionSlot];
@@ -158,7 +159,7 @@ function scheduleGain(param: AudioParam, from: number, to: number, at: number, d
   }
 }
 
-function gainsAt(live: ConvolutionLive, at: number): [number, number] {
+function gainsAt(live: IrBankConvolutionLive, at: number): [number, number] {
   const fade = live.fade;
   if (!fade) return live.gains;
   if (at >= fade.end) {
@@ -170,12 +171,12 @@ function gainsAt(live: ConvolutionLive, at: number): [number, number] {
   return [lerp(fade.from[0], fade.to[0], t), lerp(fade.from[1], fade.to[1], t)];
 }
 
-export function buildConvolutionReverb(
+export function buildIrBankConvolution(
   ctx: AudioContext,
   decay: number,
   character: number,
   bpm: number
-): { input: GainNode; output: GainNode; live: ConvolutionLive } {
+): { input: GainNode; output: GainNode; live: IrBankConvolutionLive } {
   const input = ctx.createGain();
   const slotsSum = ctx.createGain();
   const output = ctx.createGain();
@@ -212,8 +213,8 @@ export function buildConvolutionReverb(
   echoDelay.connect(echoFeedback);
   echoFeedback.connect(echoDelay);
 
-  const live: ConvolutionLive = {
-    kind: 'convolution',
+  const live: IrBankConvolutionLive = {
+    kind: 'ir-bank-convolution',
     input,
     output,
     slots,
@@ -234,7 +235,7 @@ function echoAmount(decay: number): number {
   return clamp((decay - 0.5) / 0.5, 0, 1);
 }
 
-function updateEcho(live: ConvolutionLive, decay: number, at: number | undefined): void {
+function updateEcho(live: IrBankConvolutionLive, decay: number, at: number | undefined): void {
   const t = echoAmount(decay);
   const gain = t * ECHO_GAIN_MAX;
   const fb = t * ECHO_FEEDBACK_MAX;
@@ -257,7 +258,7 @@ function rampParam(param: AudioParam, value: number, at: number): void {
   }
 }
 
-function fadeTo(live: ConvolutionLive, ctx: AudioContext, decay: number, character: number, at: number): void {
+function fadeTo(live: IrBankConvolutionLive, ctx: AudioContext, decay: number, character: number, at: number): void {
   const pIdx = profileIndex(character);
   const bIdx = decayBandIndex(decay);
   const key = comboKey(pIdx, bIdx);
@@ -281,9 +282,9 @@ function fadeTo(live: ConvolutionLive, ctx: AudioContext, decay: number, charact
   live.currentKey = key;
 }
 
-export function applyConvolutionParam(
+export function applyIrBankConvolutionParam(
   ctx: AudioContext,
-  live: ConvolutionLive,
+  live: IrBankConvolutionLive,
   param: 'decay' | 'character' | 'echoTime',
   value: number,
   at: number,

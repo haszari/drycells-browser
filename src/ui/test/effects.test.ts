@@ -5,10 +5,10 @@ import { FakeAudioContext } from './fakeAudio';
 import { buildUnitChain, applyFxParam } from '../src/audio/effects/chain';
 import { buildFreeverb, applyFreeverbParam } from '../src/audio/effects/reverb/freeverb';
 import {
-  buildLegacyConvolution,
-  applyLegacyConvolutionParam,
-  makeLegacyImpulse,
-} from '../src/audio/effects/reverb/legacyConvolution';
+  buildNoiseImpulseConvolution,
+  applyNoiseImpulseConvolutionParam,
+  makeNoiseImpulse,
+} from '../src/audio/effects/reverb/noiseImpulseConvolution';
 import {
   fxTargets,
   defaultFxTarget,
@@ -155,10 +155,10 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   const reverb = live.reverb!;
   assert(reverb.kind === 'reverb' && close(reverb.send.gain.value, 0.6) && close(reverb.wet.gain.value, 0.3), 'reverb send/wet values');
   assert(close(reverb.prefilter.dry.gain.value, 1) && close(reverb.prefilter.wet.gain.value, 0), 'reverb prefilter off bypasses');
-  assert(reverb.core.engine === 'convolution', 'active reverb engine is convolution');
+  assert(reverb.core.engine === 'ir-bank-convolution', 'active reverb engine is ir-bank convolution');
   const core = reverb.core;
-  if (core.engine !== 'convolution') throw new Error('expected convolution');
-  assert(ctx.convolvers.length === 2 && core.live.slots.length === 2, 'convolution reverb uses two convolver slots');
+  if (core.engine !== 'ir-bank-convolution') throw new Error('expected ir-bank convolution');
+  assert(ctx.convolvers.length === 2 && core.live.slots.length === 2, 'ir-bank convolution reverb uses two convolver slots');
   assert(core.live.slots.some((s) => s.convolver.buffer != null), 'active convolver slot has IR buffer');
   assert(close(core.live.echoDelay.delayTime.value, (4 * 60) / 120), 'reverb echo delay synced to 4 beats at bpm');
   const initialKey = core.live.currentKey;
@@ -186,29 +186,29 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   assert(fv.live.output.gain.events.some((e) => e.method === 'set' && e.time === 1), 'Freeverb decay updates output compensation');
 }
 
-// Legacy single-convolver core remains available as a third alternate option
+// Noise-impulse single-convolver core remains available as a third alternate option
 {
   const lctx = new FakeAudioContext();
-  const legacy = buildLegacyConvolution(lctx as unknown as AudioContext, 0.5, 0.7);
+  const noiseImpulse = buildNoiseImpulseConvolution(lctx as unknown as AudioContext, 0.5, 0.7);
   assert(
-    lctx.convolvers.length === 1 && legacy.live.kind === 'legacy-convolution',
-    'legacy single-convolver reverb graph exists'
+    lctx.convolvers.length === 1 && noiseImpulse.live.kind === 'noise-impulse-convolution',
+    'noise-impulse single-convolver reverb graph exists'
   );
-  assert(lctx.convolvers[0].buffer != null, 'legacy convolver has generated noise IR');
-  const impulse = makeLegacyImpulse(lctx as unknown as AudioContext, 4, 0.7) as unknown as {
+  assert(lctx.convolvers[0].buffer != null, 'noise-impulse convolver has generated noise IR');
+  const impulse = makeNoiseImpulse(lctx as unknown as AudioContext, 4, 0.7) as unknown as {
     numberOfChannels: number;
     length: number;
   };
   assert(
     impulse.numberOfChannels === 2 && impulse.length === Math.floor(44100 * (4 * 0.7 + 0.5)),
-    'legacy IR length follows original decay*size+0.5 formula'
+    'noise-impulse IR length follows decay*size+0.5 formula'
   );
   const firstBuffer = lctx.convolvers[0].buffer;
-  applyLegacyConvolutionParam(lctx as unknown as AudioContext, legacy.live, 'decay', 1, 1);
-  assert(lctx.convolvers[0].buffer !== firstBuffer, 'legacy decay change regenerates the IR buffer');
+  applyNoiseImpulseConvolutionParam(lctx as unknown as AudioContext, noiseImpulse.live, 'decay', 1, 1);
+  assert(lctx.convolvers[0].buffer !== firstBuffer, 'noise-impulse decay change regenerates the IR buffer');
   const secondBuffer = lctx.convolvers[0].buffer;
-  applyLegacyConvolutionParam(lctx as unknown as AudioContext, legacy.live, 'character', 0.2, 2);
-  assert(lctx.convolvers[0].buffer !== secondBuffer, 'legacy character change regenerates the IR buffer');
+  applyNoiseImpulseConvolutionParam(lctx as unknown as AudioContext, noiseImpulse.live, 'character', 0.2, 2);
+  assert(lctx.convolvers[0].buffer !== secondBuffer, 'noise-impulse character change regenerates the IR buffer');
 }
 
 // ---- API canonicalization: new schema only, sparse params, empty blocks, key order ----
