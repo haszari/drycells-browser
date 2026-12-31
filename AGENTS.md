@@ -18,6 +18,7 @@ Working rules for agents working in this codebase. Product and design context: `
 - Stop when told. Stick to the question asked. Do not edit when the user is explaining or teaching.
 - For grab-bag tasks: make a plan, work in sensible order, commit each fix separately.
 - Fix the simple cause before adding workarounds. For layout bugs, fix left to right because a first-column error cascades.
+- We implement, test, run and maintain code that is required by the UI and experience we build. We do not maintain dead code or conditionals.
 
 ## Design constraints
 
