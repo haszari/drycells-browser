@@ -422,3 +422,8 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D73: Popups align flush to the control edge
 - SelectField passes `comboboxProps` with `position: bottom-start` (left-aligned fields) or `bottom-end` (right-aligned fields) and `offset: 0`; the scene Autocomplete uses `bottom-start` + `offset: 0`; TagField suggestions sit at `top: 100%` with matching left/right edges. All popups open flush against the control edge rather than centred with a gap.
+
+
+## D74: Legacy single-convolver reverb core parked as third option
+- Added `reverb/legacyConvolution.ts`, recreating the pre-Freeverb implementation: one `ConvolverNode` with a procedurally generated stereo noise IR (exponential envelope `(1-i/n)^max(decaySeconds,0.3)` over white noise smoothed by a one-pole lowpass `last += 0.25*(noise-last)`), length `clamp(decaySeconds*size+0.5, 0.5, 8)` seconds, regenerated on decay/character changes. Normalized current params map decay 0–1 → 0–8 s and character → old `size`.
+- Wired as a third selectable `ReverbEngine` value (`'legacy-convolution'`) behind `REVERB_ENGINE`; active remains `'convolution'`. Direct module tests verify graph, length formula and IR regeneration.

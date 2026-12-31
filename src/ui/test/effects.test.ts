@@ -5,6 +5,11 @@ import { FakeAudioContext } from './fakeAudio';
 import { buildUnitChain, applyFxParam } from '../src/audio/effects/chain';
 import { buildFreeverb, applyFreeverbParam } from '../src/audio/effects/reverb/freeverb';
 import {
+  buildLegacyConvolution,
+  applyLegacyConvolutionParam,
+  makeLegacyImpulse,
+} from '../src/audio/effects/reverb/legacyConvolution';
+import {
   fxTargets,
   defaultFxTarget,
   targetParamKey,
@@ -179,6 +184,31 @@ function close(a: number, b: number, eps = 1e-6): boolean {
   assert(fv.live.combs.every((c) => c.damp.Q.value === -6), 'Freeverb damping Q -6 dB');
   applyFreeverbParam(fvCtx as unknown as AudioContext, fv.live, 'decay', 2, 1);
   assert(fv.live.output.gain.events.some((e) => e.method === 'set' && e.time === 1), 'Freeverb decay updates output compensation');
+}
+
+// Legacy single-convolver core remains available as a third alternate option
+{
+  const lctx = new FakeAudioContext();
+  const legacy = buildLegacyConvolution(lctx as unknown as AudioContext, 0.5, 0.7);
+  assert(
+    lctx.convolvers.length === 1 && legacy.live.kind === 'legacy-convolution',
+    'legacy single-convolver reverb graph exists'
+  );
+  assert(lctx.convolvers[0].buffer != null, 'legacy convolver has generated noise IR');
+  const impulse = makeLegacyImpulse(lctx as unknown as AudioContext, 4, 0.7) as unknown as {
+    numberOfChannels: number;
+    length: number;
+  };
+  assert(
+    impulse.numberOfChannels === 2 && impulse.length === Math.floor(44100 * (4 * 0.7 + 0.5)),
+    'legacy IR length follows original decay*size+0.5 formula'
+  );
+  const firstBuffer = lctx.convolvers[0].buffer;
+  applyLegacyConvolutionParam(lctx as unknown as AudioContext, legacy.live, 'decay', 1, 1);
+  assert(lctx.convolvers[0].buffer !== firstBuffer, 'legacy decay change regenerates the IR buffer');
+  const secondBuffer = lctx.convolvers[0].buffer;
+  applyLegacyConvolutionParam(lctx as unknown as AudioContext, legacy.live, 'character', 0.2, 2);
+  assert(lctx.convolvers[0].buffer !== secondBuffer, 'legacy character change regenerates the IR buffer');
 }
 
 // ---- API canonicalization: new schema only, sparse params, empty blocks, key order ----

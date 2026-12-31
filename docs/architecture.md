@@ -22,7 +22,7 @@ src/ui/     Vite + React: pages, components, audio engine, data client, styles
 Key UI files:
 
 - `src/ui/src/audio/engine.ts`: scene helpers, `mapKnob`, `decodeBuffer`, `computePeaks`; `audioEngine.ts`: `DeckAudio`
-- `src/ui/src/audio/effects/`: effect chain (`chain.ts`) and per-effect modules (`level.ts`, `filter.ts`, `delay.ts`, `reverb.ts`) + `reverb/freeverb.ts` and `params.ts`
+- `src/ui/src/audio/effects/`: effect chain (`chain.ts`) and per-effect modules (`level.ts`, `filter.ts`, `delay.ts`, `reverb.ts`) + `reverb/` cores (`convolution.ts` active IR-bank, `freeverb.ts`, `legacyConvolution.ts`) and `params.ts`
 - `src/shared/effects.ts`: canonical effect definitions, defaults, tweakability, presets and target helpers shared by API and UI
 - `src/ui/src/audio/segment.ts`: `detectNextOnset`, `snapToBar`
 - `src/ui/src/components/`: `Deck`, `Knob`, `MappedParamKnob`, `CompactKnob`, `RegionEditor`, `FxEditor`, `MacroEditor`, `PillToggle`, `PillRadio`, `TagField`, `Tag`, `IconButton` (Knob geometry/interaction shared via `knobMath.ts`/`knobInteraction.ts`)

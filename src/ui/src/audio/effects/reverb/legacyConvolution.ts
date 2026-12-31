@@ -1,0 +1,97 @@
+// Legacy single-convolver reverb (the original pre-Freeverb implementation):
+// one ConvolverNode fed a procedurally generated stereo noise impulse — an
+// exponential decay envelope over one-pole lowpassed white noise. Changing
+// decay/character regenerates the impulse buffer. Parked as a third selectable
+// core (`REVERB_ENGINE` in ./index.ts); not active.
+
+const MAX_SECONDS = 8;
+const MIN_SECONDS = 0.5;
+const MAX_DECAY_SECONDS = 8;
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+function clamp01(v: number): number {
+  return clamp(v, 0, 1);
+}
+
+// Original makeImpulse formula: decaySeconds * size + 0.5 seconds, clamped 0.5–8s.
+export function makeLegacyImpulse(
+  ctx: AudioContext,
+  decaySeconds: number,
+  size: number
+): AudioBuffer {
+  const rate = ctx.sampleRate;
+  const seconds = clamp(decaySeconds * size + 0.5, MIN_SECONDS, MAX_SECONDS);
+  const length = Math.floor(rate * seconds);
+  const ir = ctx.createBuffer(2, length, rate);
+  for (let c = 0; c < 2; c++) {
+    const data = ir.getChannelData(c);
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+      const env = Math.pow(1 - i / length, Math.max(decaySeconds, 0.3));
+      const noise = Math.random() * 2 - 1;
+      last = last + 0.25 * (noise - last); // one-pole lowpass → darker, smoother tail
+      data[i] = last * env;
+    }
+  }
+  return ir;
+}
+
+export interface LegacyConvolutionLive {
+  kind: 'legacy-convolution';
+  input: GainNode;
+  output: GainNode;
+  convolver: ConvolverNode;
+  decay: number; // normalized 0–1 (same as current reverb decay param)
+  character: number; // 0–1 (former reverb `size`)
+}
+
+export function buildLegacyConvolution(
+  ctx: AudioContext,
+  decay = 1,
+  character = 0.8
+): { input: GainNode; output: GainNode; live: LegacyConvolutionLive } {
+  const input = ctx.createGain();
+  const output = ctx.createGain();
+  const convolver = ctx.createConvolver();
+  const d = clamp01(decay);
+  const ch = clamp01(character);
+  convolver.buffer = makeLegacyImpulse(ctx, d * MAX_DECAY_SECONDS, ch);
+  input.connect(convolver);
+  convolver.connect(output);
+  return {
+    input,
+    output,
+    live: {
+      kind: 'legacy-convolution',
+      input,
+      output,
+      convolver,
+      decay: d,
+      character: ch,
+    },
+  };
+}
+
+// decay is normalized 0–1 (mapped to 0–8s, matching the original seconds param
+// before normalization); character is the old `size` 0–1.
+export function applyLegacyConvolutionParam(
+  ctx: AudioContext,
+  live: LegacyConvolutionLive,
+  param: 'decay' | 'character',
+  value: number,
+  _at?: number
+): void {
+  if (param === 'decay') {
+    const v = clamp01(value);
+    if (v === live.decay) return;
+    live.decay = v;
+  } else {
+    const v = clamp01(value);
+    if (v === live.character) return;
+    live.character = v;
+  }
+  live.convolver.buffer = makeLegacyImpulse(ctx, live.decay * MAX_DECAY_SECONDS, live.character);
+}

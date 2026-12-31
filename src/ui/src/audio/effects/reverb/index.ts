@@ -5,10 +5,16 @@ import type { PrefilterParams } from '../../../../../shared/effects';
 import { buildFilterModule, applyFilterParam, type FilterLive } from '../filter';
 import { buildFreeverb, applyFreeverbParam, type FreeverbLive } from './freeverb';
 import { buildConvolutionReverb, applyConvolutionParam, type ConvolutionLive } from './convolution';
+import {
+  buildLegacyConvolution,
+  applyLegacyConvolutionParam,
+  type LegacyConvolutionLive,
+} from './legacyConvolution';
 import { setParamAt } from '../params';
 
-export type ReverbEngine = 'convolution' | 'freeverb';
-// Active reverb implementation. Freeverb stays available in ./freeverb.ts.
+export type ReverbEngine = 'convolution' | 'freeverb' | 'legacy-convolution';
+// Active reverb implementation. Freeverb stays available in ./freeverb.ts and
+// the original single-convolver core in ./legacyConvolution.ts.
 export const REVERB_ENGINE: ReverbEngine = 'convolution';
 
 interface ConvolutionCore {
@@ -25,7 +31,14 @@ interface FreeverbCore {
   live: FreeverbLive;
 }
 
-export type ReverbCore = ConvolutionCore | FreeverbCore;
+interface LegacyConvolutionCore {
+  engine: 'legacy-convolution';
+  input: GainNode;
+  output: GainNode;
+  live: LegacyConvolutionLive;
+}
+
+export type ReverbCore = ConvolutionCore | FreeverbCore | LegacyConvolutionCore;
 
 export interface ReverbLive {
   kind: 'reverb';
@@ -64,10 +77,20 @@ export function buildReverb(
           const fv = buildFreeverb(ctx, params.decay * 8, params.character);
           return { engine: 'freeverb' as const, input: fv.input, output: fv.output, live: fv.live };
         })()
-      : (() => {
-          const cv = buildConvolutionReverb(ctx, params.decay, params.character, bpm);
-          return { engine: 'convolution' as const, input: cv.input, output: cv.output, live: cv.live };
-        })();
+      : REVERB_ENGINE === 'legacy-convolution'
+        ? (() => {
+            const lc = buildLegacyConvolution(ctx, params.decay, params.character);
+            return {
+              engine: 'legacy-convolution' as const,
+              input: lc.input,
+              output: lc.output,
+              live: lc.live,
+            };
+          })()
+        : (() => {
+            const cv = buildConvolutionReverb(ctx, params.decay, params.character, bpm);
+            return { engine: 'convolution' as const, input: cv.input, output: cv.output, live: cv.live };
+          })();
   pre.output.connect(core.input);
   const wet = ctx.createGain();
   wet.gain.value = params.wet;
@@ -108,11 +131,15 @@ export function applyReverbParam(
     const v = Math.min(1, Math.max(0, raw));
     live.decay = v;
     if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'decay', v * 8, at);
+    else if (live.core.engine === 'legacy-convolution')
+      applyLegacyConvolutionParam(ctx, live.core.live, 'decay', v, at);
     else applyConvolutionParam(ctx, live.core.live, 'decay', v, at, bpm);
   } else if (param === 'character') {
     const v = Math.min(1, Math.max(0, raw));
     live.character = v;
     if (live.core.engine === 'freeverb') applyFreeverbParam(ctx, live.core.live, 'character', v, at);
+    else if (live.core.engine === 'legacy-convolution')
+      applyLegacyConvolutionParam(ctx, live.core.live, 'character', v, at);
     else applyConvolutionParam(ctx, live.core.live, 'character', v, at, bpm);
   } else if (param === 'echoTime') {
     if (live.core.engine === 'convolution') applyConvolutionParam(ctx, live.core.live, 'echoTime', raw, at, bpm);
