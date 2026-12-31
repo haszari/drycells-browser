@@ -1,8 +1,8 @@
 // Noise-impulse convolution reverb: one ConvolverNode fed a procedurally
 // generated stereo noise impulse — an exponential decay envelope over one-pole
 // lowpassed white noise. Changing decay/character regenerates the impulse
-// buffer. Available as a third selectable core via `REVERB_ENGINE` in
-// ./index.ts; not the active engine.
+// buffer. Standalone dormant module alongside the active reverb path (not
+// imported by ./index.ts); covered by direct module tests.
 
 const MAX_SECONDS = 8;
 const MIN_SECONDS = 0.5;

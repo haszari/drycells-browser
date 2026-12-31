@@ -311,7 +311,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D50: Active reverb switched to convolution IR bank
 - `src/ui/src/audio/effects/reverb/irBankConvolution.ts`: lazy cached stereo IRs (4 character profiles plate/room/hall/cathedral × decay bands 0.3/1/3/8 s, 8 s cap), normalized dense noise wash with profile pre-delay/damping/attack; two ConvolverNodes with linear 200 ms gain crossfade on band/profile change; ConvolverNode normalize false (manual IR energy normalization).
-- `reverb/index.ts` selects `REVERB_ENGINE = 'ir-bank-convolution'`; Freeverb remains an alternate core.
+- `reverb/index.ts` builds IR-bank convolution directly; Freeverb sits alongside as a dormant standalone module, direct-tested only.
 - IR bank limits: decay bands quantized, max 8 s; revisit after listening (more bands/FDN/Dattorro if needed).
 
 ## D51: Reverb decay range 8 s + internal echo delay above 50%
@@ -426,8 +426,8 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D74: Noise-impulse convolution core parked as third option
 - Added `reverb/noiseImpulseConvolution.ts`: one `ConvolverNode` with a procedurally generated stereo noise IR (exponential envelope `(1-i/n)^max(decaySeconds,0.3)` over white noise smoothed by a one-pole lowpass `last += 0.25*(noise-last)`), length `clamp(decaySeconds*size+0.5, 0.5, 8)` seconds, regenerated on decay/character changes. Normalized current params map decay 0–1 → 0–8 s and character → `size`.
-- Selectable as `ReverbEngine` value `'noise-impulse-convolution'` behind `REVERB_ENGINE`; active remains `'ir-bank-convolution'`. Direct module tests verify graph, length formula and IR regeneration.
+- Standalone dormant module alongside the active reverb path (not imported by `reverb/index.ts`); direct module tests verify graph, length formula and IR regeneration.
 
 
 ## D75: Technique-based reverb core names
-- The three reverb cores are named by technique, not chronology: `ir-bank-convolution` (`reverb/irBankConvolution.ts`), `freeverb` (`reverb/freeverb.ts`), and `noise-impulse-convolution` (`reverb/noiseImpulseConvolution.ts`). `REVERB_ENGINE` remains `'ir-bank-convolution'`.
+- The three reverb cores are named by technique, not chronology: `ir-bank-convolution` (`reverb/irBankConvolution.ts`, active), `freeverb` (`reverb/freeverb.ts`, dormant standalone), and `noise-impulse-convolution` (`reverb/noiseImpulseConvolution.ts`, dormant standalone). Only the active core is imported by `reverb/index.ts`; dormant modules are compiled/typechecked and direct-tested but not bundled into the app.

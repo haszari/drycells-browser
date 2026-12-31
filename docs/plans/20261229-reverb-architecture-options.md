@@ -77,7 +77,7 @@ Consequences:
 
 ## Current implementation (2026-12-29)
 
-- Active reverb engine is IR-bank convolution (`reverb/irBankConvolution.ts`): lazy cached stereo IR bank, 4 character profiles (plate/room/hall/cathedral) × 4 decay bands (0.3/1/3/8 s), two ConvolverNodes with 200 ms gain crossfade on band/profile changes. Freeverb (`reverb/freeverb.ts`) and noise-impulse convolution (`reverb/noiseImpulseConvolution.ts`: one ConvolverNode with regenerated filtered-noise exponential-decay impulse) remain available as alternate cores via `REVERB_ENGINE` (`'ir-bank-convolution' | 'freeverb' | 'noise-impulse-convolution'`).
+- Active reverb engine is IR-bank convolution (`reverb/irBankConvolution.ts`): lazy cached stereo IR bank, 4 character profiles (plate/room/hall/cathedral) × 4 decay bands (0.3/1/3/8 s), two ConvolverNodes with 200 ms gain crossfade on band/profile changes. Freeverb (`reverb/freeverb.ts`) and noise-impulse convolution (`reverb/noiseImpulseConvolution.ts`: one ConvolverNode with regenerated filtered-noise exponential-decay impulse) sit alongside as dormant standalone modules — not imported by the active reverb index, direct-tested only, not in the app bundle.
 - Still to revisit after listening: IR bank tuning/density, smoother character/decay morph (more bands or multi-convolver interpolation), max decay cap, or FDN/Dattorro AudioWorklet if better wash/continuous performance needed.
 
 ## References

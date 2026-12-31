@@ -2,7 +2,9 @@
 // 8 parallel lowpass-feedback combs + 4 series allpass diffusers per channel,
 // stereo spread 23 samples. Decay maps to comb feedback from RT60; character
 // morphs density/texture (damping, allpass diffusion, early-reflection density).
-// Revisit AudioWorklet/FDN later via docs/plans/20261229-reverb-architecture-options.md.
+// Standalone dormant module alongside the active reverb path (not imported by
+// ./index.ts); covered by direct module tests. Revisit AudioWorklet/FDN later
+// via docs/plans/20261229-reverb-architecture-options.md.
 
 import { setParamAt } from '../params';
 
