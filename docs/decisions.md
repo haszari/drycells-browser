@@ -437,3 +437,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Component library page at `/components` lists each shared/primitive component under its own `H2` with editable/usable variants (knobs, pills, selects, inputs, checkbox, buttons, icons, rating, tags, tag field, vocab pills); linked as the last item on the Config page.
 - TagField input uses the same `--surface` fill as its box (no darker control rectangle).
 - VocabPill input and remove IconButton are transparent/inherit fg, giving two-tone pills: dark accent body with page-colour text/x for tag vocabulary, beige body with ink text/x for category vocabulary on colour boxes.
+
+
+## D77: VocabPill focus outlines the whole control
+- `.VocabPill:focus-within` draws the single focus outline around the whole pill; its inner input and remove IconButton suppress their own focus outlines so editing/removing never shows a border around just the text field or icon.

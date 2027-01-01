@@ -1266,16 +1266,22 @@ button.Tag:focus-visible {
   color: inherit;
 }
 
+// focus applies to the whole control, not the inner input/icon
+.VocabPill:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.VocabPill .IconButton:focus-visible {
+  outline: none;
+}
+
 .VocabPill .IconButton:hover {
   background: var(--pale-grey);
 }
 
 .VocabPill--tag .IconButton:hover {
   background: var(--accent-ink);
-}
-
-.VocabPill .IconButton:focus-visible {
-  outline: 2px solid currentColor;
 }
 
 .VocabPill--drag {
@@ -1333,12 +1339,7 @@ button.Tag:focus-visible {
 }
 
 .VocabPill-input:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-.VocabPill--tag .VocabPill-input:focus-visible {
-  outline-color: var(--bg);
+  outline: none;
 }
 
 .Drycell-edit-btn {
