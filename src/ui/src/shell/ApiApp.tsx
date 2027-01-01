@@ -4,6 +4,7 @@ import IndexPage from '../pages/IndexPage';
 import DrycellPage from '../pages/DrycellPage';
 import ConfigPage from '../pages/ConfigPage';
 import TwoDeckPage from '../pages/TwoDeckPage';
+import ComponentLibraryPage from '../pages/ComponentLibraryPage';
 
 export default function ApiApp() {
   return (
@@ -15,6 +16,7 @@ export default function ApiApp() {
           <Route path="/drycells/:id/edit" element={<DrycellPage />} />
           <Route path="/decks" element={<TwoDeckPage />} />
           <Route path="/config" element={<ConfigPage />} />
+          <Route path="/components" element={<ComponentLibraryPage />} />
         </Routes>
         <nav className="App-nav">
           <div className="App-nav-group">

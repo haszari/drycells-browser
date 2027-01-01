@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Modal } from '@mantine/core';
 import { Plus, Save } from 'lucide-react';
@@ -267,6 +268,10 @@ export default function ConfigPage() {
           </Button>
         </div>
       </Modal>
+
+      <Button component={Link} to="/components" size="xs" variant="subtle" className="ConfigEditor-components-link">
+        Component library
+      </Button>
     </div>
   );
 }

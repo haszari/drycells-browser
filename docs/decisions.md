@@ -431,3 +431,9 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D75: Technique-based reverb core names
 - The three reverb cores are named by technique, not chronology: `ir-bank-convolution` (`reverb/irBankConvolution.ts`, active), `freeverb` (`reverb/freeverb.ts`, dormant standalone), and `noise-impulse-convolution` (`reverb/noiseImpulseConvolution.ts`, dormant standalone). Only the active core is imported by `reverb/index.ts`; dormant modules are compiled/typechecked and direct-tested but not bundled into the app.
+
+
+## D76: Component library page + two-tone pill fixes
+- Component library page at `/components` lists each shared/primitive component under its own `H2` with editable/usable variants (knobs, pills, selects, inputs, checkbox, buttons, icons, rating, tags, tag field, vocab pills); linked as the last item on the Config page.
+- TagField input uses the same `--surface` fill as its box (no darker control rectangle).
+- VocabPill input and remove IconButton are transparent/inherit fg, giving two-tone pills: dark accent body with page-colour text/x for tag vocabulary, beige body with ink text/x for category vocabulary on colour boxes.

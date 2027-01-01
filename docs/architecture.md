@@ -26,7 +26,7 @@ Key UI files:
 - `src/shared/effects.ts`: canonical effect definitions, defaults, tweakability, presets and target helpers shared by API and UI
 - `src/ui/src/audio/segment.ts`: `detectNextOnset`, `snapToBar`
 - `src/ui/src/components/`: `Deck`, `Knob`, `MappedParamKnob`, `CompactKnob`, `RegionEditor`, `FxEditor`, `MacroEditor`, `PillToggle`, `PillRadio`, `TagField`, `Tag`, `IconButton` (Knob geometry/interaction shared via `knobMath.ts`/`knobInteraction.ts`)
-- `src/ui/src/pages/`: `IndexPage`, `DrycellPage`, `TwoDeckPage`, `ConfigPage`
+- `src/ui/src/pages/`: `IndexPage`, `DrycellPage`, `TwoDeckPage`, `ConfigPage`, `ComponentLibraryPage` (linked from Config)
 - `src/ui/src/data/`: type mirror, fetch client, react-query client, macro mapping helpers (`macroMappings.ts`), category colours/blend (`categories.ts`)
 - `src/ui/src/index.scss` (tokens and global flat theme), `src/ui/src/styles/theme.ts` (Mantine theme)
 
