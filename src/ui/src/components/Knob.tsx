@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent, WheelEvent } from 'react';
+import type { CSSProperties } from 'react';
+import { START_ANGLE, SWEEP, knobGeometry, polar } from './knobMath';
+import { useKnobInteraction } from './knobInteraction';
 
 // Flat rotary knob: one surface (white) circle with a thin mid-grey border; a
 // small ink dot marks the position. No % ring, no needle.
@@ -7,10 +8,25 @@ import type { KeyboardEvent, PointerEvent, WheelEvent } from 'react';
 // double-click the dial resets to defaultValue; double-click the caption types
 // a value (Enter commits, Escape/blur cancels). Shift = fine drag.
 // log: exponential mapping (for frequency-style ranges).
+// value is live via onChange on every move; onChangeEnd fires once when an
+// interaction finishes (pointer release, or each discrete keyboard/wheel/typed
+// change) for consumers that persist the final value.
+
+// Caption value with the space + unit rendered smaller (60%) so wide readouts
+// fit the fixed knob box without widening it.
+export function KnobValue({ shown, unit }: { shown: string; unit?: string }) {
+  return (
+    <>
+      {shown}
+      {unit ? <span className="Knob-unit">{` ${unit}`}</span> : null}
+    </>
+  );
+}
 
 interface KnobProps {
   value: number;
   onChange: (v: number) => void;
+  onChangeEnd?: (v: number) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -22,231 +38,113 @@ interface KnobProps {
   decimals?: number;
   format?: (v: number) => string;
   editable?: boolean;
+  disabled?: boolean;
   // caption mode: 'label' shows the name and flashes the value while
   // adjusting (default); 'value' shows the formatted value permanently
   mode?: 'label' | 'value';
 }
 
-const START_ANGLE = -135;
-const SWEEP = 270;
-const FULL_RANGE_PX = 200;
-const FLASH_MS = 700;
-
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, v));
-}
-
-function snap(v: number, step?: number): number {
-  if (!step || step <= 0) return Math.round(v * 1000) / 1000;
-  return Math.round(v / step) * step;
-}
-
-function toNorm(v: number, min: number, max: number, log: boolean): number {
-  if (log && min > 0) {
-    return clamp(Math.log(v / min) / Math.log(max / min), 0, 1);
-  }
-  return clamp((v - min) / (max - min), 0, 1);
-}
-
-function fromNorm(n: number, min: number, max: number, log: boolean): number {
-  if (log && min > 0) return min * Math.pow(max / min, n);
-  return min + n * (max - min);
-}
-
-function polar(cx: number, cy: number, r: number, angleDeg: number) {
-  const a = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
-}
-
 export default function Knob({
   value,
   onChange,
+  onChangeEnd,
   min = 0,
   max = 1,
   step,
   defaultValue,
-  size = 46,
+  size = 48,
   label,
   unit,
   log = false,
   decimals = 2,
   format,
   editable = true,
+  disabled = false,
   mode = 'label',
 }: KnobProps) {
-  const dragRef = useRef<{ id: number; startY: number; startNorm: number } | null>(null);
-  const flashTimer = useRef<number | null>(null);
-  const [active, setActive] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
+  const { displayed, ratio, active, editing, draft, setDraft, startEdit, commitEdit, cancelEdit, handlers } =
+    useKnobInteraction({
+      value,
+      min,
+      max,
+      log,
+      step,
+      disabled,
+      editable,
+      defaultValue,
+      onChange,
+      onChangeEnd,
+    });
 
-  const ratio = toNorm(value, min, max, log);
+  // geometry: one surface circle, ink dot near the rim; body radius scales
+  // with knob size (~80% for small knobs) while border stroke/dot stay standard.
+  const { scale, bodyR, cx, cy, dotR, dotPathR } = knobGeometry(size);
   const currentAngle = START_ANGLE + ratio * SWEEP;
-
-  function set(v: number) {
-    onChange(snap(clamp(v, min, max), step));
-  }
-
-  // show the value briefly, then fade back to the label
-  function flash() {
-    setActive(true);
-    if (flashTimer.current != null) window.clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => setActive(false), FLASH_MS);
-  }
-
-  useEffect(
-    () => () => {
-      if (flashTimer.current != null) window.clearTimeout(flashTimer.current);
-    },
-    []
-  );
-
-  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.focus();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // pointer capture can fail (e.g. pointer already released); drag still works
-    }
-    dragRef.current = { id: e.pointerId, startY: e.clientY, startNorm: toNorm(value, min, max, log) };
-    setActive(true);
-  }
-
-  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.id) return;
-    const dy = d.startY - e.clientY; // up = +
-    const fine = e.shiftKey ? 0.25 : 1;
-    const n = clamp(d.startNorm + (dy / FULL_RANGE_PX) * fine, 0, 1);
-    set(fromNorm(n, min, max, log));
-  }
-
-  function endDrag(e: PointerEvent<HTMLDivElement>) {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.id) return;
-    dragRef.current = null;
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // noop
-    }
-    flash(); // fade back to label after release
-  }
-
-  function onWheel(e: WheelEvent<HTMLDivElement>) {
-    const dir = e.deltaY < 0 ? 1 : -1;
-    const inc = step ?? (max - min) / 100;
-    set(value + dir * inc * (e.shiftKey ? 0.25 : 1));
-    flash();
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const inc = step ?? (max - min) / 100;
-    let handled = true;
-    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
-      set(value + inc);
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
-      set(value - inc);
-    } else if (e.key === 'Home') {
-      set(min);
-    } else if (e.key === 'End') {
-      set(max);
-    } else {
-      handled = false;
-    }
-    if (handled) {
-      e.preventDefault();
-      flash();
-    }
-  }
-
-  function startEdit() {
-    setDraft(String(value));
-    setEditing(true);
-  }
-
-  function commitEdit() {
-    const parsed = Number(draft);
-    if (Number.isFinite(parsed)) set(parsed);
-    setEditing(false);
-  }
-
-  function cancelEdit() {
-    setEditing(false);
-  }
-
-  // geometry: one surface circle, ink dot near the rim
-  const bodyR = size / 2 - 5;
-  const cx = size / 2;
-  const cy = size / 2;
-  const dotR = 3.4;
-  const dot = polar(cx, cy, bodyR - 3 - dotR, currentAngle);
-  const shown = format ? format(value) : value.toFixed(decimals);
+  const dot = polar(cx, cy, dotPathR, currentAngle);
+  const shown = format ? format(displayed) : displayed.toFixed(decimals);
+  const rootStyle = { '--knob-size': `${size}px`, '--knob-scale': String(scale) } as CSSProperties;
 
   return (
     <div
-      className={`Knob${active ? ' Knob--active' : ''}${editable ? '' : ' Knob--readonly'} Knob--${mode}`}
+      className={`Knob${active ? ' Knob--active' : ''}${editable && !disabled ? '' : ' Knob--readonly'}${
+        disabled ? ' Knob--disabled' : ''
+      } Knob--${mode}`}
+      style={rootStyle}
     >
       <div
         role="slider"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
         aria-label={label}
+        aria-disabled={disabled || undefined}
         aria-valuemin={min}
         aria-valuemax={max}
-        aria-valuenow={value}
-        aria-valuetext={format ? format(value) : undefined}
+        aria-valuenow={displayed}
+        aria-valuetext={`${shown}${unit ? ` ${unit}` : ''}`}
         className="Knob-dial"
         style={{ width: size, height: size }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onLostPointerCapture={endDrag}
-        onWheel={onWheel}
-        onKeyDown={onKeyDown}
-        onDoubleClick={() => set(defaultValue ?? min)}
+        {...handlers}
       >
-        <svg width={size} height={size}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <circle cx={cx} cy={cy} r={bodyR} className="Knob-body" />
           <circle cx={dot.x} cy={dot.y} r={dotR} className="Knob-dot" />
         </svg>
       </div>
-      {(label || mode === 'value') &&
-        (editing ? (
-          <input
-            className="Knob-input"
-            value={draft}
-            autoFocus
-            inputMode="decimal"
-            aria-label={`${label} value`}
-            onChange={(e) => setDraft(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                commitEdit();
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                cancelEdit();
-              }
-            }}
-            onBlur={cancelEdit}
-          />
-        ) : (
-          <div className="Knob-caption" onDoubleClick={editable ? startEdit : undefined}>
-            <span className="Knob-caption-label">
-              {mode === 'value' ? `${shown}${unit ? ` ${unit}` : ''}` : label}
+      {(label || mode === 'value') && (
+        <div
+          className={`Knob-caption${editing ? ' Knob-caption--editing' : ''}`}
+          onDoubleClick={editable && !disabled && !editing ? startEdit : undefined}
+        >
+          <span className="Knob-caption-label">
+            {mode === 'value' ? <KnobValue shown={shown} unit={unit} /> : label}
+          </span>
+          {mode === 'label' && (
+            <span className="Knob-caption-value">
+              <KnobValue shown={shown} unit={unit} />
             </span>
-            {mode === 'label' && (
-              <span className="Knob-caption-value">
-                {shown}
-                {unit ? ` ${unit}` : ''}
-              </span>
-            )}
-          </div>
-        ))}
+          )}
+          {editing && (
+            <input
+              className="Knob-input"
+              value={draft}
+              autoFocus
+              inputMode="decimal"
+              aria-label={`${label} value`}
+              onChange={(e) => setDraft(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitEdit();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  cancelEdit();
+                }
+              }}
+              onBlur={cancelEdit}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -265,6 +163,7 @@ interface EnumKnobProps<T extends number | string> {
   options: KnobOption<T>[];
   size?: number;
   defaultValue?: T;
+  disabled?: boolean;
 }
 
 export function EnumKnob<T extends number | string>({
@@ -273,6 +172,7 @@ export function EnumKnob<T extends number | string>({
   options,
   size,
   defaultValue,
+  disabled = false,
 }: EnumKnobProps<T>) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const optionLabel = options[index]?.label ?? '';
@@ -290,6 +190,7 @@ export function EnumKnob<T extends number | string>({
       size={size}
       decimals={0}
       editable={false}
+      disabled={disabled}
       format={(i) => options[Math.round(i)]?.label ?? ''}
       onChange={(i) => {
         const o = options[Math.round(i)];

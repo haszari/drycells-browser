@@ -13,7 +13,7 @@ interface SelectFieldProps extends SelectProps {
 // chevron is always shown, on the side opposite the text so it never collides
 // with the value (styling lives in index.scss: `.SelectField--*`).
 const SelectField = forwardRef<HTMLInputElement, SelectFieldProps>(function SelectField(
-  { mode = 'field', align = 'left', className, ...rest },
+  { mode = 'field', align = 'left', className, comboboxProps, ...rest },
   ref
 ) {
   const chevron = <ChevronDown size={14} />;
@@ -23,6 +23,11 @@ const SelectField = forwardRef<HTMLInputElement, SelectFieldProps>(function Sele
   return (
     <Select
       {...rest}
+      comboboxProps={{
+        position: align === 'right' ? 'bottom-end' : 'bottom-start',
+        offset: 0,
+        ...comboboxProps,
+      }}
       ref={ref}
       className={classes}
       // chevron on the side opposite the text; null suppresses Mantine's default

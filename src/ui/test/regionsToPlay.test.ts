@@ -21,7 +21,7 @@ function mkDrycell(regions: Drycell['regions']): Drycell {
     drycell: { slug: 't', title: 't', bpm: 120, key: null, rating: 0, tags: [], firstBeatSec: 0 },
     effects: [],
     regions,
-    perform: [],
+    macros: [],
   };
 }
 

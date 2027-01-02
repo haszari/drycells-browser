@@ -37,24 +37,26 @@ export default function RegionEditor({
   return (
     <div className="RegionEditor">
       {regions.length > 0 && (
-        <div className="RegionEditor-head">
+        <div className="DataTable-head RegionEditor-head">
           <span />
           <span />
-          <span className="RegionEditor-th">id</span>
-          <span className="RegionEditor-th RegionEditor-th--right">type</span>
-          <span className="RegionEditor-th RegionEditor-th--right">category</span>
-          <span className="RegionEditor-th RegionEditor-th--center">start</span>
-          <span className="RegionEditor-th RegionEditor-th--right RegionEditor-th--length">length</span>
-          <span className="RegionEditor-th RegionEditor-th--right">tail</span>
-          <span className="RegionEditor-th">scene</span>
-          <span className="RegionEditor-th">label</span>
+          <span className="DataTable-th">id</span>
+          <span className="DataTable-th DataTable-th--right">type</span>
+          <span className="DataTable-th DataTable-th--right">category</span>
+          <span className="DataTable-th DataTable-th--center">start</span>
+          <span className="DataTable-th DataTable-th--right RegionEditor-th--length">length</span>
+          <span className="DataTable-th DataTable-th--right">tail</span>
+          <span className="DataTable-th">scene</span>
+          <span className="DataTable-th">label</span>
           <span />
         </div>
       )}
 
-      {regions.map((r, i) => (
+      {regions.length > 0 && (
+        <div className="RegionEditor-rows">
+          {regions.map((r, i) => (
         <div
-          className="RegionEditor-row"
+          className="DataTable-row RegionEditor-row"
           key={i}
           style={{
             background: r.disabled
@@ -132,13 +134,15 @@ export default function RegionEditor({
             decimalScale={2}
           />
 
-          <Autocomplete size="xs" aria-label="scene" data={sceneSuggestions} value={r.scene ?? ''} onChange={(v) => patch(i, { scene: v || undefined })} />
+          <Autocomplete size="xs" aria-label="scene" data={sceneSuggestions} value={r.scene ?? ''} onChange={(v) => patch(i, { scene: v || undefined })} comboboxProps={{ position: 'bottom-start', offset: 0 }} />
           <TextInput size="xs" aria-label="label" value={r.label ?? ''} onChange={(e) => patch(i, { label: e.target.value || undefined })} />
           <ActionIcon size="sm" variant="transparent" onClick={() => removeRegion(i)}>
             <Trash2 size={14} />
           </ActionIcon>
         </div>
-      ))}
+          ))}
+        </div>
+      )}
 
       <Group gap="xs" mt="sm">
         <Button size="xs" variant="subtle" leftSection={<Plus size={14} />} onClick={onAddRegion} loading={adding}>

@@ -16,19 +16,28 @@ drycell:                  # canonical order: required/standard first, free-form 
 
 effects:                  # independent multi-effects units, targeted at a category
   - category: bass
+    level:
+      fader: 1
+      gain: 0             # ±24 dB trim
     filter:
-      mode: lowpass
+      mode: lowpass       # off / lowpass / bandpass / highpass
       cutoff: 2000
       q: 1.0
+    delay:
+      send: 1
+      feedback: 0.5
+      time: 1             # beats
+      filter:             # nested prefilter module
+        mode: highpass
+        cutoff: 500
+      wet: 0.25
     reverb:
-      mix: 0.30
-      decay: 2.5
-      size: 0.70
+      send: 1
+      decay: 0.3         # 0–1 (shown as %); maps IR length up to 8 s
+      character: 0.7      # density/texture morph
+      wet: 0.3
   - category: drums       # category-wide unit (all drums regions)
-    reverb:
-      mix: 0.30
-      decay: 2.5
-      size: 0.70
+    reverb: {}            # empty block = enabled at defaults (sparse: no defaults saved)
 
 regions:                  # flat, file/timeline order
   # canonical key order: id, type, start, length, tail, category, scene, label, disabled
@@ -56,19 +65,23 @@ regions:                  # flat, file/timeline order
     length: 0.4
     category: hit
 
-perform:                  # song-level macros (knobs 0–1)
-  - id: tone
-    name: Tone
-    default: 0.5
-    map:
+macros:                  # song-level macro controls (knobs 0–1)
+  - slug: tone
+    default: 0.5          # 0–1; the load position
+    mappings:
       - target: category:drums.reverb.decay   # <target>.<kind>.<param>
-        segment: [0.0, 0.5]
-        range: [0.5, 4.0]
-        curve: exp
+        segment: [0.0, 0.5]   # start pos / end pos (active part of the knob)
+        range: [0, 1]         # value min / value max (preset default)
+        curve: 0              # -10..+10; 0 linear, − slow→fast, + fast→slow
       - target: category:bass.filter.cutoff
         segment: [0.5, 1.0]
         range: [200, 12000]
-        curve: lin
+        curve: -5
+        disabled: true        # optional; stored but skipped, static param value applies
+      - target: category:bass.delay.filter.cutoff   # nested prefilter param
+        segment: [0.0, 1.0]
+        range: [200, 12000]
+        curve: -5
 ```
 
 ## Rules
@@ -77,8 +90,10 @@ perform:                  # song-level macros (knobs 0–1)
 - A loop region's `tail` (beats) rings past its loop point (`start + length`); absent = 0.
 - `id` unique within each list. fx has no id — keyed by kind.
 - Import drops legacy `channel` region values, the `channels` block and channel-targeted effect units; export never writes them.
-- effects target a category (independent effect units).
+- effects target a category (independent effect units); chain order level → filter → delay → reverb; sparse params resolve from shared defaults.
 - A scene group is derived at play time: categories sharing a scene value collapse into one scene group, transitively.
 - Un-scened region = always plays.
-- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last).
+- Legacy macro shape (`perform`, `id`/`name`, `map`, `curve: lin|exp|log`) is accepted on import and migrated; export writes `macros` with numeric `curve`.
+- Effects schema migration (`timeBeats → time`, `size → character`, macro target paths) was applied once; old effect keys are unsupported.
+- Canonical order: drycell `slug, title, bpm, key, rating, firstBeatSec, tags`; region `id, type, start, length, tail, category, scene, label, disabled` (custom keys last); macro `slug, default, mappings`; mapping `target, segment, range, curve, disabled`. One mapping per effect param across all macros; duplicate targets are dropped on canonical export.
 - Strings quoted only when required; booleans literal; numbers for time/params.

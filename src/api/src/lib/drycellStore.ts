@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIO_EXT, PLAYABLE_AUDIO_EXT, filenameVariant, parseHints, slugify } from './filename';
 import { parseSidecar, stringifySidecar } from './yamlSidecar';
-import type { CategoryName, Drycell, DrycellMeta, EffectUnit, Region } from '../types';
+import { EFFECT_ORDER, EFFECT_ROW_KEYS, PREFILTER_PARAM_KEYS, isPrefilterKey } from '../../../shared/effects';
+import type { CategoryName, Drycell, DrycellMeta, EffectUnit, Macro, MacroMapping, Region } from '../types';
 
 export const SIDECAR_SUFFIX = '.drycell.yaml';
 
@@ -155,11 +156,80 @@ const EMPTY: Drycell = {
   },
   effects: [],
   regions: [],
-  perform: [],
+  macros: [],
 };
 
 function asRecord(v: unknown): Record<string, any> {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, any>) : {};
+}
+
+// Curve is a number -10..+10 (0 linear, negative slow→fast, positive fast→slow).
+// Legacy named curves are accepted on import only (lin→0, exp→-3, log→+3);
+// export always writes the number.
+const CURVE_ALIASES: Record<string, number> = { lin: 0, exp: -3, log: 3 };
+
+function normalizeCurve(v: unknown): number {
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.min(10, Math.max(-10, v));
+  if (typeof v === 'string' && v in CURVE_ALIASES) return CURVE_ALIASES[v];
+  return 0;
+}
+
+function toPair(v: unknown): [number, number] | undefined {
+  if (!Array.isArray(v) || v.length < 2) return undefined;
+  const a = typeof v[0] === 'number' ? v[0] : NaN;
+  const b = typeof v[1] === 'number' ? v[1] : NaN;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return undefined;
+  return [a, b];
+}
+
+function canonicalizeMapping(raw: unknown): MacroMapping | null {
+  const rec = asRecord(raw);
+  if (typeof rec.target !== 'string' || rec.target.length === 0) return null;
+  const range = toPair(rec.range);
+  if (!range) return null;
+  const mapping: MacroMapping = { target: rec.target } as MacroMapping;
+  const segment = toPair(rec.segment);
+  if (segment) mapping.segment = segment;
+  mapping.range = range;
+  mapping.curve = normalizeCurve(rec.curve);
+  if (rec.disabled === true) mapping.disabled = true;
+  return mapping;
+}
+
+// Macros: accept `macros` (canonical) or legacy `perform`; per macro accept
+// `slug` else `id` else slugified `name`; `mappings` else `map`. One slug per
+// drycell (duplicates dropped, first wins).
+function canonicalizeMacros(raw: unknown): Macro[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Macro[] = [];
+  const seen = new Set<string>();
+  const seenTargets = new Set<string>();
+  for (const p of raw) {
+    const rec = asRecord(p);
+    let slug =
+      typeof rec.slug === 'string' && rec.slug.length > 0
+        ? rec.slug
+        : typeof rec.id === 'string' && rec.id.length > 0
+          ? rec.id
+          : typeof rec.name === 'string' && rec.name.length > 0
+            ? slugify(rec.name)
+            : '';
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    const defaultVal = typeof rec.default === 'number' && Number.isFinite(rec.default) ? rec.default : 0.5;
+    const rawMappings = Array.isArray(rec.mappings) ? rec.mappings : Array.isArray(rec.map) ? rec.map : [];
+    const mappings = rawMappings
+      .map(canonicalizeMapping)
+      .filter((m): m is MacroMapping => m !== null)
+      .filter((m) => {
+        if (seenTargets.has(m.target)) return false; // one mapping per target across all macros
+        seenTargets.add(m.target);
+        return true;
+      });
+    if (mappings.length === 0) continue; // a macro needs at least one mapping
+    out.push({ slug, default: Math.min(1, Math.max(0, defaultVal)), mappings });
+  }
+  return out;
 }
 
 // Rebuild in canonical key order with defaults. Lenient on input.
@@ -169,11 +239,36 @@ export function canonicalize(raw: unknown, source?: string): Drycell {
   const meta = asRecord(r.drycell);
   const metaTitle = typeof meta.title === 'string' ? meta.title : '';
 
-  // independent effect units (flattened: effect kinds are direct keys; target is category)
+  // independent effect units: level/filter/delay/reverb direct keys, target is category
   const effects: EffectUnit[] = [];
   const seenEffectTargets = new Set<string>();
   const rawEffects = Array.isArray(r.effects) ? r.effects : [];
-  const KIND_KEYS = ['filter', 'delay', 'reverb'];
+
+  const normaliseEffectParams = (kind: string, p: Record<string, any>): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    for (const key of EFFECT_ROW_KEYS[kind as keyof typeof EFFECT_ROW_KEYS]) {
+      if (isPrefilterKey(kind as keyof typeof EFFECT_ROW_KEYS, key)) {
+        const rawFilter = p.filter;
+        if (rawFilter && typeof rawFilter === 'object' && !Array.isArray(rawFilter)) {
+          const pf = asRecord(rawFilter);
+          const nested: Record<string, unknown> = {};
+          for (const fk of PREFILTER_PARAM_KEYS) if (pf[fk] !== undefined) nested[fk] = pf[fk];
+          for (const [fk, fv] of Object.entries(pf)) {
+            if (!PREFILTER_PARAM_KEYS.includes(fk as (typeof PREFILTER_PARAM_KEYS)[number])) nested[fk] = fv;
+          }
+          if (Object.keys(nested).length > 0) out.filter = nested;
+        }
+      } else if (p[key] !== undefined) {
+        out[key] = p[key];
+      }
+    }
+    // unknown/custom keys last
+    for (const [k, v] of Object.entries(p)) {
+      if (!EFFECT_ROW_KEYS[kind as keyof typeof EFFECT_ROW_KEYS].includes(k)) out[k] = v;
+    }
+    return out;
+  };
+
   for (const e of rawEffects) {
     const eRec = asRecord(e);
     const unit: EffectUnit = {};
@@ -189,11 +284,13 @@ export function canonicalize(raw: unknown, source?: string): Drycell {
     }
     seenEffectTargets.add(cat);
     unit.category = cat as CategoryName;
-    for (const kind of KIND_KEYS) {
-      const p = asRecord(eRec[kind]);
-      if (Object.keys(p).length > 0) (unit as Record<string, unknown>)[kind] = p;
+    for (const kind of EFFECT_ORDER) {
+      const rawKind = eRec[kind];
+      if (!rawKind || typeof rawKind !== 'object' || Array.isArray(rawKind)) continue;
+      const out = normaliseEffectParams(kind, asRecord(rawKind));
+      (unit as Record<string, unknown>)[kind] = out;
     }
-    if (!unit.filter && !unit.delay && !unit.reverb) continue; // no effects — drop
+    if (!EFFECT_ORDER.some((k) => (unit as Record<string, unknown>)[k] !== undefined)) continue;
     effects.push(unit);
   }
 
@@ -217,7 +314,7 @@ export function canonicalize(raw: unknown, source?: string): Drycell {
     return out as unknown as Region;
   });
 
-  const perform = Array.isArray(r.perform) ? r.perform : [];
+  const macros = canonicalizeMacros(Array.isArray(r.macros) ? r.macros : r.perform);
 
   return {
     version: typeof r.version === 'number' ? r.version : 3,
@@ -232,7 +329,7 @@ export function canonicalize(raw: unknown, source?: string): Drycell {
     },
     effects,
     regions,
-    perform,
+    macros,
   };
 }
 

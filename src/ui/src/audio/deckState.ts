@@ -58,4 +58,5 @@ export interface TransportState {
 export interface EngineState {
   transport: TransportState;
   decks: Record<string, DeckState>;
+  macroKnobs: Record<string, Record<string, number>>;
 }

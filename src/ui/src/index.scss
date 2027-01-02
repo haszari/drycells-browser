@@ -9,6 +9,16 @@
   --error: #883932; // C64 red
   --success: #55a049; // C64 green
   --pale-grey: #e7e6e2; // disabled regions
+  --control-bg: color-mix(in srgb, var(--bg) 70%, transparent); // standard control beige, lets box colour through
+  --knob-gap: 0.675em; // standard gap between large knobs (effects editor)
+
+  // shared table standards
+  --table-inset: 0.375rem;
+  --table-gap: 0.4em;
+  --table-cell-x: 0.55em;
+  --table-head-y: 0.2em;
+  --table-head-gap: 0.35em;
+  --table-row-y: 0.4em;
 
   // category colours come from drycells.config.yml via /api/config at runtime
 }
@@ -41,10 +51,11 @@ a {
   }
 }
 
-// global: flat inputs + dropdowns — no borders/backgrounds (part of the theme)
+// global: flat beige controls — every component defaults to the page beige
+// fill + ink text so boxes only supply the coloured surround.
 .mantine-Input-input {
   border: none;
-  background: transparent;
+  background: var(--control-bg);
   color: var(--ink);
   padding-left: 0.5em;
   padding-right: 0.5em;
@@ -64,6 +75,8 @@ a {
 .mantine-Input-section {
   // sections are controlled semantically per component: SelectField passes its
   // chevron section (see `.SelectField--*`); NumberInputs pass hideControls
+  background: transparent;
+  color: var(--ink);
 }
 
 // Mantine pads the input side that holds a section — the flat theme's fixed
@@ -100,22 +113,76 @@ a {
 }
 
 .mantine-Select-dropdown,
-.mantine-Popover-dropdown {
+.mantine-Popover-dropdown,
+.mantine-Combobox-dropdown,
+.mantine-Autocomplete-dropdown {
   border: none;
   box-shadow: none;
   background: var(--surface);
+  color: var(--ink);
+}
+
+.mantine-Select-dropdown [data-combobox-disabled] {
+  color: var(--muted);
+  cursor: not-allowed;
 }
 
 .mantine-NumberInput-control {
   border: none;
-  background: transparent;
+  background: var(--control-bg);
+  color: var(--ink);
+}
+
+// buttons: secondary/icon buttons share the global beige component fill
+.mantine-Button-root[data-variant='subtle'],
+.mantine-Button-root[data-variant='transparent'],
+.mantine-Button-root[data-variant='default'] {
+  background: var(--control-bg);
+  color: var(--ink);
+}
+
+.mantine-Button-root[data-variant='subtle']:hover:not(:disabled),
+.mantine-Button-root[data-variant='transparent']:hover:not(:disabled),
+.mantine-Button-root[data-variant='default']:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.mantine-Button-root[data-variant='subtle']:disabled,
+.mantine-Button-root[data-variant='transparent']:disabled,
+.mantine-Button-root[data-variant='default']:disabled {
+  background: var(--pale-grey);
   color: var(--muted);
 }
 
-// flat checkbox: unchecked = off (surface fill, muted border), checked = accent fill
+.mantine-ActionIcon-root[data-variant='transparent'],
+.mantine-ActionIcon-root[data-variant='subtle'],
+.mantine-ActionIcon-root[data-variant='default'] {
+  background: var(--control-bg);
+  color: var(--ink);
+}
+
+.mantine-ActionIcon-root[data-variant='transparent']:hover:not(:disabled),
+.mantine-ActionIcon-root[data-variant='subtle']:hover:not(:disabled),
+.mantine-ActionIcon-root[data-variant='default']:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.mantine-ActionIcon-root[data-variant='transparent']:disabled,
+.mantine-ActionIcon-root[data-variant='subtle']:disabled,
+.mantine-ActionIcon-root[data-variant='default']:disabled {
+  background: var(--pale-grey);
+  color: var(--muted);
+}
+
+// flat checkbox: unchecked = beige fill, muted border; checked = accent fill
 .mantine-Checkbox-input {
   border-color: var(--muted);
   cursor: pointer;
+}
+
+.mantine-Checkbox-input:not(:checked) {
+  background: var(--control-bg);
 }
 
 // ---- app shell (flat: whitespace hierarchy, no boxes/lines) ----
@@ -210,7 +277,7 @@ th.IndexCol--center {
 
 .IndexSort {
   border: none;
-  background: transparent;
+  background: var(--control-bg);
   color: var(--muted);
   font: inherit;
   padding: 0;
@@ -260,7 +327,7 @@ th.IndexCol--center {
   display: inline-flex;
   align-items: baseline;
   border: none;
-  background: transparent;
+  background: var(--control-bg);
   color: var(--ink);
   padding: 0 0.1em;
   line-height: 1;
@@ -668,7 +735,7 @@ audio {
   flex: 1 1 4em;
   min-width: 3em;
   border: none;
-  background: transparent;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-size: 0.8em;
@@ -756,7 +823,7 @@ button.Tag:focus-visible {
 
 .TagField-dropdown {
   position: absolute;
-  top: calc(100% + 0.2em);
+  top: 100%;
   left: 0;
   right: 0;
   z-index: 10;
@@ -782,11 +849,11 @@ button.Tag:focus-visible {
   background: var(--pale-grey);
 }
 
-.Deck-perform {
+.Deck-macros {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 1.25em;
+  gap: var(--knob-gap);
 }
 
 // ---- knob ----
@@ -796,6 +863,9 @@ button.Tag:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 0.15em;
+  // fixed box: dial size is the width; caption content never widens it
+  width: var(--knob-size, 48px);
+  min-width: var(--knob-size, 48px);
   user-select: none;
 }
 
@@ -822,45 +892,90 @@ button.Tag:focus-visible {
   fill: var(--ink);
 }
 
-// label below, snug + centred; value crossfades in while adjusting
+// mapped effect-param knob: dim mapped-range arc behind the live dot; pale
+// body signals macro ownership while staying interactive; caption shows the
+// effective value permanently.
+.Knob-arc {
+  fill: none;
+  stroke: color-mix(in srgb, var(--muted) 55%, var(--surface));
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.Knob--mapped .Knob-body {
+  fill: var(--pale-grey);
+}
+
+.Knob--mapped .Knob-caption {
+  color: var(--ink);
+}
+
+// label below, snug + centred; value crossfades in while adjusting.
+// Spans the whole knob box so the edit input has the full box width.
+// Caption font scales with knob scale so the whole control (dial + label)
+// scales together and small knobs do not leave oversized gaps.
 .Knob-caption {
+  position: relative;
   display: grid;
   align-items: center;
   justify-items: center;
-  font-size: 0.72em;
+  width: 100%;
+  overflow: hidden;
+  font-size: calc(0.72em * var(--knob-scale, 1));
   line-height: 1.2;
-  min-width: 3.5em;
   cursor: text;
 }
 
 .Knob-caption-label,
 .Knob-caption-value {
   grid-area: 1 / 1;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
   white-space: nowrap;
+  text-align: center;
+  text-overflow: clip;
   font-variant-numeric: tabular-nums;
   transition: opacity 120ms ease;
+}
+
+// space + unit sit smaller (60%) so values like "20.00 kHz" fit the fixed box
+.Knob-unit {
+  font-size: 60%;
 }
 
 .Knob-caption-value {
   opacity: 0;
 }
 
-// value entry on double-click: same box as the caption, no layout shift
+.Knob-caption--editing .Knob-caption-label,
+.Knob-caption--editing .Knob-caption-value {
+  visibility: hidden;
+}
+
+// value entry on double-click: overlays the whole caption box, never changes
+// the knob's footprint (spans stay in layout, hidden)
 .Knob-input {
+  position: absolute;
+  inset: 0;
   box-sizing: border-box;
   width: 100%;
-  min-width: 3.5em;
+  min-width: 0;
   margin: 0;
-  padding: 0 0.1em;
+  padding: 0;
   border: none;
-  border-bottom: 1px solid var(--muted);
-  background: none;
+  background: var(--control-bg);
+  color: var(--ink);
   outline: none;
   font: inherit;
-  font-size: 0.72em;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   text-align: center;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
 }
 
 // the label↔value crossfade applies only in label mode; value mode's caption
@@ -877,55 +992,96 @@ button.Tag:focus-visible {
   cursor: default;
 }
 
-.Knob-input {
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.72em;
-  line-height: 1.2;
-  text-align: center;
-  padding: 0;
-  min-width: 3.5em;
-  outline: none;
+.Knob--disabled .Knob-dial {
+  cursor: default;
+}
 
-  &:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
+.Knob--disabled .Knob-body {
+  fill: var(--pale-grey);
+}
+
+.Knob--disabled .Knob-dot {
+  fill: var(--muted);
+}
+
+.Knob--disabled .Knob-caption {
+  color: var(--muted);
+  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .Knob-caption-label,
-  .Knob-caption-value,
-  .FxEditor-knobs-wrap {
+  .Knob-caption-value {
     transition: none;
   }
+}
+
+// ---- shared grid tables ----
+
+.DataTable-head,
+.DataTable-row {
+  display: grid;
+  gap: var(--table-gap);
+  align-items: center;
+  padding-left: var(--table-cell-x);
+  padding-right: var(--table-cell-x);
+  color: var(--ink);
+}
+
+.DataTable-row {
+  padding-top: var(--table-row-y);
+  padding-bottom: var(--table-row-y);
+}
+
+.DataTable-head {
+  padding-top: var(--table-head-y);
+  padding-bottom: var(--table-head-y);
+  margin-bottom: var(--table-head-gap);
+  color: var(--table-head-color, var(--muted));
+}
+
+// variation for a head sharing the same background box as its rows (macro panel)
+.DataTable-head--flush {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.DataTable-th {
+  font-size: 0.7em;
+  white-space: nowrap;
+  text-transform: lowercase;
+  letter-spacing: 0;
+  padding-left: var(--table-inset);
+}
+
+.DataTable-th--right {
+  text-align: right;
+  padding-left: 0;
+  padding-right: var(--table-inset);
+}
+
+.DataTable-th--center {
+  text-align: center;
+  padding: 0;
 }
 
 // ---- region editor ----
 
 .RegionEditor {
   margin-top: 2.5em;
-  // shared tokens (root-relative: heading text is 0.7em, input text is xs — em would resolve differently for each)
-  --re-inset: 0.375rem;
   --re-stepper: 1.125rem; // ActionIcon xs
-  --re-gap: 0.15rem;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .RegionEditor .mantine-Input-input {
-  padding-left: var(--re-inset);
-  padding-right: var(--re-inset);
+  padding-left: var(--table-inset);
+  padding-right: var(--table-inset);
 }
 
 .RegionEditor-row,
 .RegionEditor-head {
-  display: grid;
-  grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 56px 70px minmax(80px, 1fr) 28px;
-  gap: 0.4em;
-  align-items: center;
-  padding: 0.2em 0.5em;
-  color: var(--ink);
+  grid-template-columns: 28px 28px 70px 72px 80px 84px 76px 56px 70px 140px 28px;
 
   .mantine-ActionIcon-root {
     color: var(--ink);
@@ -936,43 +1092,43 @@ button.Tag:focus-visible {
   }
 }
 
-.RegionEditor-head {
-  color: var(--muted);
-  margin-bottom: 0.25em;
+.RegionEditor-rows {
+  border-radius: 4px;
+  overflow: hidden;
 }
 
-.RegionEditor-th {
-  font-size: 0.7em;
-  white-space: nowrap;
-  text-transform: lowercase;
-  letter-spacing: 0;
-  padding-left: var(--re-inset);
-}
-
-.RegionEditor-th--right {
-  text-align: right;
-  padding-left: 0;
-  padding-right: var(--re-inset);
-}
-
-.RegionEditor-th--center {
-  text-align: center;
-  padding: 0;
-}
-
-// length heading sits over the number: skip the stepper chrome + gap + input inset
+// length heading sits over the number: skip the stepper chrome + input inset
 .RegionEditor-th--length {
-  padding-right: calc(var(--re-stepper) + var(--re-gap) + var(--re-inset));
+  padding-right: calc(var(--re-stepper) + var(--table-inset));
 }
 
 .RegionEditor-group {
   display: flex;
-  align-items: center;
-  gap: var(--re-gap);
+  align-items: stretch;
+  gap: 0;
+  background: var(--control-bg);
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .RegionEditor-group .mantine-NumberInput-root {
   flex: 1;
+  min-width: 0;
+}
+
+.RegionEditor-group .mantine-Input-input {
+  background: transparent;
+  border-radius: 0;
+}
+
+// stepper arrows sit inside the same beige roundrect as the number field
+.RegionEditor-group .mantine-ActionIcon-root {
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  background: transparent;
+  border-radius: 0;
 }
 
 .RegionEditor-group--start input {
@@ -990,7 +1146,12 @@ button.Tag:focus-visible {
 .RegionEditor-stepper-btns {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
   line-height: 0;
+}
+
+.RegionEditor-stepper-btns .mantine-ActionIcon-root {
+  flex: 1 1 0;
 }
 
 
@@ -1051,8 +1212,8 @@ button.Tag:focus-visible {
   width: 1.125rem;
   height: 1.125rem;
   border: none;
-  background: transparent;
-  color: inherit;
+  background: var(--control-bg);
+  color: var(--ink);
   padding: 0;
   border-radius: 3px;
   cursor: pointer;
@@ -1097,6 +1258,30 @@ button.Tag:focus-visible {
 .VocabPill--tag {
   background: var(--accent);
   color: var(--bg);
+}
+
+// the editable input and remove icon are parts of the pill, not extra controls
+.VocabPill .IconButton {
+  background: transparent;
+  color: inherit;
+}
+
+// focus applies to the whole control, not the inner input/icon
+.VocabPill:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.VocabPill .IconButton:focus-visible {
+  outline: none;
+}
+
+.VocabPill .IconButton:hover {
+  background: var(--pale-grey);
+}
+
+.VocabPill--tag .IconButton:hover {
+  background: var(--accent-ink);
 }
 
 .VocabPill--drag {
@@ -1154,25 +1339,123 @@ button.Tag:focus-visible {
 }
 
 .VocabPill-input:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-.VocabPill--tag .VocabPill-input:focus-visible {
-  outline-color: var(--bg);
+  outline: none;
 }
 
 .Drycell-edit-btn {
   align-self: center;
 }
 
+// ---- shared pills (effect toggles / radio groups) ----
+
+.PillToggle {
+  border: none;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.32em 0.8em;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.PillToggle:hover {
+  background: var(--pale-grey);
+  color: var(--ink);
+}
+
+.PillToggle--on {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.PillToggle--on:hover {
+  background: var(--accent-ink);
+}
+
+.PillToggle:disabled {
+  background: var(--pale-grey);
+  color: var(--ink);
+  cursor: default;
+}
+
+.PillToggle:focus-visible,
+.PillRadio-option:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.PillRadio-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+}
+
+.PillRadio {
+  display: inline-flex;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.PillRadio-option {
+  border: none;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding: 0.32em 0.7em;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.PillRadio-option:hover {
+  background: var(--pale-grey);
+  color: var(--ink);
+}
+
+.PillRadio-option--selected,
+.PillRadio-option--selected:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.PillRadio-label {
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.PillRadio-group--sm .PillRadio-option {
+  font-size: 0.72em;
+  padding: 0.25em 0.55em;
+}
+
+.PillRadio-group--sm .PillRadio-label {
+  font-size: 0.72em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .PillToggle,
+  .PillRadio-option {
+    transition: none;
+  }
+}
+
 // ---- fx editor ----
 
 .FxEditor {
   margin-top: 2.5em;
+  --fx-gap: var(--knob-gap);
 }
 
 .FxEditor-unit {
+  width: fit-content;
+  max-width: 100%;
   border-radius: 4px;
   padding: 0.5em 0.6em 0.6em;
   margin-bottom: 1em;
@@ -1187,7 +1470,7 @@ button.Tag:focus-visible {
   color: var(--ink);
 }
 
-// filter | delay | reverb boxes side by side; wrap when there is no room
+// effect blocks stack horizontally and wrap when there is no room
 .FxEditor-effects {
   display: flex;
   flex-wrap: wrap;
@@ -1197,47 +1480,432 @@ button.Tag:focus-visible {
 
 .FxEditor-effect {
   flex: 0 1 auto;
-  background: var(--surface);
+  background: var(--bg);
   border-radius: 4px;
   padding: 0.5em;
+  max-width: 100%;
 }
 
-.FxEditor-effect-head {
+// effect blocks stack horizontally and wrap when there is no room
+.FxEditor-effects {
   display: flex;
-  align-items: center;
-  gap: 0.4em;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6em;
 }
 
-.FxEditor-effect--on .FxEditor-effect-head {
-  margin-bottom: 0.6em;
+.FxEditor-effect {
+  flex: 0 1 auto;
+  background: var(--bg);
+  border-radius: 4px;
+  padding: 0.5em;
+  max-width: 100%;
 }
 
-.FxEditor-effect-head .mantine-Checkbox-label {
-  font-size: 0.8em;
-}
-
-// collapse/expand the knobs row (fast height transition; width hugs the name when off)
-.FxEditor-knobs-wrap {
+// two-row grid, column-major: header cell (effect toggle / prefilter mode)
+// above its knob cell. Knob columns set the track widths; header cells use
+// inline-size containment so wider pills never widen knob columns.
+.FxEditor-effect-grid {
   display: grid;
-  grid-template-rows: 0fr;
-  width: 0;
-  overflow: hidden;
-  transition: grid-template-rows 120ms ease;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  align-items: end;
+  column-gap: var(--fx-gap);
+  row-gap: 0.6em;
+  transition: row-gap 180ms ease;
 }
 
-.FxEditor-effect--on .FxEditor-knobs-wrap {
-  grid-template-rows: 1fr;
-  width: auto;
+.FxEditor-effect-grid--single {
+  grid-template-columns: max-content;
+}
+
+.FxEditor-effect-grid--cols {
+  column-gap: 0;
+}
+
+.FxEditor-effect--on .FxEditor-effect-grid--cols .FxEditor-cell--top {
+  contain: inline-size;
+}
+
+.FxEditor-cell {
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.FxEditor-cell--bottom {
+  min-width: 0;
+  max-width: 30em;
+  max-height: 12em;
+  margin-right: var(--fx-gap);
+  opacity: 1;
+  overflow: hidden;
+  transition: max-width 180ms ease, max-height 180ms ease, opacity 160ms ease, margin-right 160ms ease;
+}
+
+.FxEditor-cell--bottom:last-child {
+  margin-right: 0;
+}
+
+.FxEditor-cell.FxEditor-cell--hidden {
+  max-width: 0;
+  max-height: 0;
+  margin-right: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-effect-grid {
+  column-gap: 0;
+  row-gap: 0;
+}
+
+.FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-cell--bottom {
+  max-width: 0;
+  max-height: 0;
+  margin-right: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.FxEditor-cell--prefilter {
+  justify-content: center;
+  max-width: 20em;
+  max-height: 4em;
+  opacity: 1;
+  overflow: hidden;
+  transition: max-width 180ms ease, max-height 180ms ease, opacity 160ms ease;
+}
+
+.FxEditor-cell--prefilter-params {
+  justify-content: center;
+}
+
+.FxEditor-effect:not(.FxEditor-effect--on) .FxEditor-cell--prefilter {
+  max-width: 0;
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.FxEditor-head-inline {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55em;
+  white-space: nowrap;
+  width: max-content;
+  flex-shrink: 0;
+}
+
+.FxEditor-prefilter-head {
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.FxEditor-cell-inner {
+  width: max-content;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--fx-gap);
 }
 
 .FxEditor-knobs {
   display: flex;
-  align-items: center;
-  gap: 0.75em;
+  align-items: flex-end;
+  gap: var(--fx-gap);
   flex-wrap: wrap;
-  overflow: hidden;
   min-height: 0;
   min-width: 0;
+}
+
+// regular filter: cutoff/q/mix snug; spare width from the wider mode selector
+// expands between q and mix
+.FxEditor-filter-knobs {
+  width: 100%;
+}
+
+.FxEditor-filter-knobs > *:last-child {
+  margin-left: auto;
+}
+
+// prefilter mode pill sits in the top row, bottom-aligned with effect toggle;
+// when expanded its column is directly above the prefilter knobs
+@media (prefers-reduced-motion: reduce) {
+  .FxEditor-effect-grid,
+  .FxEditor-cell--bottom,
+  .FxEditor-cell--prefilter {
+    transition: none;
+  }
+}
+
+// ---- macro editor ----
+
+.MacroEditor {
+  margin-top: 2.5em;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.MacroEditor-row {
+  --macro-tab-pad-y: 0.45em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.MacroEditor-row > .mantine-Button-root {
+  align-self: flex-end;
+  margin-left: calc(var(--knob-gap) / 2);
+  margin-bottom: var(--macro-tab-pad-y);
+}
+
+.MacroEditor-knob {
+  position: relative;
+  // tab boxes sit flush; half the standard knob gap on each side keeps dial
+  // spacing equal to effects editor large knobs
+  padding: var(--macro-tab-pad-y) calc(var(--knob-gap) / 2);
+  border-radius: 4px;
+}
+
+// open macro: its knob + gear sit in a tab coloured with the blended mapping
+// categories, connected down to the matching coloured edit panel.
+.MacroEditor-knob--open {
+  background: var(--macro-color);
+  border-radius: 4px 4px 0 0;
+}
+
+// caption text sits directly on the coloured tab: use the contrast-safe theme ink
+.MacroEditor-knob--open .Knob-caption {
+  color: var(--macro-contrast);
+}
+
+// disclosure triangle at the top-left of the tab; plain filled icon, no
+// box/border. Same top/left offset keeps padding from the tab colour edge equal;
+// 24px square gives a reasonable click target without adding visual chrome.
+.MacroEditor-disclosure {
+  --disclosure-offset: -0.1em;
+  position: absolute;
+  top: var(--disclosure-offset);
+  left: var(--disclosure-offset);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.MacroEditor-disclosure svg {
+  display: block;
+  transition: transform 120ms ease;
+}
+
+.MacroEditor-disclosure--open svg {
+  transform: rotate(90deg);
+}
+
+.MacroEditor-knob--open .MacroEditor-disclosure {
+  color: var(--macro-contrast);
+}
+
+.MacroEditor-disclosure:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.MacroEditor-panel {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0;
+  padding: 0.5em 0.55em 0.55em;
+  border-radius: 4px;
+  background: var(--macro-color);
+  color: var(--ink);
+}
+
+.MacroEditor-panel--first {
+  border-top-left-radius: 0;
+}
+
+.MacroEditor-settings {
+  width: 11.25rem; // ~180px
+  max-width: 100%;
+  margin-bottom: 0.6em;
+}
+
+.MacroEditor-table {
+  width: max-content;
+  max-width: 100%;
+  --table-head-color: var(--macro-contrast);
+}
+
+.MacroEditor-table .mantine-Input-input {
+  padding-left: var(--table-inset);
+  padding-right: var(--table-inset);
+}
+
+// numeric cells are right-aligned
+.MacroEditor-table .mantine-NumberInput-input {
+  text-align: right;
+}
+
+.MacroEditor-row-item,
+.MacroEditor-head {
+  grid-template-columns: 24px 180px 96px 96px 56px 64px 64px 28px;
+
+  .mantine-ActionIcon-root {
+    color: var(--ink);
+  }
+}
+
+.MacroEditor-table .CompactKnob-field {
+  justify-content: center;
+  text-align: center;
+}
+
+.MacroEditor-table .CompactKnob-input {
+  text-align: center;
+}
+
+.MacroEditor-row-item--disabled {
+  background: var(--pale-grey);
+  color: var(--muted);
+  border-radius: 4px;
+
+  .mantine-ActionIcon-root {
+    color: var(--muted);
+  }
+}
+
+
+
+.CompactKnob {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.CompactKnob-field {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 1.875rem; // Mantine xs input height
+  padding: 0 var(--table-inset);
+  border: none;
+  border-radius: 4px;
+  background: var(--control-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs, 0.75rem);
+  line-height: var(--mantine-line-height-xs, 1.45);
+  cursor: ns-resize;
+  user-select: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.CompactKnob-field:focus-visible {
+  outline: 1px solid var(--muted);
+  outline-offset: -1px;
+}
+
+.CompactKnob-value {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+.CompactKnob-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.CompactKnob-field--editing {
+  cursor: text;
+}
+
+.CompactKnob-overlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  transform: translate(-50%, -50%);
+  padding: 0.2em;
+  border-radius: 4px;
+  background: var(--control-bg);
+  pointer-events: none;
+}
+
+// ---- component library ----
+
+.ComponentLibrary-title {
+  font-size: 1.8em;
+  font-weight: 700;
+  margin: 0 0 1em;
+}
+
+.ComponentLibrary-section {
+  margin-bottom: 2.25em;
+}
+
+.ComponentLibrary-section h2 {
+  font-size: 1.05em;
+  font-weight: 700;
+  margin: 0 0 0.65em;
+}
+
+.ComponentLibrary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1em;
+}
+
+.ComponentLibrary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35em;
+}
+
+.ComponentLibrary-note {
+  font-size: 0.7em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.ComponentLibrary-colourbox {
+  border-radius: 4px;
+  padding: 0.5em 0.65em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.ComponentLibrary-colourbox--blue { background: #068fc8; }
+.ComponentLibrary-colourbox--red { background: #cc3143; }
+.ComponentLibrary-colourbox--yellow { background: #e6c043; }
+
+.ConfigEditor-components-link {
+  margin-top: 1.5em;
 }
 
 // ---- modal (flat) ----

@@ -94,7 +94,10 @@ function DeckSlot({ deckId, index, categoryConfig }: SlotProps) {
         <Deck
           key={drycell.drycell.slug}
           id={deckId}
-          drycell={drycell}
+          regions={drycell.regions}
+          bpm={drycell.drycell.bpm ?? 120}
+          firstBeatSec={drycell.drycell.firstBeatSec ?? 0}
+          macros={drycell.macros}
           categoryConfig={categoryConfig}
           controller={controller}
           soloEnabled={false}

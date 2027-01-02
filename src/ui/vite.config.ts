@@ -10,6 +10,9 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       port: uiPort,
+      fs: {
+        allow: ['../..'],
+      },
       proxy: {
         '/api': `http://localhost:${apiPort}`,
       },

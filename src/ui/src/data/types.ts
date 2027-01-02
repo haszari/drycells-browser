@@ -1,19 +1,18 @@
 // UI-side domain types — mirror src/api/src/types.ts.
 
+import type { EffectUnit } from '../../../shared/effects';
+export type {
+  EffectUnit,
+  DelayParams,
+  FilterMode,
+  FilterParams,
+  LevelParams,
+  PrefilterParams,
+  ReverbParams,
+} from '../../../shared/effects';
+
 export type CategoryName =
   | 'drums' | 'bass' | 'lead' | 'chords' | 'sfx' | 'hit' | 'sample';
-
-export type FxEffect = Record<string, number | string>;
-export type FxChain = Record<string, FxEffect>;
-
-// Independent effect unit (multi-effects box), targeted at a category.
-// Effect kinds are direct keys (no id, no fx nesting).
-export interface EffectUnit {
-  category?: CategoryName;
-  filter?: FxEffect;
-  delay?: FxEffect;
-  reverb?: FxEffect;
-}
 
 export type RegionType = 'loop' | 'oneshot';
 
@@ -29,20 +28,20 @@ export interface Region {
   tail?: number; // beats past the loop point (start + length); absent = 0
 }
 
-export type Curve = 'lin' | 'exp' | 'log';
-
-export interface PerformMapEntry {
+// One macro→param mapping. `segment` = active knob part (start/end pos, 0–1);
+// `range` = value min/max; `curve` = -10..+10 (0 linear, − slow→fast, + fast→slow).
+export interface MacroMapping {
   target: string;
   segment?: [number, number];
   range: [number, number];
-  curve: Curve;
+  curve: number;
+  disabled?: boolean;
 }
 
-export interface PerformParam {
-  id: string;
-  name: string;
+export interface Macro {
+  slug: string;
   default: number;
-  map: PerformMapEntry[];
+  mappings: MacroMapping[];
 }
 
 export interface Drycell {
@@ -58,7 +57,7 @@ export interface Drycell {
   };
   effects: EffectUnit[];
   regions: Region[];
-  perform: PerformParam[];
+  macros: Macro[];
 }
 
 export interface DrycellIndexItem {

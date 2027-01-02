@@ -1,6 +1,17 @@
 // Domain types — the drycell object model.
 // Mirrors docs/schema-example.yaml (v3).
 
+import type { EffectUnit } from '../../shared/effects';
+export type {
+  EffectUnit,
+  DelayParams,
+  FilterMode,
+  FilterParams,
+  LevelParams,
+  PrefilterParams,
+  ReverbParams,
+} from '../../shared/effects';
+
 export type CategoryName =
   | 'drums'
   | 'bass'
@@ -9,23 +20,6 @@ export type CategoryName =
   | 'sfx'
   | 'hit'
   | 'sample';
-
-export type FxKind = 'delay' | 'reverb' | 'filter' | (string & {});
-
-// Effect params are a mix of numbers and strings (e.g. mode: lowpass).
-export type FxEffect = { kind: FxKind } & Record<string, number | string>;
-
-// Per-unit fx chain: map keyed by kind, block order = chain order.
-export type FxChain = Record<string, Omit<FxEffect, 'kind'>>;
-
-// Independent effect unit (multi-effects box), targeted at a category.
-// Effect kinds are direct keys (no id, no fx nesting).
-export interface EffectUnit {
-  category?: CategoryName;
-  filter?: FxEffect;
-  delay?: FxEffect;
-  reverb?: FxEffect;
-}
 
 export type RegionType = 'loop' | 'oneshot';
 
@@ -41,20 +35,22 @@ export interface Region {
   tail?: number; // beats past the loop point (start + length); absent = 0
 }
 
-export type Curve = 'lin' | 'exp' | 'log';
-
-export interface PerformMapEntry {
+// One macro→param mapping. `segment` is the active part of the macro knob
+// (start pos / end pos, 0–1); `range` is the param's value min / value max;
+// `curve` is continuous -10..+10 (0 linear, negative slow→fast, positive
+// fast→slow). `lin`/`exp`/`log` are accepted as import aliases only.
+export interface MacroMapping {
   target: string; // category:<name>.<kind>.<param>
   segment?: [number, number];
   range: [number, number];
-  curve: Curve;
+  curve: number;
+  disabled?: boolean;
 }
 
-export interface PerformParam {
-  id: string;
-  name: string;
+export interface Macro {
+  slug: string;
   default: number; // 0–1
-  map: PerformMapEntry[];
+  mappings: MacroMapping[];
 }
 
 export interface DrycellMeta {
@@ -72,5 +68,5 @@ export interface Drycell {
   drycell: DrycellMeta;
   effects: EffectUnit[];
   regions: Region[];
-  perform: PerformParam[];
+  macros: Macro[];
 }

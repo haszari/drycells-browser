@@ -23,7 +23,7 @@ export class FakeParam {
 export class FakeNode {
   connectedTo: unknown = null;
   outputs: unknown[] = [];
-  connect(node: unknown): void {
+  connect(node: unknown, _outputIndex?: number, _inputIndex?: number): void {
     this.connectedTo = node;
     this.outputs.push(node);
   }
@@ -67,6 +67,14 @@ export class FakeConvolver extends FakeNode {
   buffer: unknown = null;
 }
 
+export class FakeChannelMerger extends FakeNode {
+  channels: number;
+  constructor(channels: number) {
+    super();
+    this.channels = channels;
+  }
+}
+
 export class FakeAudioContext {
   currentTime = 0;
   sampleRate = 44100;
@@ -76,6 +84,7 @@ export class FakeAudioContext {
   biquads: FakeBiquad[] = [];
   delays: FakeDelay[] = [];
   convolvers: FakeConvolver[] = [];
+  mergers: FakeChannelMerger[] = [];
   resume(): Promise<void> {
     return Promise.resolve();
   }
@@ -103,6 +112,11 @@ export class FakeAudioContext {
     const c = new FakeConvolver();
     this.convolvers.push(c);
     return c;
+  }
+  createChannelMerger(channels = 2): FakeChannelMerger {
+    const m = new FakeChannelMerger(channels);
+    this.mergers.push(m);
+    return m;
   }
   createBuffer(channels: number, length: number, rate: number): unknown {
     return {

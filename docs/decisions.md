@@ -241,7 +241,7 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 - Play is disabled when there are no playable loops (`type != oneshot`, not disabled) — the exact set Play can sound.
 - Scene-group labels are always shown (single-category groups included; `~` → `other`), superseding D26's "only when more than one scope".
 - SelectField takes two orthogonal options: `mode: field | cell` (stand-alone form control vs inline grid cell — compact chevron section) and `align: left | right`. The chevron always shows, on the side opposite the text; the input reserves that side via the section padding (Mantine's per-side padding is restored by wrapper `data-with-*-section` selectors; the old input-level selector never applied). Effects target selector is `field`/left. No inline text-align overrides.
-- Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves.
+- Perform curve names: `lin | exp | log`; `invert` dropped (direction = flipped `range`). No lenient aliases; existing sidecar data migrated (`curve: linear` → `curve: lin`), supersedes D7 curves. *(Curve model superseded by D44: numeric -10..+10, with lin/exp/log as import aliases.)*
 - Nav: icon-only top bar — home (`Disc3`) + decks (`Turntable`) left, config (`Settings`) right.
 - Perform knobs sit right-aligned in the transport row (with the two-deck level knob), directly under the waveform.
 
@@ -275,3 +275,169 @@ Implementation decision record. Historical, append-only. Superseded entries are 
 
 ## D43: Tag cloud filter uses the standard tag fill
 - Index tag cloud filters share the standard dark tag fill (accent bg, page text) — same colours as every other tag; selected filters invert (surface fill, ink text), hover accent-ink. D40/D42's neutral pale-grey off state was wrong: it left the cloud looking different from all other tags.
+
+## D44: Perform params → macro controls; numeric curve -10..+10
+- Rename `perform` → `macros`, `PerformParam` → `Macro`, `PerformMapEntry` → `MacroMapping`. Per macro: `slug` (was `id`; `name` dropped — slug is the label), `default`, `mappings` (was `map`). Per mapping: `target`, `segment`, `range`, `curve`.
+- Lenient import accepts the legacy shape (`perform`, `id`/`name`, `map`) and migrates on export; supersedes D7's field names.
+- Curve is now a continuous number `-10..+10` (`t^(10^(-curve/10))`: 0 linear, negative slow→fast, positive fast→slow). `lin`/`exp`/`log` are kept as import aliases only (`lin`→0, `exp`→-3, `log`→+3), superseding D37's curve-name rule (D37 said no lenient aliases; the user asked to keep these three as aliases).
+- Macros are edited in a new `MacroEditor` below `FxEditor` in edit mode: a row of knobs (slug label, % value flash) + Add macro; gear icon per knob toggles the slug field and mapping table (curve, start pos, end pos, target, min, max, delete; Add mapping). Add macro targets the last effect param by default; deleting the last mapping deletes the macro (confirmed).
+- FX param metadata (labels, ranges, steps, units, macro-targetable params) is extracted to a shared `data/fxParams.ts` table, consumed by both `FxEditor` and `MacroEditor`.
+- Note for later: standardise id/slug naming across yml (regions use `id`, drycells and macros use `slug`).
+
+## D45: Macro editor polish — live/persist split, targeted macro sync, Deck boundaries, knob box
+- Macro editor knob: `onChange` stays the live audio path (dispatch `moveDeckMacroKnob` on every move, no draft/page update while dragging). `onChangeEnd` persists the macro `default` into the draft once per gesture end (form state for Save, not liveness). Knob keeps a transient local drag value so pointer moves rerender only the knob.
+- Targeted engine sync: `setDeckMacros` action updates `deck.macros`, reconciles `deck.knob` and skips audio work for default-only changes; mapping/slug changes re-apply static effects then macros. `DrycellPage`'s `loadDeckDrycell` effect excludes `draft.macros`; macro draft changes use the targeted effect instead of replaying the whole drycell.
+- Macro slug editing: `MacroPanel` is keyed by the committed slug; the slug input holds local draft text and commits on blur/Enter (Escape/invalid reverts). No slug/`key` mutation per keystroke.
+- Deck boundaries: `Deck` takes targeted props (`regions`, `bpm`, `firstBeatSec`, `macros`) instead of the whole `Drycell`. `DeckWaveform` owns the canvas/draw/resize effect (deps on drawn inputs only); `DeckMacros` owns local knob positions and dispatches `moveDeckMacroKnob`. `showMacros` hides deck macro knobs in edit mode (macro editor is the single macro control there).
+- Knob standard box: dial size is the minimum box width; caption and value edit input span the full box width; edit input overlays the caption (no footprint change). Duplicate `.Knob-input` CSS removed.
+- Non-macro draft edits (regions, effects and other fields) still use the existing whole-draft `loadDeckDrycell` live-reload path; other editors keep their current props.
+
+## D46: Effects redesign — shared definitions, per-effect modules, Freeverb, pills, macro presets
+- Shared `src/shared/effects.ts` is the single source for effect kinds/order (`level → filter → delay → reverb`), param specs/defaults, tweakability, mapping presets and target ordering; API canonicalization and migration use it too (API tsconfig/build paths adjusted for shared compile).
+- Effects are implemented as per-effect modules under `src/ui/src/audio/effects/` (`level`, `filter` incl shared prefilter module, `delay`, `reverb`, `freeverb`, `chain`, `params`). Routing: level fader×±24dB pre-effects; filter wet/dry crossfade (`off` bypass); delay/reverb parallel wet-send (`out = in + (in*send → prefilter → effect) * wet`) with prefilter module and Freeverb-style native-node reverb (8 comb/4 allpass per channel, decay→RT60 feedback, character→density/texture).
+- Sparse persistence: canonical export preserves only authored params (no default filling), allows empty effect blocks (`delay: {}`), orders present keys canonically; defaults resolve from shared definitions in engine/UI/macro targets. One-time migration script (`src/api/scripts/migrate-effects.ts`) rewrote existing sidecars (`timeBeats→time`, `size→character`, macro targets); old effect keys are unsupported.
+- UI: shared `PillToggle` / `PillRadio` components (`src/ui/src/components/`) replace effect checkboxes; filter/prefilter mode pill-radio includes `off` (top-level off removes filter block); configurable knob sizes 46px (tweakable 1) / 32px (70%, tweakable 2/3) with bottoms aligned.
+- Macro targets: ordered tweakable 1→2→3, unit type order, top-level before nested prefilter, display order; nested prefilter targets only when prefilter mode != off. Presets: cutoff [200,12000] curve -5; q [0.7,8] curve 0; decay [0.1,20] curve 0; feedback and all 0–1 controls [0,1] curve 0. New mappings use preset range+curve and segment [0,1]; retargeting same param key preserves range/curve/segment, different key takes new preset range+curve and keeps segment; tweakable 3 fallback full range/curve 0. Default Add macro/mapping target = first tweakable-1 target (future: last touched effect param).
+
+## D47: Delay/reverb output param renamed mix → wet
+- Delay/reverb top-level output amount is `wet` (prefilter/filter module keeps its wet/dry `mix`); canonical yml keys/order, engine, UI labels, macro target presets and tests updated. One-time migration script renames existing sidecars and macro targets (`delay.mix → delay.wet`, `reverb.mix → reverb.wet`); sidecars migrated.
+
+## D48: Macro-owned effect knobs disabled; reverb level protection
+- Effect params targeted by a macro mapping render disabled (no drag/wheel/key/edit) in FxEditor; macro ownership stays per D39/D45 until a fuller mapped-param UX lands.
+- Reverb Freeverb output gain is compensated against comb feedback (sqrt(1-g²) relative to reference 0.84) so long decay values do not build up into runaway level; numeric params are clamped to their defined ranges at application time; migration clamps out-of-range macro mapping ranges. `wet` max 1 prevents out-of-spec macro mappings from exploding gain.
+
+## D49: Reverb beef-up / extended diffusion
+- Freeverb core extended to 12 damped combs + 6 allpass diffusers per channel (from 8+4), brighter damping (12 kHz dense → 6 kHz sparse) for a more white-noise tail; decay compensation reference raised to 0.98 so 50%+ decay values build into large hall tails instead of being attenuated. Allpass DC gain ~1 kept; damping Q remains -6 dB (stable, no positive feedback).
+
+## D50: Active reverb switched to convolution IR bank
+- `src/ui/src/audio/effects/reverb/irBankConvolution.ts`: lazy cached stereo IRs (4 character profiles plate/room/hall/cathedral × decay bands 0.3/1/3/8 s, 8 s cap), normalized dense noise wash with profile pre-delay/damping/attack; two ConvolverNodes with linear 200 ms gain crossfade on band/profile change; ConvolverNode normalize false (manual IR energy normalization).
+- `reverb/index.ts` builds IR-bank convolution directly; Freeverb sits alongside as a dormant standalone module, direct-tested only.
+- IR bank limits: decay bands quantized, max 8 s; revisit after listening (more bands/FDN/Dattorro if needed).
+
+## D51: Reverb decay range 8 s + internal echo delay above 50%
+- Decay param range was 0.1–8 s (default 8 s); superseded by D52 (normalized 0–1).
+- Convolution reverb adds an internal 4-beat tempo-synced feedback delay on the wet path: above 50% decay (≈4.05 s), echo gain ramps to 0.8 and feedback to 0.25, extending long-decay tails into a large echoey hall/snare wash; short decays unchanged.
+
+## D52: Reverb decay normalized 0–1 (shown as %)
+- `reverb.decay` param is now 0–1 (UI shows 0–100%, default 1/100%) instead of seconds; maps to convolution IR bank (max 8 s) and echo amount above 50%. `decay` preset range `[0,1]`, curve 0.
+- Legacy yml decay seconds >1 migrated once to normalized `/8` clamp (`migrate-effects.ts`); Wet Paint 0.1 preserved as 0.1 (~10%). Freeverb alternate engine converts normalized decay ×8 to seconds internally.
+
+
+## D53: Macro UX — direct manipulation mappings, mapped knobs, category colour link
+- Model is direct manipulation (Ableton-style), not modulation: each effect param has at most one mapping across all macros. Canonicalization drops duplicate targets; the mapping target dropdown keeps taken targets in order but renders them muted/disabled; Add macro/mapping never picks a taken target. Disabled mappings still reserve their target until deleted.
+- Mappings gain sparse `disabled?: boolean` (canonical mapping key order `target, segment, range, curve, disabled`); `applyMacros` skips disabled mappings and `macrosSig` includes disabled so toggling re-applies static effects then enabled macros. Disabling a mapping first stamps the currently applied macro-effective value into the static effect param (combined draft update) so audio does not jump; the param becomes static/editable, and re-enabling re-overrides it.
+- Add target default chain: last touched macro-targetable effect param if free → top param in the last enabled effect unit → filter cutoff → first free target; Add macro and Add mapping share it. Last-touched is tracked in DrycellPage edit session (`FxEditor` reports knob/EnumKnob/prefilter adjustments) and reset on drycell/mode change.
+- Enabled mapped effect params render as separate `MappedParamKnob` (shares dial geometry, interaction hook and CSS with `Knob`; regular Knob has no mapped logic): pale-grey body, ink dot, one dim mapped-range arc at dot path, about 2px narrower than the dot (~4.8px at base size) in softened muted grey, live effective value permanently in caption (label in title/aria). Touch/wheel/key/typed edits inverse-map param value to the owning macro position and dispatch live `moveDeckMacroKnob`, committing macro default on gesture end; static yml value is untouched. Macro positions are observable in `EngineState.macroKnobs[deckId]`, published by lightweight updates on `moveKnob` and reconciled on load/reset/setDeckMacros; FxEditor and MacroEditor subscribe so both directions move live.
+- Changing an effect unit's category atomically rewrites all macro mapping target prefixes `category:<old>.` → `category:<new>.` preserving kind/param path, segment, range, curve, disabled (`rewriteMacroTargetCategory`, combined draft patch). Region category edits/config renames do not migrate macros.
+- Open macro's knob+gear tab and edit panel share one flat fill blended in HSL hue space from unique target categories of its enabled mappings, weighted equally; one category uses its exact configured colour, none uses surface; ink text on fill. Mapping row min/max controls are regular `Knob`s at 70% of full size (34px) with value captions.
+- Mapping retarget rule factored into `changeMappingTarget`: same param key preserves range/curve/segment/disabled, different key applies target preset range/curve and keeps segment/disabled. Mapping helpers live in `src/ui/src/data/macroMappings.ts`.
+
+
+## D54: Fixed knob width, compact units, mapped caption behaviour
+- Knob box width is fixed to dial `size` (48px regular): captions never widen it. Overlong labels clip inside the caption; the space + unit in value readouts render at 60% font so wide values (`20.00 kHz`) fit. Applies to `Knob`, `MappedParamKnob` and mapping row range knobs.
+- `MappedParamKnob` caption matches regular Knob: param label at rest, effective value flashes while adjusting (label retained in aria/title). The earlier permanently-shown effective value is superseded.
+- Cutoff formatting supplies number + dynamic unit separately (`formatCutoff` + `cutoffUnit`) so the kHz/Hz switch uses the compact unit styling.
+
+
+## D55: Mapped knob dot reflects macro effective value during drag
+- `MappedParamKnob` has no local drag value override (`useKnobInteraction` `localDrag: false`): pointer movement sends desired param value through inverse mapping to the macro position, and the dot/readout are always the reflected effective macro value (clamped to the mapped arc/spec). Previously the transient local drag value let the dot follow pointer units outside the mapped range arc until release.
+
+
+## D56: Deck macro knobs shown in edit as MappedParamKnob; always show %
+- Deck macro row is visible in edit mode too: `DrycellPage` passes `macrosMapped={editMode}`; `DeckMacros` renders `MappedParamKnob` in edit (pale body, full 0–100% mapped arc, interactive, still dispatches `moveDeckMacroKnob`) and regular `Knob` in play/deck mode.
+- Both deck macro knob variants use persistent `%` captions (`mode="value"`); `MappedParamKnob` now supports `mode: 'label' | 'value'` matching `Knob`.
+- `DeckMacros` reads observable `macroKnobs[deckId]` instead of local state, so deck knobs, MacroEditor knobs and mapped effect knobs stay in sync live.
+
+
+## D57: Deck macro caption stays label-first
+- Deck macro knobs keep normal label-at-rest / value-while-adjusting captions (slug label; value formatted as % when shown). D56's permanent-value caption is superseded; `MappedParamKnob` retains the `mode` option but deck knobs use default label mode.
+
+
+## D58: Mapped range arc drawn as centered circle dash
+- The mapped range arc is no longer an SVG arc `path` computed from endpoints/flags; it is a `<circle>` centered on the knob with `r = dotPathR` (derived directly from knob size via `knobGeometry`), drawn with `strokeDasharray` over the 270° sweep and rotated to `START_ANGLE`. This keeps the arc concentric and exact from first mount; the old SVG arc `path` used a large-arc threshold of `span > 0.5` rather than `> 2/3` (180° of the 270° sweep), so spans like the default cutoff preset selected the wrong arc center and looked misaligned until changed. SVGs include explicit `viewBox` sizing for reliable scaling.
+
+
+## D59: Global beige component fill + coloured box surrounds
+- Every UI component defaults to page beige (`--bg`) background and dark ink (`--ink`) text, globally in `index.scss`: Mantine inputs/selects/checkboxes/sections/dropdowns, subtle/transparent Mantine buttons, ActionIcons, plus raw controls (IndexSort, RatingStar, TagField input/options, Knob edit input, IconButton, VocabPill input). Controls are no longer transparent. Filled accent buttons/selected states keep their accent fills.
+- Regions: category-coloured rows are flush-stacked (no gaps or per-row radii) with vertical padding so the fill neatly surrounds the beige controls; a single wrapper rounds the whole table's outer corners (top/bottom rows) via 4px radius + overflow hidden; disabled rows remain pale grey.
+- Macro editor: panel and tab share 4px-rounded outer corners, uniform tab padding with the gear contained inside, beige controls throughout (slug input, mapping rows, Add mapping), and contrast-safe text on colour: `contrastColor()` (WCAG luminance against theme `--surface` vs `--ink`) drives column headings, open-knob caption, and config colour-box names via `--macro-contrast`.
+- Effects unchanged structurally; their beige blocks already match the default component fill.
+
+
+## D60: Region start/length steppers are single beige roundrects
+- Start and length custom stepper groups render one shared beige `--bg` roundrect (4px radius, overflow hidden) with the number input and arrow ActionIcons flush inside; arrow buttons stretch to the field height (length's two arrows split it vertically), no gaps or separate button boxes.
+
+
+## D61: Standard control fill 70% beige
+- Standard component fill is `--control-bg: color-mix(in srgb, var(--bg) 70%, transparent)`. Inputs, selects, dropdowns, checkboxes, subtle/transparent buttons, ActionIcons, raw controls and the region stepper roundrect use it, so coloured boxes (region rows, macro panel/tab, effect unit headers, config colour boxes) show through slightly. Input sections are transparent overlays on the input fill; the combined region stepper wrapper carries the 70% fill with children transparent to avoid double blending. Hover states remain `--surface`.
+
+
+## D62: All standard controls use ink fg on control fill
+- ActionIcons (including the effects unit trashcan) use the same ink `--ink` foreground and `--control-bg` fill as all other controls; the effects delete icon's inherited error colour was removed. Standard/delete icons are no longer coloured by semantic error unless part of a filled confirm action.
+
+
+## D63: Macro editor tab disclosure + shared table defaults
+- Macro editor replaces the gear with a plain filled disclosure triangle (`Play` filled) at the top-left of each macro knob/tab, rotating 90° when open; transparent icon button, no box/border, equal top/left offset from the colour edge, 24px square hit target, ink on closed tabs and contrast-safe ink on open coloured tabs.
+- Open macro panel removes its top-left radius while the first macro is open (tab-following corner rounding).
+- Region and macro editor tables share global `.DataTable-head`/`.DataTable-row`/`.DataTable-th` defaults and `--table-*` tokens derived from the region table: inset 0.375rem, gap 0.4em, cell-x 0.55em, head-y 0.2em, head-gap 0.35em, row-y 0.4em. Component classes only set grid columns and special cells; macro headings use `--table-head-color: var(--macro-contrast)`.
+
+
+## D64: Macro panel sits flush under the tab row
+- `.MacroEditor-panel` has `margin-top: 0` so the open tab/knob and editor panel are snug; the old vertical connector strip is removed (tab and panel share the fill directly). Tab corner rounding still follows the open position.
+
+
+## D65: CompactKnob for mapping min/max table cells
+- New `CompactKnob`: renders as a beige value field matching table inputs (formatted value/unit, right aligned). Click-drag uses the shared knob interaction hook to adjust the value and overlays a normal-size 48px `Knob` centred on the field (absolute, no layout space, pointer-events none, value caption); double-click enters inline numeric editing (detected on second pointerdown because the shared knob hook preventDefaults pointerdown; Enter commits, Escape/blur cancels). Used for macro mapping min/max cells instead of inline 70% knobs.
+
+
+## D66: Flush table-head variation for same-background tables
+- `.DataTable-head--flush` sets `margin-bottom: 0` and `padding-bottom: 0` for tables whose header and rows share one background box (macro editor inside the coloured panel). Region editor keeps the default `.DataTable-head` bottom gap because its header sits outside the coloured row box.
+
+
+## D67: Standard knob gap + flush macro tabs
+- Global `--knob-gap: 0.675em` matches the large-knob gap in the effects editor; FxEditor `--fx-gap`, `Deck-macros` gaps and macro editor knob rows use it.
+- Macro editor tab wrappers sit flush (`gap: 0`) with horizontal padding `calc(var(--knob-gap) / 2)`, so tab boxes touch but knob-dial spacing equals the standard large-knob gap. Add macro button gets half a gap left margin and is bottom-aligned to the knob content (flex-end with the tab vertical padding as bottom margin).
+
+
+## D68: Macro box colour includes disabled mappings
+- MacroEditor's blended colour categories come from every mapping (enabled and disabled); toggling a mapping's enabled checkbox does not change the tab/panel colour. Only removing all mappings falls back to surface.
+
+
+## D69: Compact left-aligned editor boxes + reorganized macro columns
+- Macro mapping table columns: enable, target (~180px), min, max (larger 96px columns, centred CompactKnob fields), curve, start pos, end pos, trash. Slug field width ~180px (11.25rem).
+- Region, effect and macro coloured boxes hug content width and align left: `.RegionEditor`/`.FxEditor-unit`/`.MacroEditor`/`.MacroEditor-panel` use `width: fit-content; max-width: 100%`; region label column fixed 140px so rows remain aligned; macro table width max-content.
+
+
+## D70: Edit-mode deck Play stops row solos
+- `DrycellPage.togglePlay` calls `controller.soloStop()` and clears `soloing` before dispatching deck trigger/untrigger, so pressing the deck Play button in edit stops any soloed region-row player first; deck and row playback never overlap.
+
+
+## D71: Popup menus use solid beige background
+- Select/Popover/Combobox/Autocomplete dropdowns and TagField suggestions use solid paler beige `--surface` (same as Play button) + ink so open menus are opaque, legible and visibly distinct from the default `--bg` page.
+
+
+## D72: New regions leave label and scene blank
+- Add region still copies type, category, length and tail from the last row, but label and scene are not copied and default to blank; first region keeps loop defaults. Supersedes D39's copy-all-except-id/start rule for those two fields.
+
+
+## D73: Popups align flush to the control edge
+- SelectField passes `comboboxProps` with `position: bottom-start` (left-aligned fields) or `bottom-end` (right-aligned fields) and `offset: 0`; the scene Autocomplete uses `bottom-start` + `offset: 0`; TagField suggestions sit at `top: 100%` with matching left/right edges. All popups open flush against the control edge rather than centred with a gap.
+
+
+## D74: Noise-impulse convolution core parked as third option
+- Added `reverb/noiseImpulseConvolution.ts`: one `ConvolverNode` with a procedurally generated stereo noise IR (exponential envelope `(1-i/n)^max(decaySeconds,0.3)` over white noise smoothed by a one-pole lowpass `last += 0.25*(noise-last)`), length `clamp(decaySeconds*size+0.5, 0.5, 8)` seconds, regenerated on decay/character changes. Normalized current params map decay 0–1 → 0–8 s and character → `size`.
+- Standalone dormant module alongside the active reverb path (not imported by `reverb/index.ts`); direct module tests verify graph, length formula and IR regeneration.
+
+
+## D75: Technique-based reverb core names
+- The three reverb cores are named by technique, not chronology: `ir-bank-convolution` (`reverb/irBankConvolution.ts`, active), `freeverb` (`reverb/freeverb.ts`, dormant standalone), and `noise-impulse-convolution` (`reverb/noiseImpulseConvolution.ts`, dormant standalone). Only the active core is imported by `reverb/index.ts`; dormant modules are compiled/typechecked and direct-tested but not bundled into the app.
+
+
+## D76: Component library page + two-tone pill fixes
+- Component library page at `/components` lists each shared/primitive component under its own `H2` with editable/usable variants (knobs, pills, selects, inputs, checkbox, buttons, icons, rating, tags, tag field, vocab pills); linked as the last item on the Config page.
+- TagField input uses the same `--surface` fill as its box (no darker control rectangle).
+- VocabPill input and remove IconButton are transparent/inherit fg, giving two-tone pills: dark accent body with page-colour text/x for tag vocabulary, beige body with ink text/x for category vocabulary on colour boxes.
+
+
+## D77: VocabPill focus outlines the whole control
+- `.VocabPill:focus-within` draws the single focus outline around the whole pill; its inner input and remove IconButton suppress their own focus outlines so editing/removing never shows a border around just the text field or icon.

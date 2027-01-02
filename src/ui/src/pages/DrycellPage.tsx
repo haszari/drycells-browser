@@ -10,6 +10,7 @@ import { configureEngine, createDeckController, engineStore, setTransportTempo, 
 import Deck from '../components/Deck';
 import RegionEditor from '../components/RegionEditor';
 import FxEditor from '../components/FxEditor';
+import MacroEditor from '../components/MacroEditor';
 import RatingStars from '../components/RatingStars';
 import TagPills from '../components/TagPills';
 import TagField from '../components/TagField';
@@ -30,6 +31,7 @@ export default function DrycellPage() {
   const [adding, setAdding] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [soloing, setSoloing] = useState<string | null>(null);
+  const [lastTouchedTarget, setLastTouchedTarget] = useState<string | null>(null);
   const [controller, setController] = useState<DeckController | null>(null);
 
   const { data, isLoading, isError } = useQuery({
@@ -59,7 +61,9 @@ export default function DrycellPage() {
     };
   }, [id, categoryConfig, editMode]);
 
-  // load (or refresh) the drycell into the deck — audio loads once, metadata applies live
+  // load (or refresh) the drycell into the deck — audio loads once, metadata applies live.
+  // Macro changes have their own targeted effect below; they do not replay the
+  // whole drycell.
   useEffect(() => {
     if (!controller || !data) return;
     setTransportTempo(data.drycell.bpm ?? 120); // single-deck page plays at the drycell's own bpm
@@ -69,7 +73,24 @@ export default function DrycellPage() {
       d: draft ?? data,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, controller, data, draft]);
+  }, [
+    id,
+    controller,
+    data,
+    draft?.drycell.slug,
+    draft?.drycell.bpm,
+    draft?.drycell.firstBeatSec,
+    draft?.effects,
+    draft?.regions,
+  ]);
+
+  // Macro definition changes are a targeted controller update (default-only
+  // changes skip audio work).
+  useEffect(() => {
+    if (!controller || !draft) return;
+    controller.dispatch({ type: 'setDeckMacros', deckId: id, macros: draft.macros });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, controller, draft?.macros]);
 
   // The draft is the whole working drycell and exists only in edit mode.
   // View mode reads `data` directly — the draft is never a display source.
@@ -87,6 +108,11 @@ export default function DrycellPage() {
     setSoloing(null);
   }, [editMode, controller]);
 
+  // Last-touched mapping target is an edit-session hint, reset per drycell/mode.
+  useEffect(() => {
+    setLastTouchedTarget(null);
+  }, [id, editMode]);
+
   if (isLoading || configLoading) return <p>Loading…</p>;
   if (isError || configError || !data || !categoryConfig) return <p>Failed to load drycell.</p>;
 
@@ -96,6 +122,20 @@ export default function DrycellPage() {
 
   // The deck reflects the working draft in edit mode; view mode plays the persisted drycell.
   const liveDrycell = draft ?? data;
+
+  function patchDraft(patch: Partial<Pick<Drycell, 'effects' | 'macros'>>) {
+    setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDirty(true);
+  }
+
+  function commitMacroDefault(slug: string, value: number) {
+    setDraft((prev) =>
+      prev
+        ? { ...prev, macros: prev.macros.map((m) => (m.slug === slug ? { ...m, default: value } : m)) }
+        : prev
+    );
+    setDirty(true);
+  }
 
   function playRegion(r: Region) {
     if (!controller) return;
@@ -109,9 +149,16 @@ export default function DrycellPage() {
   }
 
   function togglePlay() {
+    if (!controller) return;
     const visual = engineStore.getState().decks[id]?.visual ?? 'idle';
     const stop = visual === 'playing' || visual === 'willPlay';
-    controller?.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId: id });
+    // Deck Play owns the transport: stop any edit-mode row solo first so the
+    // deck and a soloed row can never sound together.
+    if (soloing) {
+      controller.soloStop();
+      setSoloing(null);
+    }
+    controller.dispatch({ type: stop ? 'untriggerDeck' : 'triggerDeck', deckId: id });
   }
 
   function onSceneChange(sceneGroupId: string, scene: string) {
@@ -147,16 +194,14 @@ export default function DrycellPage() {
       const fromSec = firstBeatSec + lastEnd * (60 / bpm);
       const onset = await nextOnsetBeat(audioUrl(id), bpm, firstBeatSec, fromSec);
       const start = snapToBar(onset ?? lastEnd);
-      // new region copies everything from the last row except identity and start
-      // (type, category, length, tail, scene, label); first region uses defaults
+      // new region copies type/category/length/tail from the last row; label
+      // and scene stay blank; first region uses defaults
       const base: Omit<Region, 'id' | 'start'> = last
         ? {
             type: last.type,
             category: last.category,
             length: last.length,
             tail: last.tail,
-            scene: last.scene,
-            label: last.label,
           }
         : {
             type: 'loop',
@@ -258,7 +303,11 @@ export default function DrycellPage() {
         <Deck
           key={liveDrycell.drycell.slug}
           id={id}
-          drycell={liveDrycell}
+          regions={liveDrycell.regions}
+          bpm={liveDrycell.drycell.bpm ?? 120}
+          firstBeatSec={liveDrycell.drycell.firstBeatSec ?? 0}
+          macros={liveDrycell.macros}
+          macrosMapped={editMode}
           categoryConfig={categoryConfig}
           controller={controller}
           soloEnabled={editMode}
@@ -290,13 +339,32 @@ export default function DrycellPage() {
             onPlayRegion={playRegion}
           />
           <FxEditor
+            deckId={id}
             categoryConfig={categoryConfig}
             regions={draft.regions}
             effects={draft.effects}
-            onChange={(es) => {
-              setDraft({ ...draft, effects: es });
-              setDirty(true);
-            }}
+            macros={draft.macros}
+            onChange={(es, ms) =>
+              patchDraft({ effects: es, ...(ms ? { macros: ms } : {}) })
+            }
+            onTouchTarget={setLastTouchedTarget}
+            onMoveMacroKnob={(slug, value) =>
+              controller?.dispatch({ type: 'moveDeckMacroKnob', deckId: id, slug, value })
+            }
+            onCommitMacroKnob={commitMacroDefault}
+          />
+          <MacroEditor
+            deckId={id}
+            effects={draft.effects}
+            macros={draft.macros}
+            categoryConfig={categoryConfig}
+            lastTouchedTarget={lastTouchedTarget}
+            onChange={(ms, es) =>
+              patchDraft({ macros: ms, ...(es ? { effects: es } : {}) })
+            }
+            onMoveKnob={(slug, value) =>
+              controller?.dispatch({ type: 'moveDeckMacroKnob', deckId: id, slug, value })
+            }
           />
         </>
       )}

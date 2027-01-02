@@ -5,6 +5,7 @@ How the codebase is built and maintained.
 ## Data and schema
 
 - Format and canonical key order are specified in docs/data-format.md. Code must match: lenient import, canonical export, sidecar as source of truth, beats for time, category/scene naming.
+- Don't save defaults: persist only user-authored values in sidecars; omitted fields resolve from shared/app defaults. Removing an edit restores the default.
 - UI and API types mirror each other in `src/api/src/types.ts` and `src/ui/src/data/types.ts`; change both together.
 - When schema or behaviour changes, update `docs/data-format.md`, `docs/schema-example.yaml`, `DESIGN.md`, `docs/architecture.md` and `docs/decisions.md`.
 
@@ -31,6 +32,7 @@ How the codebase is built and maintained.
 
 ## Workflow
 
+- Plan docs live in `docs/plans/` named `YYYYMMDD-short-name.md` (date prefix).
 - One fix per commit, short descriptive message. Run typecheck and build before committing.
 - Verify logic with headless `tsx` checks where possible (`canonicalize`, `detectNextOnset`, `mapKnob`). Audio, UI and feel need manual browser validation; say so rather than claiming done.
 - Keep `TODO.md` current: grouped by flow or screen; flat bullets, no checkboxes or bold; unclear items in To triage at the top.

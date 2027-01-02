@@ -35,7 +35,7 @@ const drycell: Drycell = {
     { id: 'hats', type: 'loop', category: 'drums', scene: 'chorus', start: 0, length: 16 },
     { id: 'bass', type: 'loop', category: 'bass', start: 0, length: 16 },
   ],
-  perform: [],
+  macros: [],
 };
 
 // Shared fakes: one virtual clock drives both the controller and the decks.
@@ -250,7 +250,7 @@ function tick(sec: number): void {
 }
 
 
-// test 7: loaded deck is fully live — tempo, static defaults, perform position
+// test 7: loaded deck is fully live — tempo, static defaults, macro position
 {
   const fxDrycell: Drycell = {
     ...drycell,
@@ -259,12 +259,11 @@ function tick(sec: number): void {
       { category: 'drums', filter: { cutoff: 500, q: 1 } },
       { category: 'bass', filter: { cutoff: 700, q: 1 } },
     ],
-    perform: [
+    macros: [
       {
-        id: 'tone',
-        name: 'Tone',
+        slug: 'tone',
         default: 0,
-        map: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 'lin' }],
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
       },
     ],
   };
@@ -281,7 +280,7 @@ function tick(sec: number): void {
   };
   assert(
     lastSet(fakeCtx.biquads[before].frequency) === 200,
-    'perform default position applied on load, overriding the static yml value'
+    'macro default position applied on load, overriding the static yml value'
   );
   assert(lastSet(fakeCtx.biquads[before + 1].frequency) === 700, 'unmapped param keeps the yml value');
   assert(
@@ -302,10 +301,137 @@ function tick(sec: number): void {
   });
   assert(
     lastSet(fakeCtx.biquads[before].frequency) === 200,
-    'perform-mapped param stays knob-owned after a metadata re-apply'
+    'macro-mapped param stays knob-owned after a metadata re-apply'
   );
   a.dispose();
   setTransportTempo(120);
+}
+
+// test 8: targeted macro updates — default-only is silent; mapping changes
+// re-apply static fx then macros; knob positions are preserved
+{
+  const macrosDrycell: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'macrosong', title: 'macrosong' },
+    effects: [
+      { category: 'drums', filter: { cutoff: 500, q: 1 } },
+      { category: 'bass', filter: { cutoff: 700, q: 1 } },
+    ],
+    macros: [
+      {
+        slug: 'tone',
+        default: 0,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
+      },
+    ],
+  };
+  const a = createDeckController({ deckId: 'deck-macro-set' });
+  const before = fakeCtx.biquads.length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-macro-set', d: macrosDrycell });
+  const freq = fakeCtx.biquads[before].frequency;
+  const sets = () => freq.events.filter((e) => e.method === 'set');
+  const lastSet = () => {
+    const s = sets();
+    return s.length ? s[s.length - 1].value : undefined;
+  };
+  assert(lastSet() === 200, 'macro default applied on load');
+
+  const setsBeforeDefault = sets().length;
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-macro-set',
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.9,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
+      },
+    ],
+  });
+  assert(
+    sets().length === setsBeforeDefault && lastSet() === 200,
+    'default-only macro change does no audio work'
+  );
+
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-macro-set',
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.9,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [400, 2000], curve: 0 }],
+      },
+    ],
+  });
+  assert(lastSet() === 400, 'mapping change re-applies with the preserved knob position');
+
+  a.dispatch({ type: 'setDeckMacros', deckId: 'deck-macro-set', macros: [] });
+  assert(lastSet() === 500, 'removing a macro restores the static yml value');
+  a.dispose();
+}
+
+// test 9: disabled mappings are skipped and re-enable/disable re-applies static
+// fx; live macro positions publish without rebuilding deck snapshots
+{
+  const disabledDrycell: Drycell = {
+    ...drycell,
+    drycell: { ...drycell.drycell, slug: 'disabledsong', title: 'disabledsong' },
+    effects: [{ category: 'drums', filter: { cutoff: 500, q: 1 } }],
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.5,
+        mappings: [
+          { target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0, disabled: true },
+        ],
+      },
+    ],
+  };
+  const a = createDeckController({ deckId: 'deck-disabled' });
+  const before = fakeCtx.biquads.length;
+  a.dispatch({ type: 'loadDeckDrycell', deckId: 'deck-disabled', d: disabledDrycell });
+  const freq = fakeCtx.biquads[before].frequency;
+  const lastSet = () => {
+    const sets = freq.events.filter((e) => e.method === 'set');
+    return sets.length ? sets[sets.length - 1].value : undefined;
+  };
+  assert(lastSet() === 500, 'disabled mapping skips macro and keeps static yml value');
+
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-disabled',
+    macros: [
+      {
+        slug: 'tone',
+        default: 0.5,
+        mappings: [{ target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0 }],
+      },
+    ],
+  });
+  assert(lastSet() === 1100, 'enabling mapping re-applies mapped value');
+
+  a.dispatch({ type: 'moveDeckMacroKnob', deckId: 'deck-disabled', slug: 'tone', value: 1 });
+  assert(lastSet() === 2000, 'live macro knob moves mapped param');
+  assert(engineStore.getState().macroKnobs['deck-disabled']?.tone === 1, 'macro knob position observable');
+  const deckSnapshot = engineStore.getState().decks['deck-disabled'];
+
+  a.dispatch({
+    type: 'setDeckMacros',
+    deckId: 'deck-disabled',
+    macros: [
+      {
+        slug: 'tone',
+        default: 1,
+        mappings: [
+          { target: 'category:drums.filter.cutoff', range: [200, 2000], curve: 0, disabled: true },
+        ],
+      },
+    ],
+  });
+  assert(lastSet() === 500, 'disabling mapping restores static yml value');
+  assert(engineStore.getState().decks['deck-disabled'] === deckSnapshot, 'macro updates do not rebuild deck snapshots');
+  a.dispose();
 }
 
 if (failures) {

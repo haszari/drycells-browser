@@ -11,7 +11,7 @@ import { debugLog } from './debug';
 import { audioUrl } from '../data/client';
 import type { DeckAction } from './deckActions';
 import type { DeckState, DeckVisual, EngineState, SceneGroupState, SceneVisual, CategoryState } from './deckState';
-import type { Drycell, PerformParam, Region } from '../data/types';
+import type { Drycell, Macro, Region } from '../data/types';
 
 interface DeckRuntime {
   id: string;
@@ -26,7 +26,7 @@ interface DeckRuntime {
   triggeredParts: Set<string>; // requested-on parts (region ids)
   playingParts: Set<string>; // sounding parts
   phrase: number;
-  perform: PerformParam[];
+  macros: Macro[];
   knob: Record<string, number>;
   deckTriggered: boolean;
   deckPlaying: boolean;
@@ -57,7 +57,15 @@ let deckAudioFactory: () => DeckAudio = () => new DeckAudio(); // test seam
 export const engineStore = createStore<EngineState>()(() => ({
   transport: { beat: 0, phrase: phraseLimits.min, tempo: 120, pendingTempo: null, running: false },
   decks: {},
+  macroKnobs: {},
 }));
+
+// Lightweight observable macro positions: published on knob moves without
+// rebuilding deck snapshots. Subscribers select one deck's map.
+function publishMacroKnobs(deck: DeckRuntime): void {
+  const current = engineStore.getState().macroKnobs;
+  engineStore.setState({ macroKnobs: { ...current, [deck.id]: { ...deck.knob } } });
+}
 
 function globalPhrase(): number {
   const active = [...decks.values()].filter((d) => d.deckTriggered || d.deckPlaying);
@@ -203,10 +211,11 @@ function updateStore(): void {
   });
 }
 
-function applyPerform(deck: DeckRuntime, at?: number): void {
-  for (const p of deck.perform) {
-    const v = deck.knob[p.id] ?? p.default ?? 0.5;
-    for (const m of p.map) {
+function applyMacros(deck: DeckRuntime, at?: number): void {
+  for (const p of deck.macros) {
+    const v = deck.knob[p.slug] ?? p.default ?? 0.5;
+    for (const m of p.mappings) {
+      if (m.disabled) continue;
       const parts = m.target.split('.');
       const target = parts[0];
       const kind = parts[1];
@@ -323,7 +332,7 @@ function resetDeck(deck: DeckRuntime): void {
   deck.playingCategories = new Set();
   deck.triggeredParts = new Set();
   deck.playingParts = new Set();
-  deck.perform = [];
+  deck.macros = [];
   deck.knob = {};
   deck.deckTriggered = false;
   deck.deckPlaying = false;
@@ -333,6 +342,7 @@ function resetDeck(deck: DeckRuntime): void {
   deck.cachedState = null;
   deck.dirtyState = true;
   if (![...decks.values()].some((d) => d.deckPlaying)) transportRunning = false;
+  publishMacroKnobs(deck);
 }
 
 function loadDeck(deck: DeckRuntime, d: Drycell): void {
@@ -345,7 +355,7 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
   if (newSong || !oldTriggers) {
     deck.triggeredCategories = new Set(triggers.categories);
     deck.triggeredParts = new Set(triggers.parts);
-    deck.knob = Object.fromEntries((d.perform ?? []).map((p) => [p.id, p.default ?? 0.5]));
+    deck.knob = Object.fromEntries((d.macros ?? []).map((p) => [p.slug, p.default ?? 0.5]));
   } else {
     // metadata re-apply for the same song: keep the performer's toggles
     deck.triggeredCategories = reconcileToggles(deck.triggeredCategories, triggers.categories, oldTriggers.categories);
@@ -358,16 +368,16 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
   }
   deck.tempo = d.drycell.bpm ?? 120;
   deck.phrase = phraseBeats(d, phraseLimits);
-  deck.perform = d.perform ?? [];
+  deck.macros = d.macros ?? [];
   // preserve the performer's scene picks across metadata re-applies; reconcile
   // any that became stale (removed scene) back to the first scene
   deck.selectedScenes = sceneSelection(d, deck.selectedScenes);
   deck.audio.setTiming(deck.tempo, d.drycell.firstBeatSec ?? 0);
   // a loaded deck is fully live: apply the runtime tempo, then static effect
-  // values, then perform knob positions (mapped params are knob-owned)
+  // values, then macro knob positions (mapped params are knob-owned)
   deck.audio.setTargetTempo(clock.tempo);
   deck.audio.applyFx(d.effects ?? []);
-  applyPerform(deck);
+  applyMacros(deck);
   for (const r of d.regions) deck.audio.updateRegion(r);
   if (newSong) {
     // full audio load; a stale resolve (a newer song picked meanwhile) must not
@@ -384,6 +394,7 @@ function loadDeck(deck: DeckRuntime, d: Drycell): void {
       .catch((e) => console.error(e));
   }
   deck.dirtyState = true;
+  publishMacroKnobs(deck);
   updateStore();
 }
 
@@ -412,7 +423,7 @@ function triggerDeck(deck: DeckRuntime): void {
   } else {
     // joining the running transport: bring the deck's tempo and params in line
     deck.audio.setTargetTempo(clock.tempo);
-    applyPerform(deck);
+    applyMacros(deck);
     markPending(deck);
   }
   updateStore();
@@ -499,9 +510,40 @@ function togglePart(deck: DeckRuntime, partName: string, on: boolean): void {
   updateStore();
 }
 
-function moveKnob(deck: DeckRuntime, knobId: string, value: number): void {
-  deck.knob[knobId] = value;
-  applyPerform(deck);
+function moveKnob(deck: DeckRuntime, slug: string, value: number): void {
+  deck.knob[slug] = value;
+  applyMacros(deck);
+  publishMacroKnobs(deck);
+}
+
+// Structure of the macro definitions ignoring `default` (a load-time value).
+function macrosSig(macros: Macro[]): string {
+  return macros
+    .map((m) => {
+      const mappings = m.mappings
+        .map((mm) => `${mm.target}|${mm.segment?.join(',') ?? ''}|${mm.range.join(',')}|${mm.curve}|${mm.disabled ? 1 : 0}`)
+        .join(';');
+      return `${m.slug}:${mappings}`;
+    })
+    .join('||');
+}
+
+// Targeted macro definition update from the edit draft. Default-only changes
+// need no audio work (live positions came through moveDeckMacroKnob). Mapping or
+// slug changes re-apply static fx then macros so removed mappings restore
+// static values without reloading the drycell.
+function setDeckMacros(deck: DeckRuntime, macros: Macro[]): void {
+  const prevSig = macrosSig(deck.macros);
+  deck.macros = macros;
+  const nextKnob: Record<string, number> = {};
+  for (const m of macros) {
+    nextKnob[m.slug] = deck.knob[m.slug] ?? m.default ?? 0.5;
+  }
+  deck.knob = nextKnob;
+  publishMacroKnobs(deck);
+  if (macrosSig(macros) === prevSig) return;
+  if (deck.drycell) deck.audio.applyFx(deck.drycell.effects ?? []);
+  applyMacros(deck);
 }
 
 function setDeckSourceTempo(deck: DeckRuntime, bpm: number): void {
@@ -538,7 +580,7 @@ function onTick(): void {
         for (const deck of decks.values()) {
           deck.audio.setTargetTempo(pendingTempo.bpm, boundaryTime);
           if (deck.deckPlaying) deck.audio.retempo(boundaryTime);
-          applyPerform(deck, boundaryTime);
+          applyMacros(deck, boundaryTime);
         }
         pendingTempo.scheduled = true;
       }
@@ -618,7 +660,10 @@ function dispatchAction(action: DeckAction): void {
       togglePart(deck, action.partName, action.on);
       break;
     case 'moveDeckMacroKnob':
-      moveKnob(deck, action.knobId, action.value);
+      moveKnob(deck, action.slug, action.value);
+      break;
+    case 'setDeckMacros':
+      setDeckMacros(deck, action.macros);
       break;
     case 'setDeckSourceTempo':
       setDeckSourceTempo(deck, action.bpm);
@@ -644,7 +689,7 @@ export function setTransportTempo(bpm: number): void {
     clock = { ...clock, tempo };
     for (const deck of decks.values()) {
       deck.audio.setTargetTempo(tempo);
-      applyPerform(deck);
+      applyMacros(deck);
     }
     updateStore();
     return;
@@ -691,7 +736,7 @@ export function createDeckController(config: { deckId: string }): DeckController
       triggeredParts: new Set(),
       playingParts: new Set(),
       phrase: phraseLimits.min,
-      perform: [],
+      macros: [],
       knob: {},
       deckTriggered: false,
       deckPlaying: false,
